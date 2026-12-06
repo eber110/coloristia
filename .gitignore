@@ -29,6 +29,7 @@
 App/Config/compiled.config.php
 App/Config/secrets.vault.php
 App/Config/*.local.json
+App/Safety/
 App/Safety/vault.key.php
 deploy.php
 deploy.json
