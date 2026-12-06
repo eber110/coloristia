@@ -6,12 +6,13 @@ require_once __DIR__ . '/vendor/autoload.php';
 
 require_once __DIR__ . '/App/Config/config.php';
 
-$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-    || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443)
-    || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https')
-    || (isset($_SERVER['HTTP_X_FORWARDED_SSL']) && strtolower($_SERVER['HTTP_X_FORWARDED_SSL']) === 'on');
+$isHttps = class_exists(\Base\Module\SecurityModule::class)
+    ? \Base\Module\SecurityModule::isHttpsRequest()
+    : ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443));
 
-$isProd = defined('ENVIRONMENT') && in_array(strtolower((string)ENVIRONMENT), ['production', 'prod'], true);
+$isProd = class_exists(\Base\Module\SecurityModule::class)
+    ? \Base\Module\SecurityModule::isProduction()
+    : (defined('ENVIRONMENT') && in_array(strtolower((string)ENVIRONMENT), ['production', 'prod'], true));
 if ($isProd && defined('FORCE_DOMAIN') && !empty(FORCE_DOMAIN)) {
     $currentHost = $_SERVER['HTTP_HOST'] ?? '';
     if ($currentHost !== FORCE_DOMAIN) {

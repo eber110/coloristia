@@ -32,6 +32,9 @@ tu-proyecto/
 ├── App/                       # ⬅ TODO TU CÓDIGO VIVE AQUÍ
 │   ├── Controllers/           # Lógica de negocio (HomeControllers.php, …)
 │   ├── Models/                # Procesamiento y suministro de datos (UserModels.php, …)
+│   ├── Requests/              # FormRequests declarativos (Base\Http\FormRequest)
+│   ├── Database/              # Migrations/ y Seeders/ (Migrator / Seeder)
+│   ├── Console/               # schedule.php (tareas programadas del Scheduler)
 │   ├── Views/                 # Vista = carpeta por módulo + orquestador + subcarpetas de partes
 │   │   └── Home/
 │   │       ├── home.php       # Orquestador/base de la vista (estructura container y _part)
@@ -46,17 +49,21 @@ tu-proyecto/
 │   ├── Middleware/            # Interceptores de peticiones (auth, permisos)
 │   │   └── MiddlewareInterface/MiddlewareInterface.php
 │   ├── Route/                 # web.php, test.php… (se cargan solos)
+│   ├── Lang/                  # Diccionarios de traducción por idioma (es/, en/…)
 │   ├── errorViews/            # Vistas de error (HandlerError.php)
 │   ├── Providers/             # Service Providers del proyecto
-│   ├── Config/                # config.php, CookieConfiguration, TokenConfiguration…
+│   ├── Config/                # config.php, seo.json, CookieConfiguration, TokenConfiguration…
+│   ├── Safety/                # security_policy.json, routes_security.json, blocked_ips.json…
 │   ├── Public/                # Css/, Js/ (proyecto), Min/ (generado), Img/, Uploads/
 │   └── Rsc/                   # Fonts/, Helper/, Ico/, Library/ (recursos del proyecto y framework)
 │
 ├── Bootstrap/App.php          # Ciclo de vida de providers (no tocar)
 ├── Database/                  # Bases de datos locales (analytics.sqlite, GeoLite2-City.mmdb, gitignored)
+├── backups/                   # Respaldos remotos (db-pull) y backups locales de configuración (gitignored)
 ├── Cache/                     # Caché (gitignored)
 ├── Logs/                      # Logs de ejecución (gitignored)
 ├── Uploads/                   # Subidas (gitignored)
+├── tests/                     # Pruebas Unit/ y Feature/ (bootstrap.php + Base\Testing\TestCase)
 └── vendor/eber/framework/     # ⚠ EL FRAMEWORK: Core/, Base/, Resources/ — NO EDITAR
 ```
 
@@ -111,6 +118,7 @@ use Base\Builder\Builder;
 class HomeModels extends Builder
 {
   protected $table = "posts";
+  protected array $fillable = [];
 
   /**
    * Obtiene los posts recientes publicados.
@@ -225,6 +233,13 @@ App/Views/Dashboard/StatisticsPanel/
 | `_if($condicion, "Home.banner")` | Incluye la parte solo si se cumple la condición |
 | `_partToString(...)` / `_componentToString(...)` | Version que retorna string en vez de imprimir |
 | `e()` / `ee()` | Escape HTML anti-XSS |
+| `eUrl()` / `csrf_field()` | Sanitiza URLs anti-Open Redirect / campo oculto CSRF en formularios |
+| `nd($number, $decimals = 2, $thousands = true)` | Formatea número con COMA decimal (`1.250,50`) (`Base/Helpers/Number.php`) |
+| `ndp($number, $decimals = 2, $thousands = true)` | Formatea número con PUNTO decimal (`1,250.50`) (`Base/Helpers/Number.php`) |
+| `__('grupo.clave', $replace)` / `t(...)` | Traduce texto con interpolación `:param` escapada (`Base/Helpers/Lang.php`) |
+| `__n('grupo.clave', $count, $replace)` | Traduce texto con pluralización (`Base/Helpers/Lang.php`) |
+| `__raw('grupo.clave', $replace)` | Traduce texto permitiendo HTML seguro del diccionario (`Base/Helpers/Lang.php`) |
+| `locale()` / `langUrl('en')` | Idioma activo actual / URL equivalente en otro idioma (`Base/Helpers/Lang.php`) |
 
 ### 3.4 Componentes (`App/Components/`) — piezas de código con sus datos
 
@@ -298,7 +313,7 @@ class DashboardMiddleware implements MiddlewareInterface
 ### 3.6 Rutas (`App/Route/web.php`)
 
 - Se cargan solas (recursivo con `RouteLoader`), sin registrarlas en ningún lado.
-- Usa grupos con `prefix()` y `middleware()` para agrupar permisos.
+- Usa grupos con `prefix()` y `middleware()` para agrupar permisos, y `->public()` (o `Route::public()->group(...)`) en rutas públicas para habilitar `bfcache` y evitar sesiones PHP innecesarias a visitantes anónimos (`->public(csrf: true)` si la vista pública usa formularios/AJAX CSRF).
 
 ```php
 <?php
@@ -340,6 +355,31 @@ Route::middleware([AuthMiddleware::class])->group(function () {
 | `DateTimeModule` | Fechas y "time ago" |
 | `TextModule` | Utilidades de texto |
 | `GraphicsModule` | `configStyle()`, `arcMeter()`, `stackedTones()`, `tileTreemap()`, `hybridSpline()`, `pillPillars()` — gráficos SVG puros con OKLCH y 400ms |
+| `LangModule` | `get()`, `choice()`, `detect()`, `setLocale()`, `getLocale()`, `localizedUrl()` — internacionalización (i18n) |
+
+### Nuevas APIs DX, Validación, Migraciones, Colas y Testing
+
+- **Entrada JSON y sesión flash (`Control`, `Session`):**
+  - En controladores: `$payload = $this->jsonInput();` lee y decodifica JSON de forma acotada y segura (`null` si es inválido o vacío).
+  - Mensajes flash de un solo uso y repoblación de formularios: `Session::flash("success", "Guardado")`, `Session::flash("success")`, `Session::flashOld($_POST)` y `Session::old("email", "")`.
+- **Rutas nombradas y REST API (`Core\Route`, helper `route()`):**
+  - `Route::get("/usuarios/:id", [UserControllers::class, "show"])->name("users.show");` y `route("users.show", ["id" => 7])`.
+  - `Route::apiResource("items", ItemControllers::class)` registra rutas REST JSON; usar `Route::withoutCsrf()` en endpoints API/webhooks autenticados por token o firma.
+- **Validación declarativa y `FormRequest`:**
+  - `ValidatorModule::validate($data, ["email" => "required|email", "age" => "integer|min:18"])` retorna `['valid', 'errors', 'validated']`.
+  - Subclases de `Base\Http\FormRequest` definen `authorize()`, `rules()`, `messages()` y exponen `$request->validate($data)` / `$request->validated()`.
+- **Migraciones, Colas y Scheduler (`Base\Database\`, `Base\Console\`):**
+  - `Base\Database\Migrator` administra `_migrations` (`frame migrate`, `frame migrate:rollback`, `frame migrate:status`, `frame db:seed`).
+  - `Base\Database\Queue` encola y procesa trabajos en `_jobs`/`_failed_jobs` (`push()`, `pop()`, `work()`, `failed()`, `retryFailed()`; CLI `frame queue:work`).
+  - `Base\Console\Scheduler` planifica tareas (`command()`, `call()`, `everyMinute()`, `hourly()`, `daily()`, `runDue()`; CLI `frame schedule:run`).
+- **Middlewares API y Pruebas (`Base\Middleware\`, `Base\Testing\TestCase`):**
+  - `Base\Middleware\BearerAuthMiddleware` valida `Authorization: Bearer <jwt>` con `TokenModule::validateJWT()` (401 JSON si falla) y expone `BearerAuthMiddleware::user()`.
+  - `Base\Middleware\RateLimitMiddleware` aplica límite de peticiones por IP con `SecurityModule::resolveClientIp()` (429 JSON + `Retry-After`).
+  - `Base\Testing\TestCase` permite pruebas in-process (`get()`, `post()`, `put()`, `delete()`, `withHeaders()`, `withToken()`, `actingAs()`, `assertStatus()`, `assertJsonPath()`, `assertContains()`; CLI `frame test`).
+
+### Frame Studio (`/_frame/studio`)
+
+Panel visual de desarrollo integrado en el framework (accesible solo en entorno local/dev desde `127.0.0.1` / `::1` vía `/_frame/studio` o `frame theme:studio`; deshabilitado y excluido automáticamente en producción). Incluye módulos visuales para: **Workflow Guiado** (verificación de prerrequisitos y acciones 1-click), **Theme & UI Studio** (colores, fuentes, iconos, gráficos e inputs), **JS Modules** (catálogo, autodetección en vistas y `jsConfig.json`), **Config & Vault** (`.env` local/producción, llaves, test PDO, compilación AEAD y backups locales de configuración por 30 días con rollback), **Seguridad** (`SecurityPolicy`, bloqueo de IPs/rutas, anti-scraping y páginas de error HTTP personalizadas), **SEO** (`App/Config/seo.json`, herencia en controladores con `$this->seo()`, `/robots.txt` y `/sitemap.xml` automáticos), **Logs** en vivo, **Sesiones/Tokens** y **Deploy**.
 
 ---
 
@@ -348,33 +388,68 @@ Route::middleware([AuthMiddleware::class])->group(function () {
 Los comandos se pueden ejecutar directamente desde cualquier terminal de PowerShell o CMD usando `frame <comando>`, o a través de scripts de Composer:
 
 ```bash
-# Optimización y Assets
+# Desarrollo, Rutas y Optimización
+frame serve [--port=8000]            # Inicia el servidor local de desarrollo PHP (composer serve)
+frame watch [--interval=1]           # Observa cambios en vistas/assets y recompila con MinJsCss (composer watch)
+frame routes:list [--json]           # Lista las rutas registradas en App/Route/ (composer routes:list)
+frame cache:clear                    # Limpia Cache/Views/*, routes.php, assets-manifest.php y OPcache (composer cache:clear)
+frame theme:build [--force]          # Compila theme.json a _configTheme.css (composer theme:build)
+frame theme:studio [--port=8000]     # Muestra URL de acceso a Frame Studio /_frame/studio (composer theme:studio)
 frame min                            # JIT + minificación CSS/JS → App/Public/Min + jit-compiled.css (composer min-script)
 frame link                           # Vincula o actualiza la ruta del framework en composer.json (composer link)
 frame image:convert                  # Conversor de imágenes (composer convert-image)
 
 # Despliegue y Empaquetado
-frame package                        # Genera ZIP completo para hosting (composer package)
-frame deploy [--all]                 # Despliega cambios vía HTTP al servidor (composer deploy)
+frame package                                     # Genera ZIP ligero inicial con Vault AEAD (composer package)
+frame deploy [--all] [--config] [--rotate-key]    # Despliega cambios (y opcionalmente Vault) vía HTTP (composer deploy)
+frame config:build [--rotate-key]                 # Compila configuración de producción y Vault AEAD (composer config:build)
+
+# Operaciones Remotas (Producción)
+frame remote:health                               # Diagnóstico remoto (PHP, extensiones, disco, SQLite y GeoIP)
+frame remote:geoip [--file=ruta]                  # Descarga/sube GeoLite2-City.mmdb por fragmentos con SHA-256
+frame remote:db-info                              # Lista tablas, filas y modo journal de SQLite en producción
+frame remote:db-pull [--out=ruta]                 # Descarga snapshot consistente (VACUUM INTO) a backups/
+frame remote:db-truncate [--tables=t1,t2]         # Respalda y trunca tablas SQLite reiniciando AUTOINCREMENT a 1
+frame remote:cache-clear                          # Limpia Cache/Views/* e invalida OPcache en producción
+frame remote:logs [archivo] [lineas]              # Lista logs o muestra últimas N líneas dentro de Logs/
+frame remote:logs-clear [archivo]                 # Vacía archivos en Logs/ conservando subcarpetas
+frame remote:sync-receiver                        # Regenera deploy.php local conservando DEPLOY_TOKEN
 
 # Fuentes Tipográficas
 frame font:install                   # Instalar fuentes woff2/ttf/otf (composer install-font)
 frame font:reset                     # Gestor/reset de fuentes instaladas (composer reset-font)
 
-# Base de Datos
+# Base de Datos, Colas y Tareas
 frame db:mysql                       # Inicializar tablas BD MySQL (composer create-table-mysql)
 frame db:pgsql                       # Inicializar tablas BD PostgreSQL (composer create-table-pgsql)
+frame migrate                        # Ejecuta migraciones pendientes en App/Database/Migrations/
+frame migrate:rollback [--steps=1]   # Revierte el último lote de migraciones
+frame migrate:status                 # Muestra el estado de migraciones ejecutadas/pendientes
+frame db:seed [SeederClass]          # Ejecuta seeders en App/Database/Seeders/
+frame queue:work [--queue=default]   # Procesa trabajos pendientes de la cola (_jobs)
+frame schedule:run                   # Ejecuta tareas vencidas definidas en App/Console/schedule.php
+frame test [--filter=patron]         # Ejecuta suites de pruebas (run_tests.php, Unit y Feature)
 
 # Seguridad y Servicios
 frame routes:scan                    # Escanear y cachear mapa de rutas (composer scan-routes)
+frame security:audit [--json] [--strict] # Auditar versión PHP, php.ini y código fuente (composer security:audit)
 frame geoip:update                   # Descargar GeoLite2 actualizado (composer update-geoip)
-frame key:rotate [--seed] [--token]  # Rotar claves SEED y DEPLOY_TOKEN ante intrusiones (composer key:rotate)
+frame key:rotate [--seed] [--token] [--master-key]  # Rotar claves SEED, DEPLOY_TOKEN y/o clave maestra del Vault (composer key:rotate)
 
 # Generadores CLI rápidos (make):
-frame make:controller <Nombre>       # Crea controlador en App/Controllers/ (composer make:controller)
-frame make:model <Nombre>            # Crea modelo en App/Models/ (composer make:model)
-frame make:component <Nombre>        # Crea componente en App/Components/ (composer make:component)
-frame make:middleware <Nombre>       # Crea middleware en App/Middleware/ (composer make:middleware)
+frame make:controller <Nombre> [--resource|--api] # Crea controlador en App/Controllers/ (composer make:controller)
+frame make:model <Nombre>            # Crea modelo en App/Models/ (soporta subcarpetas, ej. Admin/User) (composer make:model)
+frame make:component <Carpeta/Nombre> # Crea componente en App/Components/<Carpeta>/<Nombre>Component.php (composer make:component)
+frame make:middleware <Nombre>       # Crea middleware en App/Middleware/ implementando MiddlewareInterface (composer make:middleware)
+frame make:migration <nombre>        # Crea migración en App/Database/Migrations/ (composer make:migration)
+frame make:seeder <Nombre>           # Crea seeder en App/Database/Seeders/ (composer make:seeder)
+
+# Internacionalización (i18n):
+frame lang:make <locale> [--auto]    # Crea idioma nuevo desde el base; --auto traduce con Gemini (composer lang:make)
+frame lang:check                     # Audita claves faltantes/sobrantes y :placeholders (composer lang:check)
+frame lang:scan                      # Escanea vistas buscando textos sin traducir o claves huérfanas (composer lang:scan)
+frame lang:export [archivo]          # Exporta diccionarios a JSON/CSV (composer lang:export)
+frame lang:import <archivo>          # Importa traducciones desde JSON/CSV (composer lang:import)
 ```
 
 ⚠ Tras cambiar CSS/JS siempre ejecutar `frame min` (o `composer min-script`).
@@ -389,12 +464,15 @@ frame make:middleware <Nombre>       # Crea middleware en App/Middleware/ (compo
 4. **No editar generados:** `App/Public/Min/*`, `App/Public/Css/jit-compiled.css`, `App/Config/preloadFonts.json` → se regeneran con `composer min-script`.
 5. **`.env` nunca se commitea** (gitignored). Usar `.env.example` como plantilla.
 6. **Constantes:** usar las de `config.php` del framework (`ROUTE_VIEW`, `ROUTE_ICO`, `TIME_DAY`, `URL_IMG`, `NAME_SITE`, `DOMAIN`…), nunca rutas literales.
-7. **Seguridad:** no usar valores de `$_ENV`/`$_SERVER`/`$_GET`/`$_POST` sin sanitizar. El Builder ya escapa; NO concatenar SQL.
+7. **Seguridad:** no usar valores de `$_ENV`/`$_SERVER`/`$_GET`/`$_POST` sin sanitizar. El Builder valida identificadores y usa *prepared statements*; **prohibido concatenar SQL o pasar `$_POST`/`$requestData` crudo a `Builder::create()` / `update()`** (filtrar campos explícitamente o definir `$model->fillable([...])`).
 8. **Tablas nuevas (Zero-Config):** por defecto no requiere registrar tablas en listas fijas; valida sintaxis de identificador SQL seguro contra inyección. Si se define `ALLOWED_TABLES` con un array no vacío en `config.php`, opera en modo whitelist estricto opt-in.
 9. **Escribir en español** (código, docblocks, commits y docs).
 10. **Seguridad contra IDOR e inyección:** Prohibido terminantemente usar `extract()` sobre datos de usuario o arrays de parámetros de peticiones. Leer explícitamente cada campo.
-11. **Escapado obligatorio en vistas (Anti-XSS):** Toda salida dinámica en plantillas o vistas debe escaparse: `e()` para texto HTML, `eUrl()` para URLs en `href` o `src`, y `safeCssColor()` para valores de color en estilos CSS en línea o bloques `<style>`.
-12. **Protección CSRF y métodos seguros:** Todas las operaciones con cambio de estado o mutación (guardar, editar, eliminar, salir/logout) deben ejecutarse por `POST` y validar token CSRF (`_token`, `csrf_token` o header `X-CSRF-TOKEN`).
+11. **Escapado obligatorio en vistas (Anti-XSS):** Toda salida dinámica en plantillas o vistas debe escaparse: `e()` para texto HTML, `eUrl()` para URLs en `href` o `src`, y `safeCssColor()` para valores de color en estilos CSS en línea o bloques `<style>`. No confiar en `TAGS_VALID_TEXT_INPUT` (desactivado por defecto); para HTML enriquecido usar `SecurityModule::sanitizeRichHtml()`.
+12. **Protección CSRF y métodos seguros:** Todas las operaciones mutables (`POST`, `PUT`, `PATCH`, `DELETE`) validan CSRF automáticamente vía `Base\Middleware\CsrfMiddleware` cuando `CSRF_PROTECTION="true"`. Usar `csrf_field()` en formularios HTML, `<meta name="csrf-token">` / `X-CSRF-TOKEN` en `fetch()`, y reservar `Route::withoutCsrf()->post(...)` exclusivamente para webhooks externos verificados criptográficamente (HMAC).
+13. **Despliegue y Proxy en Producción:** Establecer `APP_ENV="production"` (cualquier valor vacío o desconocido actúa *fail-closed* como producción), definir `FORCE_DOMAIN` o `ALLOWED_HOSTS` (anti Host-Header Poisoning), configurar `TRUSTED_PROXIES` (IPs/CIDRs) detrás de Cloudflare/Nginx/ALB, y replicar reglas de bloqueo si se usa Nginx (`vendor/eber/framework/Docs/DEPLOY_NGINX.md`).
+14. **Internacionalización (i18n):** Todo texto visible en vistas debe pasar por `__('grupo.clave')` (o `t()` / `__n()`) centralizando los diccionarios en `App/Lang/{locale}/`.
+15. **Module-First Policy:** Antes de implementar lógica transversal (HTTP/cURL, `.env`, JSON input, IP/HTTPS/tokens, PDO, logs, caché, slugs, GeoIP) en `App/Rsc/Helper/`, controladores o modelos, revisar primero `vendor/eber/framework/Base/Module/` y `Base/Helpers/` para reutilizar el módulo existente (y si falta un parámetro o método del framework, solicitar su extensión al usuario en lugar de duplicar lógica, respetando la Regla #1).
 
 ---
 
@@ -462,3 +540,4 @@ Ejemplo: `feat(home): agregar hero con datos de HomeModels`, `fix(middleware): r
 - ❌ Añadir frameworks/libs frontend sin avisar.
 - ❌ Comitear `.env`, `Logs/`, `Cache/`, `App/Public/Min/`, mmdb.
 - ❌ Escribir o editar código en los archivos del framework (`vendor/eber/framework/`). Si se necesita un módulo del framework, solicitarlo al usuario para que se escriba en el repositorio del framework primero.
+- ❌ Concatenar fragmentos traducidos (`__('a') . ' ' . $x . ' ' . __('b')`) en vez de usar interpolación `__('frase', ['x' => $x])` (el orden gramatical cambia por idioma).

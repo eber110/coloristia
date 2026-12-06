@@ -1,18 +1,24 @@
 {
     "priority": [
         "aaSvgStore.js",
-        "config.js",
-        "querys.js",
+        "querie.js",
         "floatingScroll.js",
         "animations.js",
         "modal.js",
         "toast.js",
-        "coloristia.js"
+        "coloristia.js",
+        "lang.js",
+        "uiFormUtils.js",
+        "http.js",
+        "confirmDialog.js"
     ],
     "exclude": [],
     "functions": {
         "defer": {
-            "floatingScroll": [8, "var(--color-primary-brand, #272F46)"],
+            "floatingScroll": [
+                8,
+                "var(--color-primary-brand, #272F46)"
+            ],
             "modal": [],
             "initColoristia": []
         },

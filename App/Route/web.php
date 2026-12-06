@@ -13,13 +13,13 @@ use App\Middleware\VisitMiddleware;
 
 // Public routes with visit tracking middleware
 Route::middleware([VisitMiddleware::class])->group(function () {
-  Route::get("/", [HomeControllers::class, "home"]);
+  Route::get("/", [HomeControllers::class, "home"])->public(csrf: true);
 });
 
 // SEO, sitemap and crawler directive routes
-Route::get("/sitemap.xml", [SeoControllers::class, "sitemap"]);
-Route::get("/robots.txt", [SeoControllers::class, "robots"]);
-Route::get("/llms.txt", [SeoControllers::class, "llms"]);
+Route::get("/sitemap.xml", [SeoControllers::class, "sitemap"])->public();
+Route::get("/robots.txt", [SeoControllers::class, "robots"])->public();
+Route::get("/llms.txt", [SeoControllers::class, "llms"])->public();
 
 // Authentication and user preferences routes
 Route::prefix("/autenticacion")->group(function () {
