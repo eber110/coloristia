@@ -1,0 +1,67 @@
+{
+    "site_name": "Coloristia",
+    "site_url": "",
+    "title_template": "{title}",
+    "description": "Generador profesional de paletas cromáticas armónicas y escalables de 6 a 16 colores con reglas geométricas y accesibilidad WCAG.",
+    "keywords": "paletas de colores, armonías cromáticas, generador de paletas, WCAG, HEX, RGB, HSL, HSV, CMYK, Tailwind",
+    "author": "Eber Sánchez Cornejo",
+    "default_robots": "index, follow",
+    "og_locale": "es_CL",
+    "og_type": "website",
+    "og_image": "/App/Public/Img/Custom/img-og.webp",
+    "twitter_card": "summary_large_image",
+    "twitter_site": "",
+    "no_index_hosts": [],
+    "no_index_routes": [
+        "/autenticacion*",
+        "/proyectos*",
+        "/usuario*",
+        "/sitemap.xml",
+        "/robots.txt",
+        "/llms.txt",
+        "/test*"
+    ],
+    "auto_routes_enabled": true,
+    "robots": {
+        "user_agent": "*",
+        "allow": [
+            "/",
+            "/App/Public/"
+        ],
+        "disallow": [
+            "/autenticacion/",
+            "/proyectos/",
+            "/usuario/",
+            "/_frame/"
+        ],
+        "include_sitemap": true,
+        "custom_rules": ""
+    },
+    "sitemap": {
+        "exclude_routes": [
+            "/autenticacion*",
+            "/proyectos*",
+            "/usuario*",
+            "/sitemap.xml",
+            "/robots.txt",
+            "/llms.txt",
+            "/test*",
+            "/_frame/*"
+        ],
+        "default_changefreq": "weekly",
+        "default_priority": "0.8",
+        "route_options": {
+            "/": {
+                "changefreq": "weekly",
+                "priority": "1.0"
+            }
+        }
+    },
+    "person_schema": {
+        "enabled": false,
+        "name": "",
+        "url": "",
+        "jobTitle": "",
+        "knowsAbout": ""
+    }
+}

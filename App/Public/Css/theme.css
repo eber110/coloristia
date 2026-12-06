@@ -1102,6 +1102,9 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.toast-container .toast {
   animation: toastFadeIn 0.25s ease-out;
 }
 
@@ -1111,6 +1114,10 @@ body {
 
 .toast.toast-error {
   border-left: 4px solid #ef4444;
+}
+
+.toast.toast-warning {
+  border-left: 4px solid #f59e0b;
 }
 
 .toast.toast-info {

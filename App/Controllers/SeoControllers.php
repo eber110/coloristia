@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use Base\Control\Control;
+use Base\Module\ResponseModule;
 use Base\Module\SeoModule;
 
 /**
@@ -24,19 +25,20 @@ class SeoControllers extends Control
       "/sitemap.xml",
       "/robots.txt",
       "/llms.txt",
-      "/test*"
+      "/test*",
+      "/_frame/*",
     ];
 
     $routeOptions = [
       "/" => [
         "priority"   => 1.0,
         "changefreq" => "weekly",
-        "lastmod"    => date("Y-m-d")
-      ]
+        "lastmod"    => date("Y-m-d"),
+      ],
     ];
 
-    SeoModule::sitemap($excludeRoutes, $routeOptions);
-    exit;
+    $xml = SeoModule::buildSitemapXml($excludeRoutes, $routeOptions);
+    ResponseModule::sendContent($xml, "application/xml", 200);
   }
 
   /**
@@ -46,18 +48,16 @@ class SeoControllers extends Control
    */
   public function robots(): void
   {
-    $disallow = [
-      "/autenticacion/",
-      "/proyectos/",
-      "/usuario/"
-    ];
+    $robotsTxt = SeoModule::buildRobotsTxt([
+      "robots" => [
+        "user_agent"      => "*",
+        "allow"           => ["/", "/App/Public/"],
+        "disallow"        => ["/autenticacion/", "/proyectos/", "/usuario/", "/_frame/"],
+        "include_sitemap" => true,
+      ],
+    ]);
 
-    $allow = [
-      "/",
-      "/App/Public/"
-    ];
-
-    SeoModule::robots($disallow, $allow, "*", true);
+    ResponseModule::sendContent($robotsTxt, "text/plain", 200);
   }
 
   /**
@@ -67,19 +67,22 @@ class SeoControllers extends Control
    */
   public function llms(): void
   {
-    SeoModule::llms([
-      "title"    => "Coloristia",
-      "summary"  => "Generador profesional de paletas cromáticas armónicas y escalables de 6 a 16 colores con reglas geométricas y accesibilidad WCAG.",
-      "details"  => "Coloristia es una suite cromática avanzada para diseñadores y desarrolladores. Permite calcular armonías matemáticas de color (análogas, complementarias, triadas, tétradas, monocromáticas y split), generar escalas tonales de contraste y exportar tokens en múltiples formatos (HEX, RGB, HSL, OKLCH, CSS, Tailwind y JSON).",
-      "sections" => [
-        "Herramientas y Navegación" => [
-          [
-            "title"       => "Generador de Paletas Coloristia",
-            "url"         => "/",
-            "description" => "Herramienta principal interactiva para formulación, balance y visualización de armonías cromáticas."
-          ]
-        ]
-      ]
+    $baseUrl = rtrim(defined("DOMAIN") ? (string)DOMAIN : "http://localhost", "/");
+    $summary = "Generador profesional de paletas cromáticas armónicas y escalables de 6 a 16 colores con reglas geométricas y accesibilidad WCAG.";
+    $details = "Coloristia es una suite cromática avanzada para diseñadores y desarrolladores. Permite calcular armonías matemáticas de color (análogas, complementarias, triadas, tétradas, monocromáticas y split), generar escalas tonales de contraste y exportar tokens en múltiples formatos (HEX, RGB, HSL, OKLCH, CSS, Tailwind y JSON).";
+
+    $markdown = implode("\n", [
+      "# Coloristia",
+      "",
+      "> {$summary}",
+      "",
+      $details,
+      "",
+      "## Herramientas y Navegación",
+      "",
+      "- [Generador de Paletas Coloristia]({$baseUrl}/): Herramienta principal interactiva para formulación, balance y visualización de armonías cromáticas.",
     ]);
+
+    ResponseModule::sendContent($markdown, "text/markdown", 200);
   }
 }

@@ -43,7 +43,7 @@
     </div>
     <div class="modal-card-body">
       <form id="loginForm" class="flex-column gap16">
-        <?= \Base\Module\SecurityModule::csrfField() ?>
+        <?= csrf_field() ?>
 
         <div class="flex-column gap6">
           <label for="loginIdentifier" class="text-xs text-muted font-medium">Usuario o Correo Electrónico</label>
@@ -78,7 +78,7 @@
     </div>
     <div class="modal-card-body">
       <form id="registerForm" class="flex-column gap16">
-        <?= \Base\Module\SecurityModule::csrfField() ?>
+        <?= csrf_field() ?>
 
         <div class="flex-column gap6">
           <label for="registerUsername" class="text-xs text-muted font-medium">Nombre de Usuario</label>

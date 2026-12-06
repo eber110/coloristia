@@ -1,6 +1,4 @@
 <?php
-use Base\Module\SeoModule;
-
 /**
  * Main orchestrator view for Coloristia.
  *
@@ -8,22 +6,6 @@ use Base\Module\SeoModule;
  * @var bool $isLoggedIn
  * @var string $colorSystem
  */
-
-echo SeoModule::schemaJson([
-  "@context" => "https://schema.org",
-  "@type" => "WebApplication",
-  "name" => "Coloristia",
-  "url" => rtrim(DOMAIN, "/"),
-  "description" => "Generador profesional de paletas cromáticas armónicas y escalables de 6 a 16 colores con reglas geométricas y accesibilidad WCAG.",
-  "applicationCategory" => "DesignApplication",
-  "operatingSystem" => "All",
-  "inLanguage" => "es",
-  "offers" => [
-    "@type" => "Offer",
-    "price" => "0",
-    "priceCurrency" => "USD"
-  ]
-]);
 ?>
 <script>
   if (document.body && !document.body.id) {

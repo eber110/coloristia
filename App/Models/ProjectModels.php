@@ -10,6 +10,13 @@ use Base\Builder\Builder;
 class ProjectModels extends Builder
 {
   protected $table = "projects";
+  protected array $fillable = [
+    "user_id",
+    "project_name",
+    "hex_color",
+    "created_at",
+    "updated_at"
+  ];
 
   /**
    * Saves a new project record with its base HEX color.

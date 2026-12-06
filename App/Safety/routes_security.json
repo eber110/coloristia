@@ -1,6 +1,6 @@
 {
-    "generated_at": "2026-12-03 01:15:59",
-    "total_routes": 13,
+    "generated_at": "2026-12-06 23:30:11",
+    "total_routes": 12,
     "static_routes": [
         {
             "method": "GET",
@@ -47,7 +47,9 @@
             "variables": [],
             "protect_at_controller": false,
             "action": "App\\Controllers\\AuthControllers@login",
-            "middlewares": []
+            "middlewares": [
+                "Base\\Middleware\\RateLimitMiddleware"
+            ]
         },
         {
             "method": "POST",
@@ -56,19 +58,12 @@
             "variables": [],
             "protect_at_controller": false,
             "action": "App\\Controllers\\AuthControllers@register",
-            "middlewares": []
+            "middlewares": [
+                "Base\\Middleware\\RateLimitMiddleware"
+            ]
         },
         {
             "method": "POST",
-            "uri": "/autenticacion/salir",
-            "has_variables": false,
-            "variables": [],
-            "protect_at_controller": false,
-            "action": "App\\Controllers\\AuthControllers@logout",
-            "middlewares": []
-        },
-        {
-            "method": "GET",
             "uri": "/autenticacion/salir",
             "has_variables": false,
             "variables": [],
@@ -83,7 +78,9 @@
             "variables": [],
             "protect_at_controller": false,
             "action": "App\\Controllers\\AuthControllers@updateColorSystem",
-            "middlewares": []
+            "middlewares": [
+                "App\\Middleware\\AuthMiddleware"
+            ]
         },
         {
             "method": "POST",
@@ -92,7 +89,9 @@
             "variables": [],
             "protect_at_controller": false,
             "action": "App\\Controllers\\ProjectControllers@save",
-            "middlewares": []
+            "middlewares": [
+                "App\\Middleware\\AuthMiddleware"
+            ]
         },
         {
             "method": "GET",
@@ -101,7 +100,9 @@
             "variables": [],
             "protect_at_controller": false,
             "action": "App\\Controllers\\ProjectControllers@list",
-            "middlewares": []
+            "middlewares": [
+                "App\\Middleware\\AuthMiddleware"
+            ]
         },
         {
             "method": "POST",
@@ -110,7 +111,9 @@
             "variables": [],
             "protect_at_controller": false,
             "action": "App\\Controllers\\ProjectControllers@rename",
-            "middlewares": []
+            "middlewares": [
+                "App\\Middleware\\AuthMiddleware"
+            ]
         },
         {
             "method": "POST",
@@ -119,12 +122,14 @@
             "variables": [],
             "protect_at_controller": false,
             "action": "App\\Controllers\\ProjectControllers@delete",
-            "middlewares": []
+            "middlewares": [
+                "App\\Middleware\\AuthMiddleware"
+            ]
         }
     ],
     "dynamic_routes": [],
     "summary_by_method": {
-        "GET": 6,
+        "GET": 5,
         "POST": 7
     }
 }

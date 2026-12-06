@@ -18,7 +18,7 @@
     <?php if ($isLoggedIn && !empty($user)): ?>
       <span class="text-sm text-muted font-medium">Hola, <strong class="text-white"><?= e($user['username'] ?? 'Usuario') ?></strong></span>
       <form action="/autenticacion/salir" method="POST" style="margin: 0; display: inline;">
-        <?= \Base\Module\SecurityModule::csrfField() ?>
+        <?= csrf_field() ?>
         <button type="submit" class="btn btn-outline btn-sm">Salir</button>
       </form>
     <?php else: ?>

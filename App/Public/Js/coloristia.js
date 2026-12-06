@@ -790,6 +790,58 @@ export function getCsrfToken() {
 }
 
 /**
+ * Synchronizes hidden CSRF inputs in forms with the fresh meta token.
+ */
+function syncCsrfFields() {
+  if (typeof document === "undefined") return;
+  const token = getCsrfToken();
+  if (!token) return;
+  document.querySelectorAll('form input[name="_token"]').forEach((input) => {
+    input.value = token;
+  });
+}
+
+/**
+ * Performs an HTTP request using the framework's `httpRequest` module when available,
+ * falling back to `fetch`, returning parsed JSON payloads even on 4xx/5xx error responses.
+ *
+ * @param {string} url Target endpoint.
+ * @param {Object} [options={}] Request options (`method`, `body`, `headers`).
+ * @returns {Promise<any>}
+ */
+async function apiRequest(url, options = {}) {
+  const method = String(options.method || "GET").toUpperCase();
+  const token = getCsrfToken();
+  const headers = Object.assign({ "X-Requested-With": "XMLHttpRequest" }, options.headers || {});
+  if (method !== "GET" && method !== "HEAD" && token && !headers["X-CSRF-TOKEN"]) {
+    headers["X-CSRF-TOKEN"] = token;
+  }
+
+  if (typeof window !== "undefined" && typeof window.httpRequest === "function") {
+    try {
+      return await window.httpRequest(url, {
+        method,
+        body: options.body,
+        headers,
+        csrfToken: token
+      });
+    } catch (err) {
+      if (err && err.data && typeof err.data === "object") {
+        return err.data;
+      }
+      throw err;
+    }
+  }
+
+  const fetchOpts = { method, headers };
+  if (options.body !== undefined && method !== "GET" && method !== "HEAD") {
+    fetchOpts.body = options.body;
+  }
+  const response = await fetch(url, fetchOpts);
+  return await response.json();
+}
+
+/**
  * Copies text to the clipboard and provides user feedback.
  *
  * @param {string} text Text to copy.
@@ -1467,15 +1519,11 @@ export async function changeColorSystem(system) {
   if (state.isLoggedIn) {
     try {
       const formData = new FormData();
-      formData.append("color_system", state.colorSystem);
-      formData.append("_token", getCsrfToken());
+      formData.set("color_system", state.colorSystem);
+      formData.set("_token", getCsrfToken());
 
-      await fetch("/usuario/sistema-color", {
+      await apiRequest("/usuario/sistema-color", {
         method: "POST",
-        headers: {
-          "X-Requested-With": "XMLHttpRequest",
-          "X-CSRF-TOKEN": getCsrfToken()
-        },
         body: formData
       });
     } catch (e) {
@@ -1500,20 +1548,14 @@ export async function saveCurrentProject() {
 
   try {
     const formData = new FormData();
-    formData.append("project_name", finalName);
-    formData.append("hex_color", state.currentColor);
-    formData.append("_token", getCsrfToken());
+    formData.set("project_name", finalName);
+    formData.set("hex_color", state.currentColor);
+    formData.set("_token", getCsrfToken());
 
-    const response = await fetch("/proyectos/guardar", {
+    const res = await apiRequest("/proyectos/guardar", {
       method: "POST",
-      headers: {
-        "X-Requested-With": "XMLHttpRequest",
-        "X-CSRF-TOKEN": getCsrfToken()
-      },
       body: formData
     });
-
-    const res = await response.json();
     if (res.status === "success") {
       showToast(res.message, "success");
       if (res.project) {
@@ -1550,20 +1592,14 @@ export async function saveCurrentProject() {
 export async function renameProject(projectId, newName) {
   try {
     const formData = new FormData();
-    formData.append("id", projectId);
-    formData.append("project_name", newName);
-    formData.append("_token", getCsrfToken());
+    formData.set("id", projectId);
+    formData.set("project_name", newName);
+    formData.set("_token", getCsrfToken());
 
-    const response = await fetch("/proyectos/renombrar", {
+    const res = await apiRequest("/proyectos/renombrar", {
       method: "POST",
-      headers: {
-        "X-Requested-With": "XMLHttpRequest",
-        "X-CSRF-TOKEN": getCsrfToken()
-      },
       body: formData
     });
-
-    const res = await response.json();
     if (res.status === "success") {
       const target = state.projects.find((p) => Number(p.id) === Number(projectId));
       if (target) {
@@ -1593,19 +1629,13 @@ export async function renameProject(projectId, newName) {
 export async function deleteProject(projectId) {
   try {
     const formData = new FormData();
-    formData.append("id", projectId);
-    formData.append("_token", getCsrfToken());
+    formData.set("id", projectId);
+    formData.set("_token", getCsrfToken());
 
-    const response = await fetch("/proyectos/eliminar", {
+    const res = await apiRequest("/proyectos/eliminar", {
       method: "POST",
-      headers: {
-        "X-Requested-With": "XMLHttpRequest",
-        "X-CSRF-TOKEN": getCsrfToken()
-      },
       body: formData
     });
-
-    const res = await response.json();
     if (res.status === "success") {
       state.projects = state.projects.filter((p) => Number(p.id) !== Number(projectId));
 
@@ -1657,24 +1687,16 @@ export async function loadUserProjects() {
   renderProjectsList();
 
   try {
-    const res = await fetch("/proyectos/listar", {
-      headers: {
-        "X-Requested-With": "XMLHttpRequest"
-      }
-    });
+    const data = await apiRequest("/proyectos/listar");
+    if (data && data.status === "success" && Array.isArray(data.projects)) {
+      state.projects = data.projects;
 
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.status === "success" && Array.isArray(data.projects)) {
-        state.projects = data.projects;
-
-        // Ensure userPalettes in memory only retain existing saved projects or active base
-        if (state.userPalettes.length > 0 && state.projects.length > 0) {
-          state.userPalettes = state.userPalettes.filter((p) =>
-            state.projects.some((proj) => Number(proj.id) === Number(p.id) || (proj.hex_color && p.hex && proj.hex_color.toUpperCase() === p.hex.toUpperCase()))
-          );
-          saveUserPalettesToStorage();
-        }
+      // Ensure userPalettes in memory only retain existing saved projects or active base
+      if (state.userPalettes.length > 0 && state.projects.length > 0) {
+        state.userPalettes = state.userPalettes.filter((p) =>
+          state.projects.some((proj) => Number(proj.id) === Number(p.id) || (proj.hex_color && p.hex && proj.hex_color.toUpperCase() === p.hex.toUpperCase()))
+        );
+        saveUserPalettesToStorage();
       }
     }
   } catch (err) {
@@ -2506,10 +2528,10 @@ function initCustomPickerEvents() {
  */
 export function initColoristia() {
   if (window.__coloristiaInitialized) {
-    renderHarmonies();
     return;
   }
   window.__coloristiaInitialized = true;
+  syncCsrfFields();
 
   // Load initial state from DOM container dataset attributes (no inline script needed)
   const wrapperEl = document.getElementById("coloristiaWrapper") || document.querySelector(".coloristia-wrapper");
@@ -2933,19 +2955,13 @@ export function initColoristia() {
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const formData = new FormData(loginForm);
-      formData.append("_token", getCsrfToken());
+      formData.set("_token", getCsrfToken());
 
       try {
-        const response = await fetch("/autenticacion/ingresar", {
+        const res = await apiRequest("/autenticacion/ingresar", {
           method: "POST",
-          headers: {
-            "X-Requested-With": "XMLHttpRequest",
-            "X-CSRF-TOKEN": getCsrfToken()
-          },
           body: formData
         });
-
-        const res = await response.json();
         if (res.status === "success") {
           showToast(res.message, "success");
           setTimeout(() => window.location.reload(), 600);
@@ -2964,19 +2980,13 @@ export function initColoristia() {
     registerForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const formData = new FormData(registerForm);
-      formData.append("_token", getCsrfToken());
+      formData.set("_token", getCsrfToken());
 
       try {
-        const response = await fetch("/autenticacion/registro", {
+        const res = await apiRequest("/autenticacion/registro", {
           method: "POST",
-          headers: {
-            "X-Requested-With": "XMLHttpRequest",
-            "X-CSRF-TOKEN": getCsrfToken()
-          },
           body: formData
         });
-
-        const res = await response.json();
         if (res.status === "success") {
           showToast(res.message, "success");
           setTimeout(() => window.location.reload(), 600);
@@ -2989,19 +2999,21 @@ export function initColoristia() {
     });
   }
 
-  // Initialize Framework JS plugins (FloatingScroll & Modal)
-  if (typeof window.floatingScroll === "function") {
-    try {
-      window.floatingScroll(8, "var(--color-primary-brand, #8b5cf6)", "");
-    } catch (_) {}
-  } else if (typeof window.FloatingScroll === "function") {
-    try {
-      new window.FloatingScroll(8, "var(--color-primary-brand, #8b5cf6)", "");
-    } catch (_) {}
+  // Initialize Framework JS plugins (FloatingScroll & Modal) if not already booted by jsConfig
+  if (!window.__floatingScrollInstance) {
+    if (typeof window.floatingScroll === "function") {
+      try {
+        window.floatingScroll(8, "var(--color-primary-brand, #8b5cf6)", "");
+      } catch (_) {}
+    } else if (typeof window.FloatingScroll === "function") {
+      try {
+        new window.FloatingScroll(8, "var(--color-primary-brand, #8b5cf6)", "");
+      } catch (_) {}
+    }
   }
   ensureAccessibleFloatingScroll();
 
-  if (typeof window.modal === "function") {
+  if (!window.__fmeModalBound && typeof window.modal === "function") {
     try {
       window.modal();
     } catch (_) {}

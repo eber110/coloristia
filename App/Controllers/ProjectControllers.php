@@ -2,68 +2,118 @@
 
 namespace App\Controllers;
 
+use App\Models\LogModels;
+use App\Models\ProjectModels;
+use App\Requests\DeleteProjectRequest;
+use App\Requests\RenameProjectRequest;
+use App\Requests\SaveProjectRequest;
 use Base\Control\Control;
 use Base\Module\AuthModule;
 use Base\Module\ResponseModule;
 use Base\Module\SecurityModule;
 use Base\Module\Session;
-use App\Models\ProjectModels;
-use App\Models\LogModels;
 
 /**
- * Controller for managing saved color palette projects.
+ * Controlador para gestionar los proyectos de paletas guardados por el usuario.
  */
 class ProjectControllers extends Control
 {
   /**
-   * Saves a new project with its base color.
+   * Extrae los datos de entrada desde FormData ($_POST) o cuerpo JSON.
    *
-   * @return never
+   * @param mixed $requestData Datos inyectados por el router.
+   * @return array<string, mixed>
    */
-  public function save(): never
+  private function resolveInput(mixed $requestData = null): array
+  {
+    if (!empty($_POST)) {
+      return $_POST;
+    }
+    if (is_array($requestData) && !empty($requestData)) {
+      return $requestData;
+    }
+    return $this->jsonInput() ?? [];
+  }
+
+  /**
+   * Obtiene el primer mensaje de error desde la respuesta de validación.
+   *
+   * @param array<string, array<int, string>> $errors Errores agrupados por campo.
+   * @param string $fallback Mensaje de respaldo.
+   * @return string
+   */
+  private function firstValidationError(array $errors, string $fallback): string
+  {
+    foreach ($errors as $fieldErrors) {
+      if (is_array($fieldErrors) && isset($fieldErrors[0]) && is_string($fieldErrors[0])) {
+        return $fieldErrors[0];
+      }
+    }
+    return $fallback;
+  }
+
+  /**
+   * Guarda un nuevo proyecto con su color base HEX.
+   *
+   * @param mixed $requestData Datos de la solicitud actual.
+   * @return void
+   */
+  public function save(mixed $requestData = null): void
   {
     Session::start();
 
     if (!AuthModule::check()) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "Debes iniciar sesión para guardar tus proyectos de color."
+        "message" => "Debes iniciar sesión para guardar tus proyectos de color.",
       ], 401);
+      return;
     }
 
-    if (!SecurityModule::verifyCsrf()) {
+    $input = $this->resolveInput($requestData);
+
+    if (!SecurityModule::verifyCsrf(false, null, $input)) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "Token de seguridad inválido o expirado."
+        "message" => "Token de seguridad inválido o expirado.",
       ], 403);
+      return;
     }
 
-    $projectName = trim($_POST["project_name"] ?? "");
-    $hexColor = trim($_POST["hex_color"] ?? "");
+    $rawName = trim((string)($input["project_name"] ?? ""));
+    $rawHex = trim((string)($input["hex_color"] ?? ""));
 
-    if (empty($projectName)) {
-      $projectName = "Paleta Base " . $hexColor;
-    }
+    $request = new SaveProjectRequest();
+    $validation = $request->validate([
+      "project_name" => $rawName,
+      "hex_color"    => $rawHex,
+    ]);
 
-    if (!preg_match('/^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $hexColor)) {
+    if (!$validation["valid"]) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "El formato de color HEX no es válido."
+        "message" => $this->firstValidationError($validation["errors"], "El formato de color HEX no es válido."),
+        "errors"  => $validation["errors"],
       ], 422);
+      return;
     }
+
+    $hexColor = $validation["validated"]["hex_color"];
+    $projectName = $rawName !== "" ? $rawName : ("Paleta Base " . $hexColor);
 
     $userId = AuthModule::id();
     $projectId = ProjectModels::saveProject($userId, $projectName, $hexColor);
 
     if (!$projectId) {
-      LogModels::record("error", "project.save_failed", "Failed to save project '{$projectName}'", null, $userId);
+      LogModels::record("error", "project.save_failed", "Failed to save project '{$projectName}'", null, (int)$userId);
       ResponseModule::json([
         "status"  => "error",
-        "message" => "Error al guardar el proyecto en la base de datos."
+        "message" => "Error al guardar el proyecto en la base de datos.",
       ], 500);
+      return;
     }
 
-    LogModels::record("info", "project.saved", "Project saved: {$projectName} ({$hexColor})", null, $userId);
+    LogModels::record("info", "project.saved", "Project saved: {$projectName} ({$hexColor})", null, (int)$userId);
 
     $savedProject = ProjectModels::getById($projectId, $userId);
 
@@ -73,143 +123,170 @@ class ProjectControllers extends Control
       "project" => [
         "id"           => (int)($savedProject["id"] ?? $projectId),
         "project_name" => $savedProject["project_name"] ?? $projectName,
-        "hex_color"    => $savedProject["hex_color"] ?? $hexColor
-      ]
+        "hex_color"    => $savedProject["hex_color"] ?? $hexColor,
+      ],
     ]);
   }
 
   /**
-   * Returns list of projects belonging to the active user.
+   * Lista los proyectos pertenecientes al usuario activo.
    *
-   * @return never
+   * @return void
    */
-  public function list(): never
+  public function list(): void
   {
     Session::start();
 
     if (!AuthModule::check()) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "No autenticado."
+        "message" => "No autenticado.",
       ], 401);
+      return;
     }
 
     $userId = AuthModule::id();
     $rawProjects = ProjectModels::getByUserId($userId);
 
-    $projects = array_map(function ($p) {
+    $projects = array_map(static function (array $p): array {
       return [
         "id"           => (int)$p["id"],
         "project_name" => $p["project_name"],
-        "hex_color"    => $p["hex_color"]
+        "hex_color"    => $p["hex_color"],
       ];
     }, $rawProjects);
 
     ResponseModule::json([
       "status"   => "success",
-      "projects" => $projects
+      "projects" => $projects,
     ]);
   }
 
   /**
-   * Updates a project's name.
+   * Actualiza el nombre de un proyecto existente del usuario.
    *
-   * @return never
+   * @param mixed $requestData Datos de la solicitud actual.
+   * @return void
    */
-  public function rename(): never
+  public function rename(mixed $requestData = null): void
   {
     Session::start();
 
     if (!AuthModule::check()) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "Debes iniciar sesión para realizar esta acción."
+        "message" => "Debes iniciar sesión para realizar esta acción.",
       ], 401);
+      return;
     }
 
-    if (!SecurityModule::verifyCsrf()) {
+    $input = $this->resolveInput($requestData);
+
+    if (!SecurityModule::verifyCsrf(false, null, $input)) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "Token de seguridad inválido."
+        "message" => "Token de seguridad inválido.",
       ], 403);
+      return;
     }
 
-    $projectId = (int)($_POST["id"] ?? 0);
-    $newName = trim($_POST["project_name"] ?? "");
+    $request = new RenameProjectRequest();
+    $validation = $request->validate([
+      "id"           => $input["id"] ?? 0,
+      "project_name" => trim((string)($input["project_name"] ?? "")),
+    ]);
 
-    if ($projectId <= 0 || empty($newName)) {
+    if (!$validation["valid"]) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "Datos inválidos para actualizar el nombre."
+        "message" => $this->firstValidationError($validation["errors"], "Datos inválidos para actualizar el nombre."),
+        "errors"  => $validation["errors"],
       ], 422);
+      return;
     }
 
+    $projectId = (int)$validation["validated"]["id"];
+    $newName = $validation["validated"]["project_name"];
     $userId = AuthModule::id();
     $project = ProjectModels::getById($projectId, $userId);
 
     if (!$project) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "Proyecto no encontrado."
+        "message" => "Proyecto no encontrado.",
       ], 404);
+      return;
     }
 
     ProjectModels::updateProject($projectId, $userId, $newName, $project["hex_color"]);
-    LogModels::record("info", "project.renamed", "Project ID {$projectId} renamed to {$newName}", null, $userId);
+    LogModels::record("info", "project.renamed", "Project ID {$projectId} renamed to {$newName}", null, (int)$userId);
 
     ResponseModule::json([
-      "status"  => "success",
-      "message" => "Nombre de paleta actualizado correctamente.",
-      "project_name" => $newName
+      "status"       => "success",
+      "message"      => "Nombre de paleta actualizado correctamente.",
+      "project_name" => $newName,
     ]);
   }
 
   /**
-   * Deletes a project owned by the active user.
+   * Elimina un proyecto perteneciente al usuario activo.
    *
-   * @return never
+   * @param mixed $requestData Datos de la solicitud actual.
+   * @return void
    */
-  public function delete(): never
+  public function delete(mixed $requestData = null): void
   {
     Session::start();
 
     if (!AuthModule::check()) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "Debes iniciar sesión para realizar esta acción."
+        "message" => "Debes iniciar sesión para realizar esta acción.",
       ], 401);
+      return;
     }
 
-    if (!SecurityModule::verifyCsrf()) {
+    $input = $this->resolveInput($requestData);
+
+    if (!SecurityModule::verifyCsrf(false, null, $input)) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "Token de seguridad inválido."
+        "message" => "Token de seguridad inválido.",
       ], 403);
+      return;
     }
 
-    $projectId = (int)($_POST["id"] ?? 0);
-    if ($projectId <= 0) {
+    $request = new DeleteProjectRequest();
+    $validation = $request->validate([
+      "id" => $input["id"] ?? 0,
+    ]);
+
+    if (!$validation["valid"]) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "ID de proyecto inválido."
+        "message" => $this->firstValidationError($validation["errors"], "ID de proyecto inválido."),
+        "errors"  => $validation["errors"],
       ], 422);
+      return;
     }
 
+    $projectId = (int)$validation["validated"]["id"];
     $userId = AuthModule::id();
     $deleted = ProjectModels::deleteProject($projectId, $userId);
 
     if (!$deleted) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "No se pudo eliminar el proyecto o no tienes permisos."
+        "message" => "No se pudo eliminar el proyecto o no tienes permisos.",
       ], 404);
+      return;
     }
 
-    LogModels::record("info", "project.deleted", "Project ID {$projectId} deleted", null, $userId);
+    LogModels::record("info", "project.deleted", "Project ID {$projectId} deleted", null, (int)$userId);
 
     ResponseModule::json([
       "status"  => "success",
-      "message" => "Proyecto eliminado con éxito."
+      "message" => "Proyecto eliminado con éxito.",
     ]);
   }
 }

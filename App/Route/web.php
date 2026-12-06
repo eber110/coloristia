@@ -5,36 +5,45 @@ use App\Controllers\HomeControllers;
 use App\Controllers\AuthControllers;
 use App\Controllers\ProjectControllers;
 use App\Controllers\SeoControllers;
+use App\Middleware\AuthMiddleware;
 use App\Middleware\VisitMiddleware;
+use Base\Middleware\RateLimitMiddleware;
 
 /**
- * Main route definitions for Coloristia.
+ * Definición principal de rutas de Coloristia.
  */
 
-// Public routes with visit tracking middleware
+// Rutas públicas con middleware de registro de visitas y soporte bfcache
 Route::middleware([VisitMiddleware::class])->group(function () {
-  Route::get("/", [HomeControllers::class, "home"])->public(csrf: true);
+  Route::get("/", [HomeControllers::class, "home"])->name("home")->public(csrf: true);
 });
 
-// SEO, sitemap and crawler directive routes
-Route::get("/sitemap.xml", [SeoControllers::class, "sitemap"])->public();
-Route::get("/robots.txt", [SeoControllers::class, "robots"])->public();
-Route::get("/llms.txt", [SeoControllers::class, "llms"])->public();
+// Rutas SEO, sitemap y directivas para crawlers/LLMs
+Route::public()->group(function () {
+  Route::get("/sitemap.xml", [SeoControllers::class, "sitemap"])->name("seo.sitemap");
+  Route::get("/robots.txt", [SeoControllers::class, "robots"])->name("seo.robots");
+  Route::get("/llms.txt", [SeoControllers::class, "llms"])->name("seo.llms");
+});
 
-// Authentication and user preferences routes
+// Rutas de autenticación con protección contra fuerza bruta
 Route::prefix("/autenticacion")->group(function () {
-  Route::post("/ingresar", [AuthControllers::class, "login"]);
-  Route::post("/registro", [AuthControllers::class, "register"]);
-  Route::post("/salir", [AuthControllers::class, "logout"]);
-  Route::get("/salir", [AuthControllers::class, "logout"]);
+  Route::middleware([RateLimitMiddleware::class])->group(function () {
+    Route::post("/ingresar", [AuthControllers::class, "login"])->name("auth.login");
+    Route::post("/registro", [AuthControllers::class, "register"])->name("auth.register");
+  });
+
+  Route::post("/salir", [AuthControllers::class, "logout"])->name("auth.logout");
 });
 
-Route::post("/usuario/sistema-color", [AuthControllers::class, "updateColorSystem"]);
+// Preferencias de usuario autenticado (Sesión o Bearer JWT)
+Route::middleware([AuthMiddleware::class])->group(function () {
+  Route::post("/usuario/sistema-color", [AuthControllers::class, "updateColorSystem"])->name("user.colorSystem");
+});
 
-// Color project management routes
-Route::prefix("/proyectos")->group(function () {
-  Route::post("/guardar", [ProjectControllers::class, "save"]);
-  Route::get("/listar", [ProjectControllers::class, "list"]);
-  Route::post("/renombrar", [ProjectControllers::class, "rename"]);
-  Route::post("/eliminar", [ProjectControllers::class, "delete"]);
+// Gestión de paletas/proyectos del usuario autenticado (Sesión o Bearer JWT)
+Route::prefix("/proyectos")->middleware([AuthMiddleware::class])->group(function () {
+  Route::post("/guardar", [ProjectControllers::class, "save"])->name("projects.save");
+  Route::get("/listar", [ProjectControllers::class, "list"])->name("projects.list");
+  Route::post("/renombrar", [ProjectControllers::class, "rename"])->name("projects.rename");
+  Route::post("/eliminar", [ProjectControllers::class, "delete"])->name("projects.delete");
 });

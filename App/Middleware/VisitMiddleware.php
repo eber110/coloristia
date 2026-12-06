@@ -5,6 +5,7 @@ namespace App\Middleware;
 use App\Middleware\MiddlewareInterface\MiddlewareInterface;
 use App\Models\VisitModels;
 use Base\Module\GeoLocation;
+use Base\Module\SecurityModule;
 
 /**
  * Middleware for tracking and auditing platform visits.
@@ -20,7 +21,7 @@ class VisitMiddleware implements MiddlewareInterface
    */
   public function handle($requestData, callable $next)
   {
-    $ip = $_SERVER["REMOTE_ADDR"] ?? "127.0.0.1";
+    $ip = SecurityModule::resolveClientIp();
     $userAgent = $_SERVER["HTTP_USER_AGENT"] ?? null;
     $uri = $_SERVER["REQUEST_URI"] ?? "/";
 

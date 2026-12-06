@@ -2,6 +2,11 @@
 
 namespace App\Controllers;
 
+use App\Models\LogModels;
+use App\Models\UserModels;
+use App\Requests\LoginRequest;
+use App\Requests\RegisterRequest;
+use App\Requests\UpdateColorSystemRequest;
 use Base\Control\Control;
 use Base\Module\AuthModule;
 use Base\Module\CookieModule;
@@ -9,39 +14,83 @@ use Base\Module\ResponseModule;
 use Base\Module\SecurityModule;
 use Base\Module\Session;
 use Base\Module\TokenModule;
-use App\Models\UserModels;
-use App\Models\LogModels;
 
 /**
- * Controller for user authentication, registration, and color system preferences.
+ * Controlador de autenticación, registro y preferencias del sistema de color.
  */
 class AuthControllers extends Control
 {
   /**
-   * Processes user login.
+   * Extrae los datos de entrada desde FormData ($_POST) o cuerpo JSON.
    *
-   * @return never
+   * @param mixed $requestData Datos inyectados por el router.
+   * @return array<string, mixed>
    */
-  public function login(): never
+  private function resolveInput(mixed $requestData = null): array
+  {
+    if (!empty($_POST)) {
+      return $_POST;
+    }
+    if (is_array($requestData) && !empty($requestData)) {
+      return $requestData;
+    }
+    return $this->jsonInput() ?? [];
+  }
+
+  /**
+   * Obtiene el primer mensaje de error desde la respuesta de validación.
+   *
+   * @param array<string, array<int, string>> $errors Errores agrupados por campo.
+   * @param string $fallback Mensaje de respaldo.
+   * @return string
+   */
+  private function firstValidationError(array $errors, string $fallback): string
+  {
+    foreach ($errors as $fieldErrors) {
+      if (is_array($fieldErrors) && isset($fieldErrors[0]) && is_string($fieldErrors[0])) {
+        return $fieldErrors[0];
+      }
+    }
+    return $fallback;
+  }
+
+  /**
+   * Procesa el inicio de sesión del usuario.
+   *
+   * @param mixed $requestData Datos de la solicitud actual.
+   * @return void
+   */
+  public function login(mixed $requestData = null): void
   {
     Session::start();
 
-    if (!SecurityModule::verifyCsrf()) {
+    $input = $this->resolveInput($requestData);
+
+    if (!SecurityModule::verifyCsrf(false, null, $input)) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "Token de seguridad inválido o expirado. Recarga la página."
+        "message" => "Token de seguridad inválido o expirado. Recarga la página.",
       ], 403);
+      return;
     }
 
-    $identifier = trim($_POST["identifier"] ?? "");
-    $password = $_POST["password"] ?? "";
+    $request = new LoginRequest();
+    $validation = $request->validate([
+      "identifier" => trim((string)($input["identifier"] ?? "")),
+      "password"   => (string)($input["password"] ?? ""),
+    ]);
 
-    if (empty($identifier) || empty($password)) {
+    if (!$validation["valid"]) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "Debes ingresar tu usuario/correo y contraseña."
+        "message" => $this->firstValidationError($validation["errors"], "Debes ingresar tu usuario/correo y contraseña."),
+        "errors"  => $validation["errors"],
       ], 422);
+      return;
     }
+
+    $identifier = $validation["validated"]["identifier"];
+    $password = $validation["validated"]["password"];
 
     $column = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? "email" : "username";
     $attempt = AuthModule::attempt($identifier, $password, "users", $column, "password");
@@ -50,8 +99,9 @@ class AuthControllers extends Control
       LogModels::record("warning", "auth.failed", "Failed login attempt for identifier: {$identifier}");
       ResponseModule::json([
         "status"  => "error",
-        "message" => "Credenciales incorrectas. Verifica tus datos."
+        "message" => "Credenciales incorrectas. Verifica tus datos.",
       ], 401);
+      return;
     }
 
     $user = AuthModule::user();
@@ -60,7 +110,6 @@ class AuthControllers extends Control
     $colorSystem = $dbUser["color_system"] ?? "hex";
 
     if ($dbUser) {
-      // Registrar sesión persistente con JWT firmado con la semilla SEED sin password
       Session::create_user_session($dbUser, ["password"]);
     } elseif (isset($_SESSION["user"])) {
       $_SESSION["user"]["color_system"] = $colorSystem;
@@ -74,7 +123,7 @@ class AuthControllers extends Control
       ? TokenModule::configJWT($jwtUser)
       : null;
 
-    LogModels::record("info", "auth.login", "User successfully authenticated: {$user['username']}", null, $userId);
+    LogModels::record("info", "auth.login", "User successfully authenticated: " . ($user["username"] ?? ""), null, (int)$userId);
 
     ResponseModule::json([
       "status"       => "success",
@@ -84,66 +133,70 @@ class AuthControllers extends Control
         "id"           => $userId,
         "username"     => $user["username"] ?? "",
         "email"        => $user["email"] ?? "",
-        "color_system" => $colorSystem
+        "color_system" => $colorSystem,
       ],
-      "color_system" => $colorSystem
+      "color_system" => $colorSystem,
     ]);
   }
 
   /**
-   * Registers a new user account.
+   * Registra una nueva cuenta de usuario.
    *
-   * @return never
+   * @param mixed $requestData Datos de la solicitud actual.
+   * @return void
    */
-  public function register(): never
+  public function register(mixed $requestData = null): void
   {
     Session::start();
 
-    if (!SecurityModule::verifyCsrf()) {
+    $input = $this->resolveInput($requestData);
+
+    if (!SecurityModule::verifyCsrf(false, null, $input)) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "Token de seguridad inválido o expirado."
+        "message" => "Token de seguridad inválido o expirado.",
       ], 403);
+      return;
     }
 
-    $username = trim($_POST["username"] ?? "");
-    $email = strtolower(trim($_POST["email"] ?? ""));
-    $password = $_POST["password"] ?? "";
-    $colorSystem = strtolower(trim($_POST["color_system"] ?? "hex"));
+    $normalizedInput = [
+      "username"     => trim((string)($input["username"] ?? "")),
+      "email"        => strtolower(trim((string)($input["email"] ?? ""))),
+      "password"     => (string)($input["password"] ?? ""),
+      "color_system" => strtolower(trim((string)($input["color_system"] ?? "hex"))),
+    ];
 
-    if (strlen($username) < 3) {
+    $request = new RegisterRequest();
+    $validation = $request->validate($normalizedInput);
+
+    if (!$validation["valid"]) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "El nombre de usuario debe tener al menos 3 caracteres."
+        "message" => $this->firstValidationError($validation["errors"], "Los datos de registro no son válidos."),
+        "errors"  => $validation["errors"],
       ], 422);
+      return;
     }
 
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-      ResponseModule::json([
-        "status"  => "error",
-        "message" => "El formato de correo electrónico no es válido."
-      ], 422);
-    }
-
-    if (strlen($password) < 6) {
-      ResponseModule::json([
-        "status"  => "error",
-        "message" => "La contraseña debe contener al menos 6 caracteres."
-      ], 422);
-    }
+    $username = $validation["validated"]["username"];
+    $email = $validation["validated"]["email"];
+    $password = $validation["validated"]["password"];
+    $colorSystem = $normalizedInput["color_system"];
 
     if (UserModels::usernameExists($username)) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "Ese nombre de usuario ya está en uso."
+        "message" => "Ese nombre de usuario ya está en uso.",
       ], 409);
+      return;
     }
 
     if (UserModels::emailExists($email)) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "Ese correo electrónico ya está registrado."
+        "message" => "Ese correo electrónico ya está registrado.",
       ], 409);
+      return;
     }
 
     $validSystems = ["hex", "rgb", "hsl", "hsv", "cmyk"];
@@ -157,18 +210,18 @@ class AuthControllers extends Control
       "username"     => $username,
       "email"        => $email,
       "password"     => $passwordHash,
-      "color_system" => $colorSystem
+      "color_system" => $colorSystem,
     ]);
 
     if (!$userId) {
       LogModels::record("error", "auth.register_error", "Failed to register user: {$username}");
       ResponseModule::json([
         "status"  => "error",
-        "message" => "No se pudo completar el registro. Intenta nuevamente."
+        "message" => "No se pudo completar el registro. Intenta nuevamente.",
       ], 500);
+      return;
     }
 
-    // Iniciar sesión automáticamente y firmar JWT persistente
     AuthModule::loginUsingId($userId);
     $registeredUser = UserModels::findById($userId);
     if ($registeredUser) {
@@ -193,24 +246,24 @@ class AuthControllers extends Control
         "id"           => (int)$userId,
         "username"     => $username,
         "email"        => $email,
-        "color_system" => $colorSystem
+        "color_system" => $colorSystem,
       ],
-      "color_system" => $colorSystem
+      "color_system" => $colorSystem,
     ]);
   }
 
   /**
-   * Terminates active session.
+   * Cierra la sesión activa del usuario.
    *
-   * @return never
+   * @return void
    */
-  public function logout(): never
+  public function logout(): void
   {
     Session::start();
 
     if (AuthModule::check()) {
       $userId = AuthModule::id();
-      LogModels::record("info", "auth.logout", "User logged out", null, $userId);
+      LogModels::record("info", "auth.logout", "User logged out", null, (int)$userId);
       AuthModule::logout();
     }
 
@@ -225,46 +278,57 @@ class AuthControllers extends Control
     if ($isAjax) {
       ResponseModule::json([
         "status"  => "success",
-        "message" => "Sesión cerrada correctamente."
+        "message" => "Sesión cerrada correctamente.",
       ]);
+      return;
     }
 
     ResponseModule::redirect("/", "Has cerrado sesión correctamente.", 0);
   }
 
   /**
-   * Updates preferred color system for authenticated user.
+   * Actualiza la preferencia del sistema de color del usuario autenticado.
    *
-   * @return never
+   * @param mixed $requestData Datos de la solicitud actual.
+   * @return void
    */
-  public function updateColorSystem(): never
+  public function updateColorSystem(mixed $requestData = null): void
   {
     Session::start();
 
     if (!AuthModule::check()) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "Debes iniciar sesión para guardar tus preferencias."
+        "message" => "Debes iniciar sesión para guardar tus preferencias.",
       ], 401);
+      return;
     }
 
-    if (!SecurityModule::verifyCsrf()) {
+    $input = $this->resolveInput($requestData);
+
+    if (!SecurityModule::verifyCsrf(false, null, $input)) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "Token de seguridad inválido."
+        "message" => "Token de seguridad inválido.",
       ], 403);
+      return;
     }
 
-    $colorSystem = strtolower(trim($_POST["color_system"] ?? ""));
-    $validSystems = ["hex", "rgb", "hsl", "hsv", "cmyk"];
+    $request = new UpdateColorSystemRequest();
+    $validation = $request->validate([
+      "color_system" => strtolower(trim((string)($input["color_system"] ?? ""))),
+    ]);
 
-    if (!in_array($colorSystem, $validSystems, true)) {
+    if (!$validation["valid"]) {
       ResponseModule::json([
         "status"  => "error",
-        "message" => "Sistema de color no soportado."
+        "message" => $this->firstValidationError($validation["errors"], "Sistema de color no soportado."),
+        "errors"  => $validation["errors"],
       ], 422);
+      return;
     }
 
+    $colorSystem = $validation["validated"]["color_system"];
     $userId = AuthModule::id();
     UserModels::updateColorSystem($userId, $colorSystem);
 
@@ -275,7 +339,7 @@ class AuthControllers extends Control
     ResponseModule::json([
       "status"       => "success",
       "message"      => "Preferencia de sistema de color actualizada.",
-      "color_system" => $colorSystem
+      "color_system" => $colorSystem,
     ]);
   }
 }

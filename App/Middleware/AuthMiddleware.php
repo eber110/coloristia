@@ -54,17 +54,23 @@ class AuthMiddleware implements MiddlewareInterface
     }
 
     if (!AuthModule::check()) {
-      $isAjax = (!empty($_SERVER["HTTP_X_REQUESTED_WITH"]) && strtolower($_SERVER["HTTP_X_REQUESTED_WITH"]) === "xmlhttprequest")
-        || str_contains($_SERVER["HTTP_ACCEPT"] ?? "", "application/json");
+      $uri = (string)(parse_url($_SERVER["REQUEST_URI"] ?? "/", PHP_URL_PATH) ?? "/");
+      $isApiRoute = str_starts_with($uri, "/proyectos/") || str_starts_with($uri, "/usuario/");
+      $isAjax = $isApiRoute
+        || (!empty($_SERVER["HTTP_X_REQUESTED_WITH"]) && strtolower($_SERVER["HTTP_X_REQUESTED_WITH"]) === "xmlhttprequest")
+        || str_contains($_SERVER["HTTP_ACCEPT"] ?? "", "application/json")
+        || str_contains($_SERVER["CONTENT_TYPE"] ?? "", "application/json");
 
       if ($isAjax) {
-        return ResponseModule::json([
+        ResponseModule::json([
           "status"  => "error",
           "message" => "No autenticado. Por favor inicia sesión."
         ], 401);
+        return null;
       }
 
-      return ResponseModule::redirect("/", "Inicia sesión para acceder.", 1);
+      ResponseModule::redirect("/", "Inicia sesión para acceder.", 1);
+      return null;
     }
 
     return $next($requestData);

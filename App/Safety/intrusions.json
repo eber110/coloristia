@@ -1,1 +1,51 @@
-[]
+[
+    {
+        "timestamp": "2026-12-06 23:31:25",
+        "reason": "Fallo de verificación CSRF en POST /autenticacion/registro",
+        "ip": "127.0.0.1",
+        "method": "POST",
+        "uri": "/autenticacion/registro",
+        "user_agent": "unknown",
+        "context": []
+    },
+    {
+        "timestamp": "2026-12-06 23:31:25",
+        "reason": "HTTP Error 403 (global.errors.403_csrf)",
+        "ip": "127.0.0.1",
+        "method": "POST",
+        "uri": "/autenticacion/registro",
+        "user_agent": "unknown",
+        "context": {
+            "time": "2026-12-06 23:31:25",
+            "code": 403,
+            "msg": "global.errors.403_csrf",
+            "ip": "127.0.0.1",
+            "url": "/autenticacion/registro",
+            "method": "POST",
+            "context": {
+                "code": 403,
+                "redirect": ""
+            }
+        }
+    },
+    {
+        "timestamp": "2026-12-06 23:31:25",
+        "reason": "HTTP Error 405 (Método no permitido)",
+        "ip": "127.0.0.1",
+        "method": "GET",
+        "uri": "/autenticacion/salir",
+        "user_agent": "unknown",
+        "context": {
+            "time": "2026-12-06 23:31:25",
+            "code": 405,
+            "msg": "Método no permitido",
+            "ip": "127.0.0.1",
+            "url": "/autenticacion/salir",
+            "method": "GET",
+            "context": {
+                "request_method": "GET",
+                "allowed": "POST"
+            }
+        }
+    }
+]

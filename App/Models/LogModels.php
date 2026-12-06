@@ -10,6 +10,14 @@ use Base\Builder\Builder;
 class LogModels extends Builder
 {
   protected $table = "logs";
+  protected array $fillable = [
+    "level",
+    "action",
+    "message",
+    "context",
+    "user_id",
+    "created_at"
+  ];
 
   /**
    * Records an event log in the database.

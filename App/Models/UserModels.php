@@ -10,6 +10,15 @@ use Base\Builder\Builder;
 class UserModels extends Builder
 {
   protected $table = "users";
+  protected array $fillable = [
+    "username",
+    "email",
+    "password",
+    "color_system",
+    "status",
+    "created_at",
+    "updated_at"
+  ];
 
   /**
    * Registers a new user in the database.

@@ -10,6 +10,14 @@ use Base\Builder\Builder;
 class VisitModels extends Builder
 {
   protected $table = "visits";
+  protected array $fillable = [
+    "ip",
+    "user_agent",
+    "page",
+    "country",
+    "city",
+    "created_at"
+  ];
 
   /**
    * Records a user visit in the database.
