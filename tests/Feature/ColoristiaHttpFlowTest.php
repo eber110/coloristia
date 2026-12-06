@@ -3,10 +3,15 @@
 require_once dirname(__DIR__) . '/bootstrap.php';
 
 use App\DatabaseComponent\SQLiteSetup;
+use App\Middleware\AuthMiddleware;
+use App\Models\UserModels;
 use Base\Middleware\RateLimitMiddleware;
+use Base\Module\AuthModule;
 use Base\Module\CacheModule;
 use Base\Module\ResponseModule;
+use Base\Module\Security\SessionRegistry;
 use Base\Module\SeoModule;
+use Base\Module\Session;
 use Base\Testing\TestCase;
 use Core\Conexion;
 use Core\Route;
@@ -15,10 +20,13 @@ $runner = new ModularSuiteRunner('Feature/ColoristiaHttpFlowTest');
 
 $bootstrapIsolatedEnv = static function (): void {
   Conexion::resetConnection();
+  SessionRegistry::reset();
+  AuthMiddleware::reset();
   $pdo = new PDO('sqlite::memory:');
   $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
   $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
   Conexion::setConnection($pdo);
+  SessionRegistry::setPdo($pdo);
   SQLiteSetup::setupTables();
 
   $_SESSION = [];
@@ -60,20 +68,23 @@ $runner->test('GET / renderiza vista principal, SEO en <head>, inline loader y c
   $test->assertStatus(200);
   $r->assert(str_contains($test->getBody(), 'content="fresh_test_token_123456"'), 'Vista cacheada debe refrescar el meta csrf-token');
 
-  // 3. Usuario autenticado: degrada caché HTTP a no-store y personaliza color_system
-  $test->actingAs([
-    'id'           => 99,
+  // 3. Usuario autenticado vía sesión real: degrada caché HTTP a no-store y personaliza color_system
+  $authUserId = (int)UserModels::registerUser([
     'username'     => 'eber_tester',
     'email'        => 'eber@coloristia.test',
+    'password'     => AuthModule::hashPassword('secret123'),
     'color_system' => 'hsl',
-    'status'       => 'active',
   ]);
+  $authUser = UserModels::findById($authUserId);
+  @Session::create_user_session($authUser, ['password']);
   $test->get('/');
   $test->assertStatus(200);
   $r->assert(str_contains($test->getBody(), 'eber_tester'), 'Vista autenticada debe mostrar nombre de usuario');
+  $r->assert(str_contains($test->getBody(), 'data-color-system="hsl"'), 'Vista autenticada debe reflejar preferencia de color del usuario');
   $r->assertSame('no-store, no-cache, must-revalidate, max-age=0', ResponseModule::getLastCacheControl(), 'Usuario autenticado debe degradar a no-store');
 
   $test->tearDown();
+  SessionRegistry::reset();
   Conexion::resetConnection();
 });
 

@@ -6,46 +6,115 @@ use App\Middleware\MiddlewareInterface\MiddlewareInterface;
 use App\Models\UserModels;
 use Base\Module\AuthModule;
 use Base\Module\ResponseModule;
-use Base\Module\Session;
 use Base\Module\TokenModule;
+use Core\Request;
 
 /**
- * Middleware que garantiza que el cliente cuente con una sesión activa o token JWT válido.
+ * Middleware que garantiza que el cliente cuente con una sesión activa o token JWT Bearer válido.
  */
 class AuthMiddleware implements MiddlewareInterface
 {
   /**
-   * Valida la sesión activa o token JWT antes de transferir la petición al siguiente handler.
+   * Usuario autenticado mediante Bearer JWT para la petición actual (sin estado de sesión PHP).
    *
-   * @param mixed $requestData
-   * @param callable $next
+   * @var array<string, mixed>|null
+   */
+  private static ?array $bearerUser = null;
+
+  /**
+   * Reinicia el usuario Bearer resuelto (útil entre pruebas in-process).
+   *
+   * @return void
+   */
+  public static function reset(): void
+  {
+    self::$bearerUser = null;
+  }
+
+  /**
+   * Devuelve el usuario autenticado por sesión o por Bearer JWT.
+   *
+   * @return array<string, mixed>|null
+   */
+  public static function user(): ?array
+  {
+    if (AuthModule::check()) {
+      return AuthModule::user();
+    }
+    return self::$bearerUser;
+  }
+
+  /**
+   * Devuelve el ID del usuario autenticado por sesión o por Bearer JWT.
+   *
+   * @return int|string|null
+   */
+  public static function id(): int|string|null
+  {
+    if (AuthModule::check()) {
+      return AuthModule::id();
+    }
+    $user = self::$bearerUser;
+    if (!$user) {
+      return null;
+    }
+    return $user["id"] ?? $user["id_user"] ?? $user["user_id"] ?? null;
+  }
+
+  /**
+   * Indica si existe autenticación activa por sesión o por Bearer JWT.
+   *
+   * @return bool
+   */
+  public static function check(): bool
+  {
+    return AuthModule::check() || self::$bearerUser !== null;
+  }
+
+  /**
+   * Valida la sesión activa o token JWT Bearer antes de transferir la petición al controlador.
+   *
+   * @param mixed $requestData Datos de la solicitud actual.
+   * @param callable $next Siguiente handler.
    * @return mixed
    */
   public function handle($requestData, callable $next)
   {
-    Session::start();
+    self::$bearerUser = null;
 
-    // Si la sesión no está activa en $_SESSION ni por cookie auth_token, intentar validar Bearer Token JWT
     if (!AuthModule::check()) {
-      $authHeader = $_SERVER["HTTP_AUTHORIZATION"] ?? $_SERVER["REDIRECT_HTTP_AUTHORIZATION"] ?? "";
-      if (empty($authHeader) && function_exists("apache_request_headers")) {
-        $headers = apache_request_headers();
-        $authHeader = $headers["Authorization"] ?? $headers["authorization"] ?? "";
+      $token = null;
+      if (class_exists(Request::class)) {
+        $token = Request::current()->bearerToken();
       }
 
-      if (preg_match('/Bearer\s+(\S+)/i', $authHeader, $matches)) {
-        $token = $matches[1];
-        if (class_exists(TokenModule::class)) {
+      if ($token === null || $token === "") {
+        $authHeader = $_SERVER["HTTP_AUTHORIZATION"] ?? $_SERVER["REDIRECT_HTTP_AUTHORIZATION"] ?? "";
+        if (empty($authHeader) && function_exists("apache_request_headers")) {
+          $headers = apache_request_headers();
+          $authHeader = $headers["Authorization"] ?? $headers["authorization"] ?? "";
+        }
+        if (preg_match('/Bearer\s+(\S+)/i', $authHeader, $matches)) {
+          $token = $matches[1];
+        }
+      }
+
+      if ($token !== null && $token !== "" && class_exists(TokenModule::class)) {
+        try {
           $userData = TokenModule::validateJWT($token);
-          if ($userData && is_array($userData)) {
-            $status = $userData["user_status"] ?? $userData["status"] ?? "";
-            if (in_array($status, ["active", "1", 1, true], true) || empty($status)) {
-              $userId = $userData["id"] ?? $userData["user_id"] ?? null;
-              if ($userId) {
-                $dbUser = UserModels::findById($userId);
-                if ($dbUser && in_array($dbUser["status"] ?? "", ["active", "1", 1, true], true)) {
-                  $_SESSION["user"] = $dbUser;
-                }
+        } catch (\Throwable) {
+          $userData = false;
+        }
+
+        if ($userData && is_array($userData)) {
+          $status = $userData["user_status"] ?? $userData["status"] ?? "";
+          if (in_array($status, ["active", "1", 1, true], true) || empty($status)) {
+            $userId = $userData["id"] ?? $userData["user_id"] ?? null;
+            if ($userId) {
+              $dbUser = UserModels::findById($userId);
+              if ($dbUser && in_array($dbUser["status"] ?? "", ["active", "1", 1, true], true)) {
+                unset($dbUser["password"]);
+                self::$bearerUser = $dbUser;
               }
             }
           }
@@ -53,7 +122,7 @@ class AuthMiddleware implements MiddlewareInterface
       }
     }
 
-    if (!AuthModule::check()) {
+    if (!self::check()) {
       $uri = (string)(parse_url($_SERVER["REQUEST_URI"] ?? "/", PHP_URL_PATH) ?? "/");
       $isApiRoute = str_starts_with($uri, "/proyectos/") || str_starts_with($uri, "/usuario/");
       $isAjax = $isApiRoute

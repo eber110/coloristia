@@ -47,5 +47,201 @@
                 "allowed": "POST"
             }
         }
+    },
+    {
+        "timestamp": "2026-12-06 23:34:44",
+        "reason": "Fallo de verificación CSRF en POST /autenticacion/registro",
+        "ip": "127.0.0.1",
+        "method": "POST",
+        "uri": "/autenticacion/registro",
+        "user_agent": "unknown",
+        "context": []
+    },
+    {
+        "timestamp": "2026-12-06 23:34:44",
+        "reason": "HTTP Error 403 (global.errors.403_csrf)",
+        "ip": "127.0.0.1",
+        "method": "POST",
+        "uri": "/autenticacion/registro",
+        "user_agent": "unknown",
+        "context": {
+            "time": "2026-12-06 23:34:44",
+            "code": 403,
+            "msg": "global.errors.403_csrf",
+            "ip": "127.0.0.1",
+            "url": "/autenticacion/registro",
+            "method": "POST",
+            "context": {
+                "code": 403,
+                "redirect": ""
+            }
+        }
+    },
+    {
+        "timestamp": "2026-12-06 23:34:44",
+        "reason": "HTTP Error 405 (Método no permitido)",
+        "ip": "127.0.0.1",
+        "method": "GET",
+        "uri": "/autenticacion/salir",
+        "user_agent": "unknown",
+        "context": {
+            "time": "2026-12-06 23:34:44",
+            "code": 405,
+            "msg": "Método no permitido",
+            "ip": "127.0.0.1",
+            "url": "/autenticacion/salir",
+            "method": "GET",
+            "context": {
+                "request_method": "GET",
+                "allowed": "POST"
+            }
+        }
+    },
+    {
+        "timestamp": "2026-12-06 23:35:21",
+        "reason": "Fallo de verificación CSRF en POST /autenticacion/registro",
+        "ip": "127.0.0.1",
+        "method": "POST",
+        "uri": "/autenticacion/registro",
+        "user_agent": "unknown",
+        "context": []
+    },
+    {
+        "timestamp": "2026-12-06 23:35:21",
+        "reason": "HTTP Error 403 (global.errors.403_csrf)",
+        "ip": "127.0.0.1",
+        "method": "POST",
+        "uri": "/autenticacion/registro",
+        "user_agent": "unknown",
+        "context": {
+            "time": "2026-12-06 23:35:21",
+            "code": 403,
+            "msg": "global.errors.403_csrf",
+            "ip": "127.0.0.1",
+            "url": "/autenticacion/registro",
+            "method": "POST",
+            "context": {
+                "code": 403,
+                "redirect": ""
+            }
+        }
+    },
+    {
+        "timestamp": "2026-12-06 23:35:21",
+        "reason": "HTTP Error 405 (Método no permitido)",
+        "ip": "127.0.0.1",
+        "method": "GET",
+        "uri": "/autenticacion/salir",
+        "user_agent": "unknown",
+        "context": {
+            "time": "2026-12-06 23:35:21",
+            "code": 405,
+            "msg": "Método no permitido",
+            "ip": "127.0.0.1",
+            "url": "/autenticacion/salir",
+            "method": "GET",
+            "context": {
+                "request_method": "GET",
+                "allowed": "POST"
+            }
+        }
+    },
+    {
+        "timestamp": "2026-12-06 23:35:28",
+        "reason": "Fallo de verificación CSRF en POST /autenticacion/registro",
+        "ip": "127.0.0.1",
+        "method": "POST",
+        "uri": "/autenticacion/registro",
+        "user_agent": "unknown",
+        "context": []
+    },
+    {
+        "timestamp": "2026-12-06 23:35:28",
+        "reason": "HTTP Error 403 (global.errors.403_csrf)",
+        "ip": "127.0.0.1",
+        "method": "POST",
+        "uri": "/autenticacion/registro",
+        "user_agent": "unknown",
+        "context": {
+            "time": "2026-12-06 23:35:28",
+            "code": 403,
+            "msg": "global.errors.403_csrf",
+            "ip": "127.0.0.1",
+            "url": "/autenticacion/registro",
+            "method": "POST",
+            "context": {
+                "code": 403,
+                "redirect": ""
+            }
+        }
+    },
+    {
+        "timestamp": "2026-12-06 23:35:29",
+        "reason": "HTTP Error 405 (Método no permitido)",
+        "ip": "127.0.0.1",
+        "method": "GET",
+        "uri": "/autenticacion/salir",
+        "user_agent": "unknown",
+        "context": {
+            "time": "2026-12-06 23:35:29",
+            "code": 405,
+            "msg": "Método no permitido",
+            "ip": "127.0.0.1",
+            "url": "/autenticacion/salir",
+            "method": "GET",
+            "context": {
+                "request_method": "GET",
+                "allowed": "POST"
+            }
+        }
+    },
+    {
+        "timestamp": "2026-12-06 23:35:35",
+        "reason": "Fallo de verificación CSRF en POST /autenticacion/registro",
+        "ip": "127.0.0.1",
+        "method": "POST",
+        "uri": "/autenticacion/registro",
+        "user_agent": "unknown",
+        "context": []
+    },
+    {
+        "timestamp": "2026-12-06 23:35:35",
+        "reason": "HTTP Error 403 (global.errors.403_csrf)",
+        "ip": "127.0.0.1",
+        "method": "POST",
+        "uri": "/autenticacion/registro",
+        "user_agent": "unknown",
+        "context": {
+            "time": "2026-12-06 23:35:35",
+            "code": 403,
+            "msg": "global.errors.403_csrf",
+            "ip": "127.0.0.1",
+            "url": "/autenticacion/registro",
+            "method": "POST",
+            "context": {
+                "code": 403,
+                "redirect": ""
+            }
+        }
+    },
+    {
+        "timestamp": "2026-12-06 23:35:35",
+        "reason": "HTTP Error 405 (Método no permitido)",
+        "ip": "127.0.0.1",
+        "method": "GET",
+        "uri": "/autenticacion/salir",
+        "user_agent": "unknown",
+        "context": {
+            "time": "2026-12-06 23:35:35",
+            "code": 405,
+            "msg": "Método no permitido",
+            "ip": "127.0.0.1",
+            "url": "/autenticacion/salir",
+            "method": "GET",
+            "context": {
+                "request_method": "GET",
+                "allowed": "POST"
+            }
+        }
     }
 ]

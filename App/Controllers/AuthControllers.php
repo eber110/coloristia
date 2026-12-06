@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Middleware\AuthMiddleware;
 use App\Models\LogModels;
 use App\Models\UserModels;
 use App\Requests\LoginRequest;
@@ -62,7 +63,9 @@ class AuthControllers extends Control
    */
   public function login(mixed $requestData = null): void
   {
-    Session::start();
+    if (PHP_SAPI !== "cli" && session_status() === PHP_SESSION_NONE) {
+      Session::start();
+    }
 
     $input = $this->resolveInput($requestData);
 
@@ -147,7 +150,9 @@ class AuthControllers extends Control
    */
   public function register(mixed $requestData = null): void
   {
-    Session::start();
+    if (PHP_SAPI !== "cli" && session_status() === PHP_SESSION_NONE) {
+      Session::start();
+    }
 
     $input = $this->resolveInput($requestData);
 
@@ -259,7 +264,9 @@ class AuthControllers extends Control
    */
   public function logout(): void
   {
-    Session::start();
+    if (PHP_SAPI !== "cli" && session_status() === PHP_SESSION_NONE) {
+      Session::start();
+    }
 
     if (AuthModule::check()) {
       $userId = AuthModule::id();
@@ -294,9 +301,11 @@ class AuthControllers extends Control
    */
   public function updateColorSystem(mixed $requestData = null): void
   {
-    Session::start();
+    if (PHP_SAPI !== "cli" && session_status() === PHP_SESSION_NONE) {
+      Session::start();
+    }
 
-    if (!AuthModule::check()) {
+    if (!AuthMiddleware::check()) {
       ResponseModule::json([
         "status"  => "error",
         "message" => "Debes iniciar sesión para guardar tus preferencias.",
@@ -329,7 +338,7 @@ class AuthControllers extends Control
     }
 
     $colorSystem = $validation["validated"]["color_system"];
-    $userId = AuthModule::id();
+    $userId = AuthMiddleware::id();
     UserModels::updateColorSystem($userId, $colorSystem);
 
     if (isset($_SESSION["user"])) {

@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Middleware\AuthMiddleware;
 use App\Models\LogModels;
 use App\Models\ProjectModels;
 use App\Requests\DeleteProjectRequest;
@@ -60,9 +61,11 @@ class ProjectControllers extends Control
    */
   public function save(mixed $requestData = null): void
   {
-    Session::start();
+    if (PHP_SAPI !== "cli" && session_status() === PHP_SESSION_NONE) {
+      Session::start();
+    }
 
-    if (!AuthModule::check()) {
+    if (!AuthMiddleware::check()) {
       ResponseModule::json([
         "status"  => "error",
         "message" => "Debes iniciar sesión para guardar tus proyectos de color.",
@@ -101,7 +104,7 @@ class ProjectControllers extends Control
     $hexColor = $validation["validated"]["hex_color"];
     $projectName = $rawName !== "" ? $rawName : ("Paleta Base " . $hexColor);
 
-    $userId = AuthModule::id();
+    $userId = AuthMiddleware::id();
     $projectId = ProjectModels::saveProject($userId, $projectName, $hexColor);
 
     if (!$projectId) {
@@ -135,9 +138,11 @@ class ProjectControllers extends Control
    */
   public function list(): void
   {
-    Session::start();
+    if (PHP_SAPI !== "cli" && session_status() === PHP_SESSION_NONE) {
+      Session::start();
+    }
 
-    if (!AuthModule::check()) {
+    if (!AuthMiddleware::check()) {
       ResponseModule::json([
         "status"  => "error",
         "message" => "No autenticado.",
@@ -145,7 +150,7 @@ class ProjectControllers extends Control
       return;
     }
 
-    $userId = AuthModule::id();
+    $userId = AuthMiddleware::id();
     $rawProjects = ProjectModels::getByUserId($userId);
 
     $projects = array_map(static function (array $p): array {
@@ -170,9 +175,11 @@ class ProjectControllers extends Control
    */
   public function rename(mixed $requestData = null): void
   {
-    Session::start();
+    if (PHP_SAPI !== "cli" && session_status() === PHP_SESSION_NONE) {
+      Session::start();
+    }
 
-    if (!AuthModule::check()) {
+    if (!AuthMiddleware::check()) {
       ResponseModule::json([
         "status"  => "error",
         "message" => "Debes iniciar sesión para realizar esta acción.",
@@ -207,7 +214,7 @@ class ProjectControllers extends Control
 
     $projectId = (int)$validation["validated"]["id"];
     $newName = $validation["validated"]["project_name"];
-    $userId = AuthModule::id();
+    $userId = AuthMiddleware::id();
     $project = ProjectModels::getById($projectId, $userId);
 
     if (!$project) {
@@ -236,9 +243,11 @@ class ProjectControllers extends Control
    */
   public function delete(mixed $requestData = null): void
   {
-    Session::start();
+    if (PHP_SAPI !== "cli" && session_status() === PHP_SESSION_NONE) {
+      Session::start();
+    }
 
-    if (!AuthModule::check()) {
+    if (!AuthMiddleware::check()) {
       ResponseModule::json([
         "status"  => "error",
         "message" => "Debes iniciar sesión para realizar esta acción.",
@@ -271,7 +280,7 @@ class ProjectControllers extends Control
     }
 
     $projectId = (int)$validation["validated"]["id"];
-    $userId = AuthModule::id();
+    $userId = AuthMiddleware::id();
     $deleted = ProjectModels::deleteProject($projectId, $userId);
 
     if (!$deleted) {
