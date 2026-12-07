@@ -19,14 +19,14 @@ $showCrossOption = !empty($showPremiumUi);
   </div>
 
   <!-- Barra de Compositor Multi-Semilla -->
-  <div class="hero-composer-bar flex-row items-center justify-center gap10 flex-wrap mt12">
+  <div class="hero-composer-bar flex-row items-center justify-center gap12 flex-wrap mt12">
     <button type="button" id="toolbarAddSeedBtn" class="btn btn-outline btn-sm" title="Agregar otra semilla de color al compositor">
       <?= svg("add", "icon-xs") ?>
       <span>Agregar Seed</span>
     </button>
     <div class="flex-row items-center gap8">
-      <label for="combineModeSelect" class="text-xs text-muted">Modo:</label>
-      <select id="combineModeSelect" class="select-control" style="height: 32px; padding: 0 10px; font-size: 0.78rem;" aria-label="Modo de combinación multi-semilla">
+      <label for="combineModeSelect" class="control-label">Modo:</label>
+      <select id="combineModeSelect" class="select-control" aria-label="Modo de combinación multi-semilla">
         <option value="single">Semilla Única</option>
         <option value="bridge">Puente (2+ colores)</option>
         <option value="roles">Sistema UI 60–30–10</option>

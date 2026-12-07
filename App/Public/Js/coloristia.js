@@ -204,7 +204,7 @@ function createColorCard(colorObj, isColumnDisabled, index, animMode = null, har
   card.dataset.hex = effectiveColor.hex;
   card.innerHTML = `
     <span class="color-value font-mono">${formatted}</span>
-    <span class="copy-hint">${isColumnDisabled ? "Inactiva" : "Copiar"}</span>
+    <span class="copy-hint bold600">${isColumnDisabled ? "Inactiva" : "Copiar"}</span>
     <span class="card-wcag-badge" title="Ratio WCAG: ${wcag.ratio}:1 (${wcag.level})">${wcag.level}</span>
   `;
 
@@ -269,7 +269,7 @@ export function renderExtendedPalettes(harmonyData = null) {
       card.style.backgroundColor = s.hex;
       card.style.color = s.textColor;
       card.innerHTML = `
-        <span class="semantic-label">${escapeHtml(s.semanticLabel)}</span>
+        <span class="semantic-label bold600">${escapeHtml(s.semanticLabel)}</span>
         <span class="semantic-val font-mono">${formatted}</span>
         <span class="semantic-wcag font-mono">${wcag.ratio}:1 ${wcag.level}</span>
       `;
@@ -289,7 +289,7 @@ export function renderExtendedPalettes(harmonyData = null) {
       card.innerHTML = `
         <div class="gradient-preview-swatch" style="background: ${grad.css};"></div>
         <div class="gradient-preview-meta">
-          <span class="gradient-preview-title">${escapeHtml(grad.title)}</span>
+          <span class="gradient-preview-title bold600">${escapeHtml(grad.title)}</span>
           <span class="gradient-preview-css font-mono">${escapeHtml(grad.css)}</span>
         </div>
       `;
@@ -368,7 +368,7 @@ export function renderHarmonies(options = {}) {
         column.dataset.harmonyKey = key;
 
         const title = document.createElement("h3");
-        title.className = "harmony-title text-center";
+        title.className = "harmony-title bold600 text-center";
         if (isColumnDisabled) {
           title.innerHTML = `${item.rule.name} <span class="badge-disabled">(Desactivada)</span>`;
         } else if (isPureBlackOrWhite && key === "monochromatic") {
@@ -404,7 +404,7 @@ export function renderHarmonies(options = {}) {
 
         const title = column.querySelector(".harmony-title");
         if (title) {
-          title.className = "harmony-title text-center";
+          title.className = "harmony-title bold600 text-center";
           if (isColumnDisabled) {
             title.innerHTML = `${item.rule.name} <span class="badge-disabled">(Desactivada)</span>`;
           } else if (isPureBlackOrWhite && key === "monochromatic") {
@@ -996,7 +996,7 @@ export function renderProjectsList() {
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
             </button>
             ${proj.folder ? `<span class="project-folder-pill">${escapeHtml(proj.folder)}</span>` : ""}
-            ${isLoaded ? '<span class="badge-active font-mono text-xs" style="background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.4); padding: 1px 6px; border-radius: 4px; font-weight: 500;">En panel</span>' : ""}
+            ${isLoaded ? '<span class="badge-active font-mono">En panel</span>' : ""}
           </div>
           ${tagsHtml}
         </div>
@@ -1722,7 +1722,7 @@ export function initColoristia() {
   const saveBtn = document.getElementById("saveProjectBtn");
   if (saveBtn) saveBtn.addEventListener("click", () => saveCurrentProject());
 
-  // Filtros de armonía
+  // Filtros de armonía (visible solo en vista Columnas de paletas)
   const filterHarmoniesSelect = document.getElementById("harmoniesFilterSelect");
   if (filterHarmoniesSelect) {
     filterHarmoniesSelect.value = state.selectedHarmonyFilter;

@@ -58,17 +58,23 @@ $showPremiumUiFlag = isset($showPremiumUi) ? (bool)$showPremiumUi : ($premiumEna
         "activeMode"    => $modeAttr,
         "roleName"      => $roleName ?? "guest",
       ]);
-      _part("Home.controlsBar", [
-        "colorSystem"     => $colorSystem,
-        "isLoggedIn"      => $isLoggedIn,
-        "preferredEngine" => $engineAttr,
-        "isPremium"       => $isPremiumFlag,
-        "showPremiumUi"   => $showPremiumUiFlag,
-        "activeMode"      => $modeAttr,
-      ]);
-      _part("Home.heroSeed", [
-        "showPremiumUi" => $showPremiumUiFlag,
-      ]);
+      _part("Home.controlsBar");
+    ?>
+    <section class="seed-workspace-grid" aria-label="Controles globales y semillas de color">
+      <?php
+        _part("Home.seedControls", [
+          "colorSystem"     => $colorSystem,
+          "preferredEngine" => $engineAttr,
+          "isPremium"       => $isPremiumFlag,
+          "showPremiumUi"   => $showPremiumUiFlag,
+          "activeMode"      => $modeAttr,
+        ]);
+        _part("Home.heroSeed", [
+          "showPremiumUi" => $showPremiumUiFlag,
+        ]);
+      ?>
+    </section>
+    <?php
       _part("Home.harmonies", [
         "isLoggedIn"    => $isLoggedIn,
         "isPremium"     => $isPremiumFlag,

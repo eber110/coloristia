@@ -273,8 +273,8 @@ function renderColorWheelView(harmonyData) {
     infoList.innerHTML = points.map((p) => `
       <button type="button" class="wheel-angle-chip" data-copy-hex="${p.hex}">
         <span class="wheel-angle-dot" style="background:${p.hex};"></span>
-        <span class="font-mono">${p.hex}</span>
-        <span class="text-xs text-muted">${p.angleDeg}°</span>
+        <span class="font-mono bold600">${p.hex}</span>
+        <span class="wheel-angle-deg text-muted">${p.angleDeg}°</span>
       </button>
     `).join("");
 
@@ -282,6 +282,35 @@ function renderColorWheelView(harmonyData) {
       btn.addEventListener("click", () => copyToClipboard(btn.dataset.copyHex));
     });
   }
+}
+
+/**
+ * Ajusta un color acento en HSL hasta alcanzar contraste AA (>= minRatio) sobre una superficie dada.
+ *
+ * @param {string} fgHex Color acento deseado.
+ * @param {string} bgHex Superficie de fondo.
+ * @param {number} [minRatio=4.5] Ratio WCAG mínimo.
+ * @param {string} [fallbackHex='#ffffff'] Respaldo accesible.
+ * @returns {string} HEX legible sobre bgHex.
+ */
+function pickReadableAccent(fgHex, bgHex, minRatio = 4.5, fallbackHex = "#ffffff") {
+  const fgRgb = hexToRgb(fgHex);
+  const bgRgb = hexToRgb(bgHex);
+  if (!fgRgb || !bgRgb) return fallbackHex;
+  if (getContrastBetween(fgRgb, bgRgb).ratio >= minRatio) return fgHex;
+
+  const hsl = rgbToHsl(fgRgb.r, fgRgb.g, fgRgb.b);
+  const bgLum = getContrastBetween({ r: 0, g: 0, b: 0 }, bgRgb).ratio;
+  const goDarker = bgLum > 6;
+
+  for (let step = 5; step <= 80; step += 5) {
+    const nextL = goDarker ? Math.max(8, hsl.l - step) : Math.min(94, hsl.l + step);
+    const candRgb = hslToRgb(hsl.h, hsl.s, nextL);
+    if (getContrastBetween(candRgb, bgRgb).ratio >= minRatio) {
+      return rgbToHex(candRgb.r, candRgb.g, candRgb.b);
+    }
+  }
+  return fallbackHex;
 }
 
 /**
@@ -303,11 +332,13 @@ function renderUiMockupView(paletteInfo) {
   const isDark = preview.dataset.mockupTheme === "dark";
   const bg = isDark ? neutrals[10]?.hex || "#0f172a" : neutrals[0]?.hex || "#f8fafc";
   const surface = isDark ? neutrals[9]?.hex || "#1e293b" : "#ffffff";
-  const textMain = isDark ? neutrals[1]?.hex || "#f1f5f9" : neutrals[9]?.hex || "#0f172a";
-  const textMuted = isDark ? neutrals[4]?.hex || "#94a3b8" : neutrals[6]?.hex || "#475569";
-  const borderCol = isDark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.12)";
+  const surfaceRgb = hexToRgb(surface) || { r: 255, g: 255, b: 255 };
+  const textMain = getAccessibleTextColor(surfaceRgb.r, surfaceRgb.g, surfaceRgb.b);
+  const textMuted = isDark ? "#cbd5e1" : "#334155";
+  const borderCol = isDark ? "rgba(255,255,255,0.16)" : "rgba(15,23,42,0.16)";
   const primaryRgb = hexToRgb(primary) || { r: 196, g: 33, b: 39 };
   const primaryText = getAccessibleTextColor(primaryRgb.r, primaryRgb.g, primaryRgb.b);
+  const readablePrimary = pickReadableAccent(primary, surface, 4.5, textMain);
 
   preview.style.backgroundColor = bg;
   preview.style.color = textMain;
@@ -317,43 +348,43 @@ function renderUiMockupView(paletteInfo) {
     <div class="mockup-navbar" style="background:${surface}; border-bottom: 1px solid ${borderCol};">
       <div class="flex-row items-center gap8">
         <span class="mockup-brand-dot" style="background:${primary};"></span>
-        <strong style="color:${textMain};">Marca Studio</strong>
+        <strong class="bold600" style="color:${textMain};">Marca Studio</strong>
       </div>
-      <div class="flex-row items-center gap10">
-        <span style="color:${textMuted}; font-size:0.78rem;">Inicio</span>
-        <span style="color:${textMuted}; font-size:0.78rem;">Sistema</span>
-        <span class="mockup-btn-sm" style="background:${primary}; color:${primaryText};">Empezar</span>
+      <div class="flex-row items-center gap12 flex-wrap">
+        <span class="mockup-nav-link" style="color:${textMuted};">Inicio</span>
+        <span class="mockup-nav-link" style="color:${textMuted};">Sistema</span>
+        <span class="mockup-btn-sm bold600" style="background:${primary}; color:${primaryText};">Empezar</span>
       </div>
     </div>
 
     <div class="mockup-body-grid">
       <div class="mockup-hero-card" style="background:${surface}; border: 1px solid ${borderCol};">
-        <span class="mockup-badge" style="background:${secondary}22; color:${primary}; border: 1px solid ${primary}44;">
+        <span class="mockup-badge" style="background:${secondary}1f; color:${readablePrimary}; border: 1px solid ${readablePrimary}55;">
           Armonía ${escapeHtml(paletteInfo.name)}
         </span>
-        <h4 style="margin: 8px 0 4px 0; color:${textMain};">Diseño coherente con contraste verificado</h4>
-        <p style="margin: 0 0 12px 0; color:${textMuted}; font-size:0.8rem;">
+        <h4 class="mockup-hero-heading bold800" style="color:${textMain};">Diseño coherente con contraste verificado</h4>
+        <p class="mockup-hero-desc" style="color:${textMuted};">
           Previsualiza jerarquía visual, botones de acción y superficies con tu paleta activa.
         </p>
-        <div class="flex-row gap8 flex-wrap">
-          <button type="button" class="mockup-btn-primary" style="background:${primary}; color:${primaryText};">Acción Principal</button>
-          <button type="button" class="mockup-btn-outline" style="border-color:${primary}; color:${primary};">Secundaria</button>
+        <div class="flex-row gap10 flex-wrap">
+          <button type="button" class="mockup-btn-primary bold600" style="background:${primary}; color:${primaryText};">Acción Principal</button>
+          <button type="button" class="mockup-btn-outline" style="border-color:${readablePrimary}; color:${readablePrimary};">Secundaria</button>
         </div>
       </div>
 
       <div class="mockup-side-cards">
         <div class="mockup-mini-stat" style="background:${surface}; border: 1px solid ${borderCol};">
-          <span style="color:${textMuted}; font-size:0.72rem;">Conversión</span>
-          <strong style="color:${primary}; font-size:1.2rem;">+34.8%</strong>
+          <span class="mockup-stat-label" style="color:${textMuted};">Conversión</span>
+          <strong class="mockup-metric-val bold800" style="color:${readablePrimary};">+34.8%</strong>
           <div class="mockup-bar-track" style="background:${borderCol};">
             <div style="width:74%; height:100%; background:${primary}; border-radius:999px;"></div>
           </div>
         </div>
         <div class="mockup-alerts-stack">
-          <div class="mockup-alert-row" style="background:${semantics[0].hex}22; border-left: 3px solid ${semantics[0].hex}; color:${textMain};">
+          <div class="mockup-alert-row" style="background:${semantics[0].hex}1f; border-left: 4px solid ${semantics[0].hex}; color:${textMain};">
             ✓ Sistema semántico sincronizado
           </div>
-          <div class="mockup-alert-row" style="background:${accent}22; border-left: 3px solid ${accent}; color:${textMain};">
+          <div class="mockup-alert-row" style="background:${accent}1f; border-left: 4px solid ${accent}; color:${textMain};">
             ★ Acento focal aplicado (${accent})
           </div>
         </div>
@@ -384,8 +415,11 @@ function renderWcagMatrixAndVisionView(paletteInfo) {
         }
         const res = getContrastBetween(bg, fg);
         const cls = res.ratio >= 7 ? "is-aaa" : (res.ratio >= 4.5 ? "is-aa" : (res.ratio >= 3 ? "is-aap" : "is-fail"));
-        return `<td class="matrix-cell ${cls}" style="background:${bg.hex}; color:${fg.hex};" title="Fondo ${bg.hex} / Texto ${fg.hex}: ${res.ratio}:1 (${res.level})">
-          <span class="font-mono bold600">${res.ratio}</span>
+        return `<td class="matrix-cell ${cls}" style="background:${bg.hex}; color:${bg.textColor};" title="Fondo ${bg.hex} / Texto ${fg.hex}: ${res.ratio}:1 (${res.level})">
+          <span class="matrix-cell-top">
+            <span class="matrix-fg-dot" style="background:${fg.hex}; border-color:${bg.textColor};" aria-hidden="true"></span>
+            <span class="matrix-ratio-num font-mono bold600">${res.ratio}</span>
+          </span>
           <small>${res.level}</small>
         </td>`;
       }).join("");
@@ -395,7 +429,7 @@ function renderWcagMatrixAndVisionView(paletteInfo) {
 
     matrixWrap.innerHTML = `
       <table class="wcag-matrix-table">
-        <thead><tr><th class="text-xs text-muted">Fondo \\ Texto</th>${headerCells}</tr></thead>
+        <thead><tr><th class="matrix-axis-head text-muted">Fondo \\ Texto</th>${headerCells}</tr></thead>
         <tbody>${rowsHtml}</tbody>
       </table>
     `;
@@ -410,12 +444,12 @@ function renderWcagMatrixAndVisionView(paletteInfo) {
       return `
         <div class="vision-compare-card">
           <div class="vision-half" style="background:${c.hex}; color:${c.textColor};">
-            <span class="text-xs">Original</span>
-            <strong class="font-mono">${c.hex}</strong>
+            <span class="vision-half-label">Original</span>
+            <strong class="vision-half-hex font-mono bold600">${c.hex}</strong>
           </div>
           <div class="vision-half" style="background:${sim.hex}; color:${simText};">
-            <span class="text-xs">${escapeHtml(mode === "none" ? "Normal" : mode)}</span>
-            <strong class="font-mono">${sim.hex}</strong>
+            <span class="vision-half-label">${escapeHtml(mode === "none" ? "Normal" : mode)}</span>
+            <strong class="vision-half-hex font-mono bold600">${sim.hex}</strong>
           </div>
         </div>
       `;
@@ -430,21 +464,32 @@ function renderWcagMatrixAndVisionView(paletteInfo) {
  */
 export function renderActiveViewMode(harmonyData) {
   const activeView = state.viewMode || "columns";
+  const isColumnsView = activeView === "columns";
   const harmoniesGrid = document.getElementById("harmoniesGrid");
   const viewModesRoot = document.getElementById("viewModesContainer");
+  const filterGroup = document.getElementById("paletteFilterGroup");
+  const mobileHarmonyBar = document.getElementById("mobileHarmonyBar");
 
   document.querySelectorAll("[data-view-mode]").forEach((btn) => {
     btn.classList.toggle("is-active", btn.dataset.viewMode === activeView);
   });
 
+  if (filterGroup) {
+    filterGroup.style.display = isColumnsView ? "" : "none";
+  }
+
+  if (mobileHarmonyBar) {
+    mobileHarmonyBar.style.display = isColumnsView ? "" : "none";
+  }
+
   if (harmoniesGrid) {
-    harmoniesGrid.style.display = activeView === "columns" ? "" : "none";
+    harmoniesGrid.style.display = isColumnsView ? "" : "none";
   }
 
   if (!viewModesRoot) return;
-  viewModesRoot.style.display = activeView === "columns" ? "none" : "block";
+  viewModesRoot.style.display = isColumnsView ? "none" : "block";
 
-  if (activeView === "columns") return;
+  if (isColumnsView) return;
 
   const panels = {
     strips: "viewPanelStrips",

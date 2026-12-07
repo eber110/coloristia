@@ -3,10 +3,15 @@
 :root {
   --theme-active: "default";
   --font: 'Roboto', 'Helvetica Neue', Arial, sans-serif;
-  --font-size: 20px;
-  --width-window: 1500px;
+  --font-size: 18px;
+  --width-window: 1400px;
   --scrollbar-width: thin;
   --scrollbar-hide: none;
+
+  /* Media Queries del proyecto */
+  --mq-phone: (max-width: 576px);
+  --mq-tablet: (min-width: 577px) and (max-width: 992px);
+  --mq-desk: (min-width: 993px);
 
   --body: #FFF9E5;
 
@@ -32,7 +37,46 @@
   --danger: #ff0000;
   --hover-danger: #fc6161;
 
-  --theme-active: "default";
+  /* Variables de Formularios e Inputs UI (FormUiModule) */
+  --ui-trigger-bg: var(--back-color, #d3d3d3);
+  --ui-trigger-text: var(--text-primary, #111827);
+  --ui-trigger-border: var(--text-secondary, #f8fafc);
+  --ui-surface-bg: var(--back-color, #d3d3d3);
+  --ui-surface-text: var(--text-primary, #111827);
+  --ui-surface-muted: var(--text-inactive, #9ca3af);
+  --ui-surface-border: var(--text-secondary, #f8fafc);
+  --ui-surface-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+  --ui-placeholder-color: var(--text-inactive, #9ca3af);
+  --ui-placeholder-size: 14px;
+  --ui-secondary-text: var(--text-inactive, #9ca3af);
+  --ui-secondary-font-size: 12px;
+  --ui-btn-primary-bg: var(--back-color6, #d3d3d3);
+  --ui-btn-primary-text: #ffffff;
+  --ui-btn-primary-border: transparent;
+  --ui-btn-secondary-bg: var(--back-color2, #d3d3d3);
+  --ui-btn-secondary-text: var(--text-primary, #111827);
+  --ui-btn-secondary-border: transparent;
+  --ui-accent: var(--back-color2, #d3d3d3);
+  --ui-accent-text: #000000;
+  --ui-track-bg: var(--back-color2, #d3d3d3);
+  --ui-thumb-bg: #ffffff;
+  --ui-border-width: 1px;
+  --ui-focus-ring: var(--back-color2, #d3d3d3);
+  --ui-focus-outline: none;
+  --ui-radius: 15px;
+  --ui-touch-size: 44px;
+  --ui-font-size: 14px;
+  --ui-width: 100%;
+  --ui-gap: 8px;
+  --ui-field-gap: 14px;
+  --ui-box-padding: 12px;
+  --ui-thumb-size: 80px;
+  --ui-scrollbar-display: block;
+  --ui-scrollbar-color: var(--back-color2, #d3d3d3);
+  --ui-scrollbar-width: 6px;
+  --ui-overlay-blur: 10px;
+  --ui-transition: 250ms;
+
   --sepia: sepia(40%);
   --transition: all 0.15s ease-in-out;
   --transition-slow: all 0.25s ease-in-out;
@@ -95,4 +139,26 @@ body.theme-default .only-theme-default {
 [data-theme-name="default"] .no-theme-default,
 body.theme-default .no-theme-default {
   display: none !important;
+}
+
+/* ==============================================================
+   MEDIA QUERIES Y VISIBILIDAD RESPONSIVA DEL PROYECTO
+   ============================================================== */
+@media screen and (max-width: 576px) {
+  .no-phone:not([data-responsive-processed]),
+  .no-phone-css {
+    display: none !important;
+  }
+}
+@media screen and (min-width: 577px) and (max-width: 992px) {
+  .no-tablet:not([data-responsive-processed]),
+  .no-tablet-css {
+    display: none !important;
+  }
+}
+@media screen and (min-width: 993px) {
+  .no-desk:not([data-responsive-processed]),
+  .no-desk-css {
+    display: none !important;
+  }
 }

@@ -242,8 +242,8 @@ function renderExtractedSwatchesAndMarkers() {
     chip.style.backgroundColor = sw.hex;
     chip.style.color = textCol;
     chip.innerHTML = `
-      <span class="extracted-hex-label font-mono">${sw.hex}</span>
-      <span class="text-xs" style="opacity:0.8;">#${idx + 1}</span>
+      <span class="extracted-hex-label font-mono bold600">${sw.hex}</span>
+      <span class="extracted-idx-label">#${idx + 1}</span>
     `;
     chip.addEventListener("click", () => {
       extractorState.activeIndex = idx;

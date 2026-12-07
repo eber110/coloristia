@@ -20,14 +20,14 @@ $showProModalUi = !empty($showPremiumUi);
   <button type="button" class="modal-overlay-close" data-close-modal="projectsModal" aria-label="Cerrar">&times;</button>
   <div class="modal-card">
     <div class="modal-card-head">
-      <h3 id="projectsModalTitle" class="modal-card-title bold600">Mis Paletas Guardadas</h3>
+      <h3 id="projectsModalTitle" class="modal-card-title bold800">Mis Paletas Guardadas</h3>
       <button type="button" class="modal-close-btn" data-close-modal="projectsModal" aria-label="Cerrar">&times;</button>
     </div>
     <div class="modal-card-body">
       <?php if (!$isLoggedIn): ?>
         <div class="text-center py20 flex-column gap12 items-center">
-          <p class="text-secondary text-base">Inicia sesión para sincronizar y gestionar tus paletas en cualquier dispositivo.</p>
-          <button type="button" class="btn-primary" data-close-modal="projectsModal" onclick="document.getElementById('openLoginModalBtn')?.click()">
+          <p class="modal-helper-text text-muted">Inicia sesión para sincronizar y gestionar tus paletas en cualquier dispositivo.</p>
+          <button type="button" class="btn-primary bold600" data-close-modal="projectsModal" onclick="document.getElementById('openLoginModalBtn')?.click()">
             Iniciar Sesión
           </button>
         </div>
@@ -48,7 +48,7 @@ $showProModalUi = !empty($showPremiumUi);
   <div class="modal-backdrop" data-close-modal="loginModal"></div>
   <div class="modal-card">
     <div class="modal-card-head">
-      <h3 id="loginModalTitle" class="modal-card-title">Iniciar Sesión</h3>
+      <h3 id="loginModalTitle" class="modal-card-title bold800">Iniciar Sesión</h3>
       <button type="button" class="modal-close-btn" data-close-modal="loginModal" aria-label="Cerrar">&times;</button>
     </div>
     <div class="modal-card-body">
@@ -56,20 +56,20 @@ $showProModalUi = !empty($showPremiumUi);
         <?= csrf_field() ?>
 
         <div class="flex-column gap6">
-          <label for="loginIdentifier" class="text-xs text-muted font-medium">Usuario o Correo Electrónico</label>
+          <label for="loginIdentifier" class="control-label">Usuario o Correo Electrónico</label>
           <input type="text" id="loginIdentifier" name="identifier" class="input-control w100" required placeholder="tu_usuario o correo@ejemplo.com" autocomplete="username">
         </div>
 
         <div class="flex-column gap6">
-          <label for="loginPassword" class="text-xs text-muted font-medium">Contraseña</label>
+          <label for="loginPassword" class="control-label">Contraseña</label>
           <input type="password" id="loginPassword" name="password" class="input-control w100" required placeholder="••••••••" autocomplete="current-password">
         </div>
 
-        <button type="submit" class="btn-primary w100" style="padding: 11px;">Entrar a Coloristia</button>
+        <button type="submit" class="btn-primary w100 bold600">Entrar a Coloristia</button>
 
-        <p class="text-xs text-center text-muted mt8">
+        <p class="modal-helper-text text-center text-muted mt8">
           ¿No tienes una cuenta aún?
-          <button type="button" id="switchToRegisterBtn" class="btn-link text-white font-semibold" style="background:none; border:none; cursor:pointer; text-decoration:underline;">
+          <button type="button" id="switchToRegisterBtn" class="btn-link text-white bold600" style="background:none; border:none; cursor:pointer; text-decoration:underline;">
             Regístrate gratis
           </button>
         </p>
@@ -83,7 +83,7 @@ $showProModalUi = !empty($showPremiumUi);
   <div class="modal-backdrop" data-close-modal="registerModal"></div>
   <div class="modal-card">
     <div class="modal-card-head">
-      <h3 id="registerModalTitle" class="modal-card-title">Crear Cuenta</h3>
+      <h3 id="registerModalTitle" class="modal-card-title bold800">Crear Cuenta</h3>
       <button type="button" class="modal-close-btn" data-close-modal="registerModal" aria-label="Cerrar">&times;</button>
     </div>
     <div class="modal-card-body">
@@ -91,22 +91,22 @@ $showProModalUi = !empty($showPremiumUi);
         <?= csrf_field() ?>
 
         <div class="flex-column gap6">
-          <label for="registerUsername" class="text-xs text-muted font-medium">Nombre de Usuario</label>
+          <label for="registerUsername" class="control-label">Nombre de Usuario</label>
           <input type="text" id="registerUsername" name="username" class="input-control w100" required placeholder="ej: eber_color" minlength="3" autocomplete="username">
         </div>
 
         <div class="flex-column gap6">
-          <label for="registerEmail" class="text-xs text-muted font-medium">Correo Electrónico</label>
+          <label for="registerEmail" class="control-label">Correo Electrónico</label>
           <input type="email" id="registerEmail" name="email" class="input-control w100" required placeholder="tu_correo@ejemplo.com" autocomplete="email">
         </div>
 
         <div class="flex-column gap6">
-          <label for="registerPassword" class="text-xs text-muted font-medium">Contraseña</label>
+          <label for="registerPassword" class="control-label">Contraseña</label>
           <input type="password" id="registerPassword" name="password" class="input-control w100" required placeholder="Mínimo 6 caracteres" minlength="6" autocomplete="new-password">
         </div>
 
         <div class="flex-column gap6">
-          <label for="registerColorSystem" class="text-xs text-muted font-medium">Sistema de Color Preferido</label>
+          <label for="registerColorSystem" class="control-label">Sistema de Color Preferido</label>
           <select id="registerColorSystem" name="color_system" class="select-control w100">
             <option value="hex">HEX (#RRGGBB)</option>
             <option value="rgb">RGB (r, g, b)</option>
@@ -116,11 +116,11 @@ $showProModalUi = !empty($showPremiumUi);
           </select>
         </div>
 
-        <button type="submit" class="btn-primary w100" style="padding: 11px;">Completar Registro</button>
+        <button type="submit" class="btn-primary w100 bold600">Completar Registro</button>
 
-        <p class="text-xs text-center text-muted mt8">
+        <p class="modal-helper-text text-center text-muted mt8">
           ¿Ya tienes cuenta?
-          <button type="button" id="switchToLoginBtn" class="btn-link text-white font-semibold" style="background:none; border:none; cursor:pointer; text-decoration:underline;">
+          <button type="button" id="switchToLoginBtn" class="btn-link text-white bold600" style="background:none; border:none; cursor:pointer; text-decoration:underline;">
             Inicia sesión aquí
           </button>
         </p>
@@ -135,7 +135,7 @@ $showProModalUi = !empty($showPremiumUi);
   <button type="button" class="modal-overlay-close" data-close-modal="exportModal" aria-label="Cerrar">&times;</button>
   <div class="modal-card modal-card-export">
     <div class="modal-card-head">
-      <h3 id="exportModalTitle" class="modal-card-title bold600">Exportar Paleta de Color</h3>
+      <h3 id="exportModalTitle" class="modal-card-title bold800">Exportar Paleta de Color</h3>
       <button type="button" class="modal-close-btn" data-close-modal="exportModal" aria-label="Cerrar">&times;</button>
     </div>
     <div class="modal-card-body">
@@ -163,8 +163,8 @@ $showProModalUi = !empty($showPremiumUi);
         </div>
 
         <div class="export-scope-wrap flex-row items-center gap8">
-          <label for="exportScopeSelect" class="text-xs text-muted" style="white-space: nowrap;">Alcance:</label>
-          <select id="exportScopeSelect" class="select-control" style="height: 34px; padding: 0 10px; font-size: 0.8rem;">
+          <label for="exportScopeSelect" class="control-label" style="white-space: nowrap;">Alcance:</label>
+          <select id="exportScopeSelect" class="select-control">
             <option value="all">Todas las Armonías (12)</option>
             <optgroup label="Armonías Individuales">
               <option value="monochromatic">Monocromática</option>
@@ -189,13 +189,13 @@ $showProModalUi = !empty($showPremiumUi);
       </div>
 
       <div class="flex-row justify-between items-center mt16 flex-wrap gap10">
-        <span id="exportFormatLabel" class="text-xs text-muted font-mono">Formato: CSS Custom Properties (:root)</span>
+        <span id="exportFormatLabel" class="modal-helper-text text-muted font-mono">Formato: CSS Custom Properties (:root)</span>
         <div class="flex-row items-center gap8 flex-wrap">
           <button type="button" id="downloadExportPngBtn" class="btn btn-outline btn-sm" style="display: <?= $isProModal ? 'inline-flex' : 'none' ?>;">
             <span>Descargar PNG</span>
           </button>
-          <button type="button" id="copyExportCodeBtn" class="btn-primary copy-code-btn">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" id="copyExportCodeBtn" class="btn-primary copy-code-btn bold600">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
             </svg>
@@ -214,22 +214,22 @@ $showProModalUi = !empty($showPremiumUi);
   <button type="button" class="modal-overlay-close" data-close-modal="premiumTeaserModal" aria-label="Cerrar">&times;</button>
   <div class="modal-card">
     <div class="modal-card-head">
-      <h3 id="premiumTeaserTitle" class="modal-card-title bold600">Estudio Cromático Pro</h3>
+      <h3 id="premiumTeaserTitle" class="modal-card-title bold800">Estudio Cromático Pro</h3>
       <button type="button" class="modal-close-btn" data-close-modal="premiumTeaserModal" aria-label="Cerrar">&times;</button>
     </div>
     <div class="modal-card-body flex-column gap14">
       <div class="pro-teaser-banner">
         <div class="flex-column gap4">
-          <span class="pro-badge-pill" style="align-self: flex-start; margin-left: 0;">Coloristia Pro</span>
-          <strong id="premiumTeaserFeatureName" class="text-white text-base">Estudio Cromático Completo</strong>
+          <span class="pro-badge-pill bold600" style="align-self: flex-start; margin-left: 0;">Coloristia Pro</span>
+          <strong id="premiumTeaserFeatureName" class="text-white bold600">Estudio Cromático Completo</strong>
         </div>
       </div>
       <ul class="pro-benefits-list">
-        <li><strong>Motor perceptual OKLCH</strong> y escalas de hasta 20 variaciones uniformes.</li>
-        <li><strong>Compositor Multi-Semilla (3+ colores)</strong> con Armonización Cruzada.</li>
-        <li><strong>Vistas Pro:</strong> Rueda Cromática SVG interactiva, Live UI Mockup y Matriz WCAG + Daltonismo.</li>
-        <li><strong>Sistema de Diseño:</strong> Neutrales Tintados (50–950), Semánticos y Gradientes.</li>
-        <li><strong>Exportación avanzada:</strong> Tailwind v4 (@theme), SCSS, Figma W3C Tokens, SVG y Tarjeta PNG.</li>
+        <li><strong class="bold600">Motor perceptual OKLCH</strong> y escalas de hasta 20 variaciones uniformes.</li>
+        <li><strong class="bold600">Compositor Multi-Semilla (3+ colores)</strong> con Armonización Cruzada.</li>
+        <li><strong class="bold600">Vistas Pro:</strong> Rueda Cromática SVG interactiva, Live UI Mockup y Matriz WCAG + Daltonismo.</li>
+        <li><strong class="bold600">Sistema de Diseño:</strong> Neutrales Tintados (50–950), Semánticos y Gradientes.</li>
+        <li><strong class="bold600">Exportación avanzada:</strong> Tailwind v4 (@theme), SCSS, Figma W3C Tokens, SVG y Tarjeta PNG.</li>
       </ul>
       <div class="flex-row justify-end gap10">
         <button type="button" class="btn btn-outline btn-sm" data-close-modal="premiumTeaserModal">Seguir en Estándar</button>
@@ -246,11 +246,11 @@ $showProModalUi = !empty($showPremiumUi);
   <button type="button" class="modal-overlay-close" data-close-modal="adminRolesModal" aria-label="Cerrar">&times;</button>
   <div class="modal-card modal-card-export">
     <div class="modal-card-head">
-      <h3 id="adminRolesTitle" class="modal-card-title bold600">Gestión de Roles Aditivos (Admin)</h3>
+      <h3 id="adminRolesTitle" class="modal-card-title bold800">Gestión de Roles Aditivos (Admin)</h3>
       <button type="button" class="modal-close-btn" data-close-modal="adminRolesModal" aria-label="Cerrar">&times;</button>
     </div>
     <div class="modal-card-body flex-column gap12">
-      <p class="text-xs text-muted" style="margin: 0;">
+      <p class="modal-helper-text text-muted" style="margin: 0;">
         Activa o revoca roles aditivos por usuario (las capacidades se suman automáticamente).
       </p>
       <div id="adminRolesListContainer" class="flex-column gap10"></div>

@@ -578,8 +578,11 @@ export function getRelativeLuminance(r, g, b) {
  * @returns {string}
  */
 export function getAccessibleTextColor(r, g, b) {
-  const Y = getRelativeLuminance(r, g, b);
-  return Y > 0.179 ? "#18181B" : "#FFFFFF";
+  const bgLum = getRelativeLuminance(r, g, b);
+  const darkTextLum = getRelativeLuminance(24, 24, 27);
+  const lightRatio = (Math.max(1.0, bgLum) + 0.05) / (Math.min(1.0, bgLum) + 0.05);
+  const darkRatio = (Math.max(bgLum, darkTextLum) + 0.05) / (Math.min(bgLum, darkTextLum) + 0.05);
+  return lightRatio >= darkRatio ? "#FFFFFF" : "#18181B";
 }
 
 /**
@@ -729,16 +732,54 @@ export function updateAmbientLighting(hex) {
     const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
     const root = document.documentElement;
 
-    const compHue = (hsl.h + 160) % 360;
-    const compRgb = hslToRgb(compHue, Math.min(hsl.s, 72), Math.max(hsl.l, 40));
+    // Acento primario sobrio y legible derivado del matiz activo (evita negros/blancos extremos o choques de tono)
+    const accentSat = hsl.s <= 6 ? 12 : Math.max(28, Math.min(72, hsl.s));
+    const accentLight = 48;
+    const hoverLight = 54;
+    let inkLight = 74;
+    let inkRgb = hslToRgb(hsl.h, Math.max(24, Math.min(75, accentSat)), inkLight);
+
+    // Superficies neutras sutilmente tintadas con el mismo matiz para que todo el tema dialogue entre sí
+    const neutralSat = hsl.s <= 6 ? 4 : Math.min(14, Math.max(5, Math.round(hsl.s * 0.22)));
+    const bgDeepRgb = hslToRgb(hsl.h, neutralSat, 5);
+    const bgCardRgb = hslToRgb(hsl.h, neutralSat, 9);
+    const bgCardAltRgb = hslToRgb(hsl.h, neutralSat, 12);
+
+    // Garantizar contraste AA+ (>= 5.5:1) del acento textual sobre superficies del estudio
+    while (inkLight < 92 && getContrastBetween(inkRgb, bgCardAltRgb).ratio < 5.5) {
+      inkLight += 3;
+      inkRgb = hslToRgb(hsl.h, Math.max(24, Math.min(75, accentSat)), inkLight);
+    }
+    const inkHex = rgbToHex(inkRgb.r, inkRgb.g, inkRgb.b);
+
+    const contrastText = getContrastTextColor(brandRgb.r, brandRgb.g, brandRgb.b);
+    const bgInputRgb = hslToRgb(hsl.h, neutralSat, 14);
+    const borderRgb = hslToRgb(hsl.h, Math.min(18, neutralSat + 2), 20);
+    const borderHoverRgb = hslToRgb(hsl.h, Math.min(22, neutralSat + 4), 29);
+
+    const compHue = (hsl.h + 155) % 360;
+    const compRgb = hslToRgb(compHue, Math.min(hsl.s, 48), Math.max(hsl.l, 34));
     const compHex = rgbToHex(compRgb.r, compRgb.g, compRgb.b);
 
-    const tertHue = (hsl.h + 50) % 360;
-    const tertRgb = hslToRgb(tertHue, Math.min(hsl.s, 65), Math.max(hsl.l, 38));
+    const tertHue = (hsl.h + 40) % 360;
+    const tertRgb = hslToRgb(tertHue, Math.min(hsl.s, 42), Math.max(hsl.l, 32));
     const tertHex = rgbToHex(tertRgb.r, tertRgb.g, tertRgb.b);
 
-    root.style.setProperty("--color-primary-brand", hex);
-    root.style.setProperty("--ambient-primary", hex);
+    root.style.setProperty("--color-primary-brand", brandHex);
+    root.style.setProperty("--color-primary-brand-hover", hoverHex);
+    root.style.setProperty("--color-brand-contrast", contrastText);
+    root.style.setProperty("--color-brand-ink", inkHex);
+    root.style.setProperty("--color-brand-soft", `rgba(${brandRgb.r}, ${brandRgb.g}, ${brandRgb.b}, 0.14)`);
+    root.style.setProperty("--color-brand-border", `rgba(${brandRgb.r}, ${brandRgb.g}, ${brandRgb.b}, 0.36)`);
+
+    root.style.setProperty("--color-bg-deep", rgbToHex(bgDeepRgb.r, bgDeepRgb.g, bgDeepRgb.b));
+    root.style.setProperty("--color-bg-card", rgbToHex(bgCardRgb.r, bgCardRgb.g, bgCardRgb.b));
+    root.style.setProperty("--color-bg-card-alt", rgbToHex(bgCardAltRgb.r, bgCardAltRgb.g, bgCardAltRgb.b));
+    root.style.setProperty("--color-bg-input", rgbToHex(bgInputRgb.r, bgInputRgb.g, bgInputRgb.b));
+    root.style.setProperty("--color-border", rgbToHex(borderRgb.r, borderRgb.g, borderRgb.b));
+    root.style.setProperty("--color-border-hover", rgbToHex(borderHoverRgb.r, borderHoverRgb.g, borderHoverRgb.b));
+
+    root.style.setProperty("--ambient-primary", brandHex);
     root.style.setProperty("--ambient-secondary", compHex);
     root.style.setProperty("--ambient-tertiary", tertHex);
   } catch (_) {}
@@ -1034,10 +1075,10 @@ export function generateSemanticColors(seedHex) {
   const targetChroma = Math.max(0.13, Math.min(0.22, seedLch.C * 0.92 + 0.04));
 
   const roles = [
-    { key: "success", label: "Éxito (Success)", hue: 146, L: 0.62, C: targetChroma },
+    { key: "success", label: "Éxito (Success)", hue: 146, L: 0.56, C: targetChroma },
     { key: "warning", label: "Alerta (Warning)", hue: 82, L: 0.76, C: Math.min(0.18, targetChroma) },
-    { key: "danger", label: "Peligro (Danger)", hue: 26, L: 0.58, C: Math.max(0.18, targetChroma) },
-    { key: "info", label: "Información (Info)", hue: 242, L: 0.60, C: targetChroma }
+    { key: "danger", label: "Peligro (Danger)", hue: 26, L: 0.56, C: Math.max(0.18, targetChroma) },
+    { key: "info", label: "Información (Info)", hue: 242, L: 0.54, C: targetChroma }
   ];
 
   return roles.map((item, idx) => {

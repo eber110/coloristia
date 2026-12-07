@@ -7,10 +7,36 @@
             "schedule": null,
             "layout": {
                 "font": "'Roboto', 'Helvetica Neue', Arial, sans-serif",
-                "fontSize": "20px",
-                "widthWindow": "1500px",
+                "fontSize": "18px",
+                "widthWindow": "1400px",
                 "scrollbarWidth": "thin",
-                "scrollbarHide": "none"
+                "scrollbarHide": "none",
+                "mediaQueries": [
+                    {
+                        "slug": "phone",
+                        "jit": "sml",
+                        "label": "Móvil (Phone)",
+                        "min": null,
+                        "max": 576,
+                        "query": "(max-width: 576px)"
+                    },
+                    {
+                        "slug": "tablet",
+                        "jit": "mid",
+                        "label": "Tablet",
+                        "min": 577,
+                        "max": 992,
+                        "query": "(min-width: 577px) and (max-width: 992px)"
+                    },
+                    {
+                        "slug": "desk",
+                        "jit": "desk",
+                        "label": "Escritorio (Desktop)",
+                        "min": 993,
+                        "max": null,
+                        "query": "(min-width: 993px)"
+                    }
+                ]
             },
             "light": {
                 "body": "#FFF9E5",
@@ -42,6 +68,60 @@
                 "hoverCaution": "#fead4b",
                 "danger": "#ff0000",
                 "hoverDanger": "#fc6161"
+            },
+            "charts": {
+                "color": "texto",
+                "colorLabel": "textw",
+                "axisLabel": "texto",
+                "axisLabelSize": null,
+                "transition": 400,
+                "tooltip": true,
+                "barWidth": null,
+                "yLabelPosition": "default",
+                "width": null,
+                "height": null
+            },
+            "inputs": {
+                "preset": "soft",
+                "triggerBg": "back1",
+                "triggerText": "texto",
+                "triggerBorder": "textc",
+                "surfaceBg": "back1",
+                "surfaceText": "texto",
+                "surfaceMuted": "text-inactive",
+                "surfaceBorder": "textc",
+                "placeholderColor": "text-inactive",
+                "secondaryText": "text-inactive",
+                "btnPrimaryBg": "back6",
+                "btnPrimaryText": "textw",
+                "btnPrimaryBorder": "transparent",
+                "btnSecondaryBg": "back2",
+                "btnSecondaryText": "texto",
+                "btnSecondaryBorder": "transparent",
+                "accentColor": "color2",
+                "accentText": "textb",
+                "trackBg": "back2",
+                "thumbBg": "textw",
+                "scrollbarColor": "color2",
+                "focusRing": "color2",
+                "shadow": "soft",
+                "width": "100%",
+                "borderWidth": 1,
+                "focusOutline": false,
+                "radius": 15,
+                "touchSize": 44,
+                "fontSize": 14,
+                "placeholderSize": 14,
+                "secondaryFontSize": 12,
+                "gap": 8,
+                "fieldGap": 14,
+                "boxPadding": 12,
+                "thumbSize": 80,
+                "hideScrollbar": false,
+                "scrollbarWidth": 6,
+                "blur": 10,
+                "transition": 250,
+                "mobileSheet": true
             }
         }
     }

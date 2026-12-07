@@ -14,15 +14,15 @@ $showProOptions = !empty($showPremiumUi);
   <button type="button" class="modal-overlay-close" data-close-modal="imageExtractorModal" aria-label="Cerrar">&times;</button>
   <div class="modal-card modal-card-export">
     <div class="modal-card-head">
-      <h3 id="imageExtractorModalTitle" class="modal-card-title bold600">Extraer Paleta desde Imagen</h3>
+      <h3 id="imageExtractorModalTitle" class="modal-card-title bold800">Extraer Paleta desde Imagen</h3>
       <button type="button" class="modal-close-btn" data-close-modal="imageExtractorModal" aria-label="Cerrar">&times;</button>
     </div>
     <div class="modal-card-body flex-column gap14">
       <div class="flex-row justify-between items-center flex-wrap gap10">
-        <span class="text-xs text-muted">Sube una fotografía, arrastra un archivo o pega con <kbd>Ctrl+V</kbd> (100% privado en tu navegador).</span>
+        <span class="modal-helper-text text-muted">Sube una fotografía, arrastra un archivo o pega con <kbd>Ctrl+V</kbd> (100% privado en tu navegador).</span>
         <div class="flex-row items-center gap8">
-          <label for="extractProfileSelect" class="text-xs text-muted">Perfil:</label>
-          <select id="extractProfileSelect" class="select-control" style="height: 32px; padding: 0 10px; font-size: 0.78rem;">
+          <label for="extractProfileSelect" class="control-label">Perfil:</label>
+          <select id="extractProfileSelect" class="select-control">
             <option value="balanced">Equilibrado</option>
             <?php if ($showProOptions): ?>
               <option value="vibrant">Vibrante<?= !$isPro ? ' (Pro)' : '' ?></option>
@@ -53,7 +53,7 @@ $showProOptions = !empty($showPremiumUi);
         <button type="button" id="applyExtractedSingleBtn" class="btn btn-outline btn-sm">
           Aplicar 1ª Semilla
         </button>
-        <button type="button" id="applyExtractedMultiBtn" class="btn-primary btn-sm">
+        <button type="button" id="applyExtractedMultiBtn" class="btn-primary btn-sm bold600">
           <?= $showProOptions ? 'Enviar a Coloristia (2–3 Seeds)' : 'Enviar a Coloristia' ?>
         </button>
       </div>

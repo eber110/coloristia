@@ -8,7 +8,7 @@
   <button type="button" class="modal-overlay-close" data-close-modal="curatedGalleryModal" aria-label="Cerrar">&times;</button>
   <div class="modal-card modal-card-export">
     <div class="modal-card-head">
-      <h3 id="curatedGalleryModalTitle" class="modal-card-title bold600">Galería Curada de Inspiración</h3>
+      <h3 id="curatedGalleryModalTitle" class="modal-card-title bold800">Galería Curada de Inspiración</h3>
       <button type="button" class="modal-close-btn" data-close-modal="curatedGalleryModal" aria-label="Cerrar">&times;</button>
     </div>
     <div class="modal-card-body flex-column gap14">

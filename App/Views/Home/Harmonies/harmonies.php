@@ -11,38 +11,11 @@ $showAdvancedViews = !empty($showPremiumUi);
 ?>
 <section class="harmonies-section">
   <div class="harmonies-header">
-    <!-- Section title and harmony filter dropdown (Desktop & Tablet) -->
-    <div class="harmonies-title-group flex-wrap no-phone">
-      <h2 class="harmonies-title">
-        Combinaciones (Base: <span id="baseColorLabel" class="font-mono" style="color: var(--color-primary-brand);">#C42127</span>)
+    <!-- Section title -->
+    <div class="harmonies-title-group flex-wrap">
+      <h2 class="harmonies-title bold800">
+        Combinaciones <span id="baseColorLabel" class="base-color-pill font-mono bold600">#C42127</span>
       </h2>
-
-      <div style="margin-left: 14px;">
-        <select id="harmoniesFilterSelect" class="select-control" style="padding: 6px 12px; font-size: 0.8rem;" aria-label="Filtrar tipo de armonías">
-          <option value="primary">5 Armonías Principales</option>
-          <option value="all">Todas las 12 Armonías</option>
-          <option value="extra">Armonías Extendidas y Áurea</option>
-        </select>
-      </div>
-    </div>
-
-    <!-- Mobile harmony selector: displays only one palette on smartphone (Smartphone only) -->
-    <div class="mobile-harmony-bar no-desk no-tablet w100 flex-column gap6">
-      <label for="mobileHarmonySelect" class="control-label">Armonía cromática:</label>
-      <select id="mobileHarmonySelect" class="select-control w100" aria-label="Elegir armonía">
-        <option value="monochromatic">Monocromática</option>
-        <option value="complementary">Complementaria</option>
-        <option value="analogousStandard">Análoga</option>
-        <option value="triad">Tríada</option>
-        <option value="splitComplementary">Complementaria Dividida</option>
-        <option value="analogousExtended">Análoga Extendida</option>
-        <option value="analogousAccented">Análoga Acentuada</option>
-        <option value="tetradRectangular">Tétrada Rectangular</option>
-        <option value="tetradSquare">Tétrada Cuadrada</option>
-        <option value="pentagon">Pentágono</option>
-        <option value="hexagon">Hexágono</option>
-        <option value="goldenRatio">Proporción Áurea</option>
-      </select>
     </div>
 
     <!-- Save Project Bar -->
@@ -73,7 +46,7 @@ $showAdvancedViews = !empty($showPremiumUi);
           aria-label="Etiquetas del proyecto"
         >
       <?php endif; ?>
-      <button type="button" id="saveProjectBtn" class="btn-primary">
+      <button type="button" id="saveProjectBtn" class="btn-primary bold600">
         Guardar
       </button>
     </div>
@@ -83,8 +56,8 @@ $showAdvancedViews = !empty($showPremiumUi);
   <div id="multiSeedComposerPanel" class="multi-seed-composer-panel flex-column gap12 mb16" style="display: none;">
     <div class="flex-row justify-between items-center flex-wrap gap8">
       <div>
-        <h3 id="multiSeedResultTitle" class="text-sm bold600 text-white" style="margin: 0;">Sistema UI 60–30–10</h3>
-        <p id="multiSeedResultDesc" class="text-xs text-muted" style="margin: 2px 0 0 0;"></p>
+        <h3 id="multiSeedResultTitle" class="composer-panel-title bold800 text-white" style="margin: 0;">Sistema UI 60–30–10</h3>
+        <p id="multiSeedResultDesc" class="composer-panel-desc text-muted" style="margin: 4px 0 0 0;"></p>
       </div>
     </div>
     <div id="multiSeedResultGrid" class="multi-seed-result-grid"></div>
@@ -105,7 +78,7 @@ $showAdvancedViews = !empty($showPremiumUi);
           <?= svg("font", "icon-sm textw") ?>
         </span>
         <div class="palette-text-title-wrapper">
-          <h3 class="palette-text-card-title">Colores de Texto y Fondo Armónicos</h3>
+          <h3 class="palette-text-card-title bold600">Colores de Texto y Fondo Armónicos</h3>
           <p class="palette-text-card-subtitle">
             El tono más claro y más oscuro de la paleta elegida aplicados como fondo y texto de alto contraste.
           </p>
@@ -201,21 +174,51 @@ $showAdvancedViews = !empty($showPremiumUi);
     </div>
   </div>
 
-  <!-- Conmutador de Vistas de Paleta -->
-  <div id="viewModesSwitcher" class="view-modes-switcher flex-row items-center gap8 flex-wrap mb16" role="tablist" aria-label="Modos de visualización">
-    <button type="button" class="view-mode-tab is-active" data-view-mode="columns" role="tab"><?= e(__('coloristia.view_columns')) ?></button>
-    <button type="button" class="view-mode-tab" data-view-mode="strips" role="tab"><?= e(__('coloristia.view_strips')) ?></button>
-    <?php if ($showAdvancedViews): ?>
-      <button type="button" class="view-mode-tab" data-view-mode="wheel" role="tab">
-        <?= e(__('coloristia.view_wheel')) ?> <?php if (!$isProActive): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
-      </button>
-      <button type="button" class="view-mode-tab" data-view-mode="mockup" role="tab">
-        <?= e(__('coloristia.view_mockup')) ?> <?php if (!$isProActive): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
-      </button>
-      <button type="button" class="view-mode-tab" data-view-mode="matrix" role="tab">
-        <?= e(__('coloristia.view_matrix')) ?> <?php if (!$isProActive): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
-      </button>
-    <?php endif; ?>
+  <!-- Toolbar de Paletas: conmutador de vistas + selector de armonías justo encima del grid -->
+  <div class="palette-views-toolbar">
+    <div id="viewModesSwitcher" class="view-modes-switcher flex-row items-center gap8 flex-wrap" role="tablist" aria-label="Modos de visualización">
+      <button type="button" class="view-mode-tab is-active" data-view-mode="columns" role="tab"><?= e(__('coloristia.view_columns')) ?></button>
+      <button type="button" class="view-mode-tab" data-view-mode="strips" role="tab"><?= e(__('coloristia.view_strips')) ?></button>
+      <?php if ($showAdvancedViews): ?>
+        <button type="button" class="view-mode-tab" data-view-mode="wheel" role="tab">
+          <?= e(__('coloristia.view_wheel')) ?> <?php if (!$isProActive): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
+        </button>
+        <button type="button" class="view-mode-tab" data-view-mode="mockup" role="tab">
+          <?= e(__('coloristia.view_mockup')) ?> <?php if (!$isProActive): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
+        </button>
+        <button type="button" class="view-mode-tab" data-view-mode="matrix" role="tab">
+          <?= e(__('coloristia.view_matrix')) ?> <?php if (!$isProActive): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
+        </button>
+      <?php endif; ?>
+    </div>
+
+    <!-- Controles de filtrado pertenecientes directamente a las paletas (solo vista Columnas) -->
+    <div id="paletteFilterGroup" class="palette-filter-group no-phone">
+      <label for="harmoniesFilterSelect" class="palette-filter-label">Armonías:</label>
+      <select id="harmoniesFilterSelect" class="select-control palette-filter-select" aria-label="Filtrar tipo de armonías">
+        <option value="primary">5 Armonías Principales</option>
+        <option value="all">Todas las 12 Armonías</option>
+        <option value="extra">Armonías Extendidas y Áurea</option>
+      </select>
+    </div>
+
+    <div id="mobileHarmonyBar" class="mobile-harmony-bar no-desk no-tablet w100 flex-column gap6">
+      <label for="mobileHarmonySelect" class="control-label">Armonía cromática:</label>
+      <select id="mobileHarmonySelect" class="select-control w100" aria-label="Elegir armonía">
+        <option value="monochromatic">Monocromática</option>
+        <option value="complementary">Complementaria</option>
+        <option value="analogousStandard">Análoga</option>
+        <option value="triad">Tríada</option>
+        <option value="splitComplementary">Complementaria Dividida</option>
+        <option value="analogousExtended">Análoga Extendida</option>
+        <option value="analogousAccented">Análoga Acentuada</option>
+        <option value="tetradRectangular">Tétrada Rectangular</option>
+        <option value="tetradSquare">Tétrada Cuadrada</option>
+        <option value="pentagon">Pentágono</option>
+        <option value="hexagon">Hexágono</option>
+        <option value="goldenRatio">Proporción Áurea</option>
+      </select>
+    </div>
   </div>
 
   <?php _part("Home.viewModes", ["isPremium" => $isPremium ?? false, "activeMode" => $activeMode ?? "standard"]); ?>

@@ -303,34 +303,36 @@ export function renderMultiSeedTrack(seedsTrack) {
     const isAct = idx === state.activeSeedIndex;
     const roleLabel = idx === 0 ? "Primario" : (idx === 1 ? "Secundario" : `Acento ${idx - 1}`);
     return `
-      <div class="hero-seed-item hero-multi-seed-item" data-seed-index="${idx}">
-        <span class="seed-role-badge">${escapeHtml(roleLabel)}</span>
+      <div class="hero-seed-item hero-multi-seed-item ${isAct ? "is-active-seed" : ""}" data-seed-index="${idx}">
+        <div class="hero-seed-card-head">
+          <span class="seed-role-badge">${escapeHtml(roleLabel)}</span>
+          <div class="hero-seed-mini-actions">
+            <button type="button"
+                    class="seed-mini-btn ${seed.locked ? "is-locked" : ""}"
+                    data-multi-action="lock"
+                    data-seed-index="${idx}"
+                    title="${seed.locked ? "Soltar semilla" : "Fijar semilla"}"
+                    aria-label="Fijar semilla">
+              ${getPinIconSvg(seed.locked)}
+            </button>
+            ${state.seeds.length > 1 ? `
+              <button type="button"
+                      class="seed-mini-btn seed-remove-btn"
+                      data-multi-action="remove"
+                      data-seed-index="${idx}"
+                      title="Eliminar semilla"
+                      aria-label="Eliminar semilla">&times;</button>
+            ` : ""}
+          </div>
+        </div>
         <button type="button"
                 class="hero-color-circle ${isAct ? "hero-circle-active" : ""}"
                 data-multi-action="select"
                 data-seed-index="${idx}"
                 data-hex="${seed.hex}"
-                style="background-color: ${seed.hex}; border: none; cursor: pointer;"
+                style="background-color: ${seed.hex}; cursor: pointer;"
                 title="${escapeHtml(roleLabel)} (${seed.hex})">
         </button>
-        <div class="hero-seed-mini-actions flex-row items-center gap6">
-          <button type="button"
-                  class="seed-mini-btn ${seed.locked ? "is-locked" : ""}"
-                  data-multi-action="lock"
-                  data-seed-index="${idx}"
-                  title="${seed.locked ? "Soltar semilla" : "Fijar semilla"}"
-                  aria-label="Fijar semilla">
-            ${getPinIconSvg(seed.locked)}
-          </button>
-          ${state.seeds.length > 1 ? `
-            <button type="button"
-                    class="seed-mini-btn"
-                    data-multi-action="remove"
-                    data-seed-index="${idx}"
-                    title="Eliminar semilla"
-                    aria-label="Eliminar semilla">&times;</button>
-          ` : ""}
-        </div>
         <div class="hero-seed-label-wrap">
           <button type="button"
                   class="hero-seed-hex-btn font-mono"
@@ -345,7 +347,7 @@ export function renderMultiSeedTrack(seedsTrack) {
   const addHtml = canAddMore ? `
     <div class="hero-seed-item hero-add-seed-wrap">
       <button type="button" id="heroAddSeedBtn" class="hero-add-seed-circle" data-multi-action="add" title="Agregar nueva semilla al compositor">+</button>
-      <span class="text-xs text-muted">+ Seed</span>
+      <span class="hero-add-seed-label text-muted">+ Seed</span>
     </div>
   ` : "";
 

@@ -57,11 +57,11 @@ export async function loadCuratedGallery(category = "all") {
         <div class="curated-swatches-bar">${swatchesHtml}</div>
         <div class="curated-card-body">
           <div class="curated-card-top">
-            <strong class="text-sm text-white">${escapeHtml(item.title)}</strong>
-            ${showStudioBadges && item.is_premium ? `<span class="pro-badge-pill">${item.locked ? "PRO" : "PRO"}</span>` : ""}
+            <strong class="curated-card-title bold600 text-white">${escapeHtml(item.title)}</strong>
+            ${showStudioBadges && item.is_premium ? `<span class="pro-badge-pill bold600">${item.locked ? "PRO" : "PRO"}</span>` : ""}
           </div>
           <div class="curated-card-meta">
-            <span class="text-xs text-muted">${escapeHtml(item.category.toUpperCase())} · ${seeds.length} seed${seeds.length > 1 ? "s" : ""}</span>
+            <span class="curated-card-cat text-muted">${escapeHtml(item.category.toUpperCase())} · ${seeds.length} seed${seeds.length > 1 ? "s" : ""}</span>
             <button type="button" class="btn btn-outline btn-xs curated-apply-btn">
               ${showStudioBadges && item.locked ? "Desbloquear" : "Aplicar"}
             </button>
@@ -130,8 +130,8 @@ export async function loadAdminRolesPanel() {
       row.className = "admin-user-role-row";
       row.innerHTML = `
         <div class="flex-column gap2">
-          <strong class="text-sm text-white">${escapeHtml(u.username)} <span class="text-xs text-muted">(#${u.id})</span></strong>
-          <span class="text-xs text-muted">${escapeHtml(u.email)}</span>
+          <strong class="admin-user-name bold600 text-white">${escapeHtml(u.username)} <span class="text-muted">(#${u.id})</span></strong>
+          <span class="admin-user-email text-muted">${escapeHtml(u.email)}</span>
         </div>
         <div class="flex-row items-center gap8 flex-wrap">
           <button type="button" class="role-toggle-chip ${hasSub ? "is-active" : ""}" data-uid="${u.id}" data-role="subscriber" data-has="${hasSub ? "1" : "0"}">subscriber</button>
