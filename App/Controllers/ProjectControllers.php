@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Middleware\AuthMiddleware;
+use App\Middleware\CapabilityMiddleware;
 use App\Models\LogModels;
 use App\Models\ProjectModels;
 use App\Requests\DeleteProjectRequest;
@@ -86,11 +87,22 @@ class ProjectControllers extends Control
     $rawName = trim((string)($input["project_name"] ?? ""));
     $rawHex = trim((string)($input["hex_color"] ?? ""));
 
-    $request = new SaveProjectRequest();
-    $validation = $request->validate([
+    $validationInput = [
       "project_name" => $rawName,
       "hex_color"    => $rawHex,
-    ]);
+      "seeds_json"   => isset($input["seeds_json"]) ? (string)$input["seeds_json"] : null,
+      "harmony_key"  => isset($input["harmony_key"]) ? trim((string)$input["harmony_key"]) : null,
+      "combine_mode" => isset($input["combine_mode"]) ? trim((string)$input["combine_mode"]) : null,
+      "color_engine" => isset($input["color_engine"]) ? trim((string)$input["color_engine"]) : null,
+      "variations"   => isset($input["variations"]) && $input["variations"] !== "" ? (int)$input["variations"] : null,
+      "folder"       => isset($input["folder"]) ? trim((string)$input["folder"]) : null,
+      "tags_json"    => isset($input["tags_json"]) ? (string)$input["tags_json"] : null,
+      "notes"        => isset($input["notes"]) ? trim((string)$input["notes"]) : null,
+      "is_favorite"  => isset($input["is_favorite"]) ? (int)$input["is_favorite"] : null,
+    ];
+
+    $request = new SaveProjectRequest();
+    $validation = $request->validate($validationInput);
 
     if (!$validation["valid"]) {
       ResponseModule::json([
@@ -101,11 +113,47 @@ class ProjectControllers extends Control
       return;
     }
 
+    $userId = AuthMiddleware::id();
+
+    // Verifica límite de proyectos para usuarios sin capacidad ilimitada
+    if (!CapabilityMiddleware::hasCapability("project.save.unlimited")) {
+      if (ProjectModels::countByUserId($userId) >= 25) {
+        ResponseModule::json([
+          "status"              => "error",
+          "message"             => "Has alcanzado el límite de 25 proyectos en modo Estándar. Activa Premium para guardar proyectos ilimitados.",
+          "required_capability" => "project.save.unlimited",
+        ], 403);
+        return;
+      }
+    }
+
+    // Valida si intenta guardar 3+ semillas o modo cruzado sin seeds.multi.pro
+    $decodedSeeds = !empty($validationInput["seeds_json"]) ? json_decode($validationInput["seeds_json"], true) : null;
+    if (is_array($decodedSeeds) && count($decodedSeeds) > 2 && !CapabilityMiddleware::hasCapability("seeds.multi.pro")) {
+      ResponseModule::json([
+        "status"              => "error",
+        "message"             => "Guardar proyectos con 3 o más semillas requiere el Estudio Pro.",
+        "required_capability" => "seeds.multi.pro",
+      ], 403);
+      return;
+    }
+
     $hexColor = $validation["validated"]["hex_color"];
     $projectName = $rawName !== "" ? $rawName : ("Paleta Base " . $hexColor);
 
-    $userId = AuthMiddleware::id();
-    $projectId = ProjectModels::saveProject($userId, $projectName, $hexColor);
+    $extra = [
+      "seeds_json"   => $validationInput["seeds_json"],
+      "harmony_key"  => $validationInput["harmony_key"] ?? "analogous",
+      "combine_mode" => $validationInput["combine_mode"] ?? "single",
+      "color_engine" => $validationInput["color_engine"] ?? "hsv",
+      "variations"   => $validationInput["variations"] ?? 6,
+      "folder"       => CapabilityMiddleware::hasCapability("project.tags") ? $validationInput["folder"] : null,
+      "tags_json"    => CapabilityMiddleware::hasCapability("project.tags") ? $validationInput["tags_json"] : null,
+      "notes"        => CapabilityMiddleware::hasCapability("project.tags") ? $validationInput["notes"] : null,
+      "is_favorite"  => $validationInput["is_favorite"] ?? 0,
+    ];
+
+    $projectId = ProjectModels::saveProject($userId, $projectName, $hexColor, $extra);
 
     if (!$projectId) {
       LogModels::record("error", "project.save_failed", "Failed to save project '{$projectName}'", null, (int)$userId);
@@ -123,12 +171,44 @@ class ProjectControllers extends Control
     ResponseModule::json([
       "status"  => "success",
       "message" => "¡Proyecto '{$projectName}' guardado correctamente!",
-      "project" => [
-        "id"           => (int)($savedProject["id"] ?? $projectId),
-        "project_name" => $savedProject["project_name"] ?? $projectName,
-        "hex_color"    => $savedProject["hex_color"] ?? $hexColor,
-      ],
+      "project" => $this->formatProject($savedProject ?: [
+        "id"           => $projectId,
+        "project_name" => $projectName,
+        "hex_color"    => $hexColor,
+      ]),
     ]);
+  }
+
+  /**
+   * Formatea un registro de proyecto para respuesta JSON retrocompatible y multi-semilla.
+   *
+   * @param array<string, mixed> $p Registro de proyecto.
+   * @return array<string, mixed>
+   */
+  private function formatProject(array $p): array
+  {
+    $seeds = json_decode((string)($p["seeds_json"] ?? "[]"), true);
+    if (!is_array($seeds) || $seeds === []) {
+      $seeds = [["hex" => $p["hex_color"] ?? "#C42127", "role" => "primary"]];
+    }
+
+    $tags = json_decode((string)($p["tags_json"] ?? "[]"), true);
+
+    return [
+      "id"           => (int)($p["id"] ?? 0),
+      "project_name" => (string)($p["project_name"] ?? ""),
+      "hex_color"    => (string)($p["hex_color"] ?? "#C42127"),
+      "seeds"        => $seeds,
+      "harmony_key"  => (string)($p["harmony_key"] ?? "analogous"),
+      "combine_mode" => (string)($p["combine_mode"] ?? "single"),
+      "color_engine" => (string)($p["color_engine"] ?? "hsv"),
+      "variations"   => (int)($p["variations"] ?? 6),
+      "folder"       => $p["folder"] ?? null,
+      "tags"         => is_array($tags) ? $tags : [],
+      "notes"        => $p["notes"] ?? null,
+      "is_favorite"  => (int)($p["is_favorite"] ?? 0) === 1,
+      "created_at"   => $p["created_at"] ?? null,
+    ];
   }
 
   /**
@@ -153,17 +233,76 @@ class ProjectControllers extends Control
     $userId = AuthMiddleware::id();
     $rawProjects = ProjectModels::getByUserId($userId);
 
-    $projects = array_map(static function (array $p): array {
-      return [
-        "id"           => (int)$p["id"],
-        "project_name" => $p["project_name"],
-        "hex_color"    => $p["hex_color"],
-      ];
-    }, $rawProjects);
+    $projects = array_map(fn(array $p): array => $this->formatProject($p), $rawProjects);
 
     ResponseModule::json([
       "status"   => "success",
       "projects" => $projects,
+    ]);
+  }
+
+  /**
+   * Actualiza metadatos extendidos de un proyecto existente (carpeta, etiquetas, favorito, notas, semillas).
+   *
+   * @param mixed $requestData Datos de la solicitud actual.
+   * @return void
+   */
+  public function update(mixed $requestData = null): void
+  {
+    if (PHP_SAPI !== "cli" && session_status() === PHP_SESSION_NONE) {
+      Session::start();
+    }
+
+    if (!AuthMiddleware::check()) {
+      ResponseModule::json([
+        "status"  => "error",
+        "message" => "Debes iniciar sesión para realizar esta acción.",
+      ], 401);
+      return;
+    }
+
+    $input = $this->resolveInput($requestData);
+
+    if (!SecurityModule::verifyCsrf(false, null, $input)) {
+      ResponseModule::json([
+        "status"  => "error",
+        "message" => "Token de seguridad inválido.",
+      ], 403);
+      return;
+    }
+
+    $projectId = (int)($input["id"] ?? 0);
+    $userId = AuthMiddleware::id();
+    if ($projectId <= 0 || !ProjectModels::getById($projectId, $userId)) {
+      ResponseModule::json([
+        "status"  => "error",
+        "message" => "Proyecto no encontrado.",
+      ], 404);
+      return;
+    }
+
+    $updateFields = [];
+    foreach (["project_name", "hex_color", "seeds_json", "harmony_key", "combine_mode", "color_engine", "variations", "is_favorite"] as $f) {
+      if (array_key_exists($f, $input)) {
+        $updateFields[$f] = $input[$f];
+      }
+    }
+
+    if (CapabilityMiddleware::hasCapability("project.tags")) {
+      foreach (["folder", "tags_json", "notes"] as $f) {
+        if (array_key_exists($f, $input)) {
+          $updateFields[$f] = $input[$f];
+        }
+      }
+    }
+
+    ProjectModels::updateProjectExtended($projectId, $userId, $updateFields);
+    $updated = ProjectModels::getById($projectId, $userId);
+
+    ResponseModule::json([
+      "status"  => "success",
+      "message" => "Proyecto actualizado correctamente.",
+      "project" => $this->formatProject($updated ?: ["id" => $projectId]),
     ]);
   }
 

@@ -60,3 +60,9 @@ if (!defined('ASSET_VERSION')) {
     }
 }
 
+// ==================== STUDIO / PREMIUM VISIBILITY FLAG ====================
+if (!defined('PREMIUM_ENABLED')) {
+    $rawPremiumFlag = $_ENV['PREMIUM_ENABLED'] ?? 'false';
+    define('PREMIUM_ENABLED', filter_var($rawPremiumFlag, FILTER_VALIDATE_BOOLEAN));
+}
+

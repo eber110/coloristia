@@ -107,7 +107,9 @@ html:not(.gsap-loaded) .hover-tilt:hover { transform: rotateZ(var(--hover-rotate
 .gap12 { gap: 12px; }
 .gap14 { gap: 14px; }
 .gap16 { gap: 16px; }
+.gap2 { gap: 2px; }
 .gap20 { gap: 20px; }
+.gap4 { gap: 4px; }
 .gap5 { gap: 5px; }
 .gap6 { gap: 6px; }
 .gap8 { gap: 8px; }
@@ -204,13 +206,18 @@ html:not(.gsap-loaded) .hover-tilt:hover { transform: rotateZ(var(--hover-rotate
 .m0 { margin: 0px; }
 .m10 { margin: 10px; }
 .mb10 { margin-bottom: 10px; }
+.mb12 { margin-bottom: 12px; }
+.mb14 { margin-bottom: 14px; }
 .mb15 { margin-bottom: 15px; }
 .mb16 { margin-bottom: 16px; }
 .mb5 { margin-bottom: 5px; }
+.mb8 { margin-bottom: 8px; }
 .ml10 { margin-left: 10px; }
 .mr10 { margin-right: 10px; }
 .mt10 { margin-top: 10px; }
+.mt12 { margin-top: 12px; }
 .mt16 { margin-top: 16px; }
+.mt4 { margin-top: 4px; }
 .mt5 { margin-top: 5px; }
 .mt8 { margin-top: 8px; }
 .p0 { padding: 0px !important; }
@@ -246,6 +253,8 @@ html:not(.gsap-loaded) .hover-tilt:hover { transform: rotateZ(var(--hover-rotate
 .x22 { font-size: 22px; }
 .x25 { font-size: 25px; }
 .x27 { font-size: 27px; }
+.x3 { font-size: 3px; }
+.x4 { font-size: 4px; }
 .x50 { font-size: 50px; }
 .x64 { font-size: 64px; }
 .ar-square { aspect-ratio: 1/1 !important; object-fit: cover; }

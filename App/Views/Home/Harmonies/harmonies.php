@@ -3,7 +3,11 @@
  * Chromatic harmony dashboard and project save panel.
  *
  * @var bool $isLoggedIn
+ * @var bool|null $isPremium
+ * @var string|null $activeMode
  */
+$isProActive = !empty($isPremium) && (($activeMode ?? "standard") === "premium");
+$showAdvancedViews = !empty($showPremiumUi);
 ?>
 <section class="harmonies-section">
   <div class="harmonies-header">
@@ -51,10 +55,39 @@
         data-auto="true"
         aria-label="Nombre del proyecto"
       >
+      <?php if ($isProActive): ?>
+        <input
+          type="text"
+          id="projectFolderInput"
+          class="input-control"
+          placeholder="Carpeta (opcional)"
+          style="max-width: 145px;"
+          aria-label="Carpeta del proyecto"
+        >
+        <input
+          type="text"
+          id="projectTagsInput"
+          class="input-control tags-input"
+          placeholder="Etiquetas..."
+          data-max-tags="6"
+          aria-label="Etiquetas del proyecto"
+        >
+      <?php endif; ?>
       <button type="button" id="saveProjectBtn" class="btn-primary">
         Guardar
       </button>
     </div>
+  </div>
+
+  <!-- Compositor Multi-Semilla (visible al combinar 2+ semillas) -->
+  <div id="multiSeedComposerPanel" class="multi-seed-composer-panel flex-column gap12 mb16" style="display: none;">
+    <div class="flex-row justify-between items-center flex-wrap gap8">
+      <div>
+        <h3 id="multiSeedResultTitle" class="text-sm bold600 text-white" style="margin: 0;">Sistema UI 60–30–10</h3>
+        <p id="multiSeedResultDesc" class="text-xs text-muted" style="margin: 2px 0 0 0;"></p>
+      </div>
+    </div>
+    <div id="multiSeedResultGrid" class="multi-seed-result-grid"></div>
   </div>
 
   <!-- Card de Colores de Texto Armónicos (Acordeón colapsado por defecto) -->
@@ -167,6 +200,25 @@
       </div>
     </div>
   </div>
+
+  <!-- Conmutador de Vistas de Paleta -->
+  <div id="viewModesSwitcher" class="view-modes-switcher flex-row items-center gap8 flex-wrap mb16" role="tablist" aria-label="Modos de visualización">
+    <button type="button" class="view-mode-tab is-active" data-view-mode="columns" role="tab"><?= e(__('coloristia.view_columns')) ?></button>
+    <button type="button" class="view-mode-tab" data-view-mode="strips" role="tab"><?= e(__('coloristia.view_strips')) ?></button>
+    <?php if ($showAdvancedViews): ?>
+      <button type="button" class="view-mode-tab" data-view-mode="wheel" role="tab">
+        <?= e(__('coloristia.view_wheel')) ?> <?php if (!$isProActive): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
+      </button>
+      <button type="button" class="view-mode-tab" data-view-mode="mockup" role="tab">
+        <?= e(__('coloristia.view_mockup')) ?> <?php if (!$isProActive): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
+      </button>
+      <button type="button" class="view-mode-tab" data-view-mode="matrix" role="tab">
+        <?= e(__('coloristia.view_matrix')) ?> <?php if (!$isProActive): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
+      </button>
+    <?php endif; ?>
+  </div>
+
+  <?php _part("Home.viewModes", ["isPremium" => $isPremium ?? false, "activeMode" => $activeMode ?? "standard"]); ?>
 
   <!-- Dynamic chromatic harmony columns grid -->
   <div id="harmoniesGrid" class="harmonies-grid">

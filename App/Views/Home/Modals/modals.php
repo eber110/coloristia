@@ -1,10 +1,17 @@
 <?php
 /**
- * Application modal dialogs: My Palettes, Login, and Registration.
+ * Application modal dialogs: My Palettes, Login, Registration, Pro Export, Premium Teaser, and Admin Roles.
  *
  * @var array|null $user
  * @var bool $isLoggedIn
+ * @var bool|null $isPremium
+ * @var bool|null $isAdmin
+ * @var bool|null $showPremiumUi
+ * @var string|null $activeMode
  */
+$isProModal = !empty($isPremium) && (($activeMode ?? "standard") === "premium");
+$isAdminModal = !empty($isAdmin);
+$showProModalUi = !empty($showPremiumUi);
 ?>
 
 <!-- MODAL: MY PALETTES -->
@@ -25,6 +32,9 @@
           </button>
         </div>
       <?php else: ?>
+        <div class="mb12">
+          <input type="search" id="projectSearchInput" class="input-control w100" placeholder="Buscar por nombre, carpeta o etiqueta..." aria-label="Buscar proyectos guardados">
+        </div>
         <div id="projectsListContainer" class="flex-column gap10">
           <!-- Rendered via JS -->
         </div>
@@ -130,10 +140,26 @@
     </div>
     <div class="modal-card-body">
       <div class="export-controls-bar flex-row justify-between items-center gap12 flex-wrap mb16">
-        <div class="export-tabs">
+        <div class="export-tabs flex-wrap">
           <button type="button" class="export-tab-btn is-active" data-export-format="css">CSS Variables</button>
-          <button type="button" class="export-tab-btn" data-export-format="tailwind">Tailwind Config</button>
+          <button type="button" class="export-tab-btn" data-export-format="tailwind">Tailwind v3</button>
+          <?php if ($showProModalUi): ?>
+            <button type="button" class="export-tab-btn" data-export-format="tailwind4">
+              Tailwind v4 <?php if (!$isProModal): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
+            </button>
+            <button type="button" class="export-tab-btn" data-export-format="scss">
+              SCSS <?php if (!$isProModal): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
+            </button>
+          <?php endif; ?>
           <button type="button" class="export-tab-btn" data-export-format="json">JSON Tokens</button>
+          <?php if ($showProModalUi): ?>
+            <button type="button" class="export-tab-btn" data-export-format="figma">
+              Figma DTCG <?php if (!$isProModal): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
+            </button>
+            <button type="button" class="export-tab-btn" data-export-format="svg">
+              SVG <?php if (!$isProModal): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
+            </button>
+          <?php endif; ?>
         </div>
 
         <div class="export-scope-wrap flex-row items-center gap8">
@@ -164,14 +190,71 @@
 
       <div class="flex-row justify-between items-center mt16 flex-wrap gap10">
         <span id="exportFormatLabel" class="text-xs text-muted font-mono">Formato: CSS Custom Properties (:root)</span>
-        <button type="button" id="copyExportCodeBtn" class="btn-primary copy-code-btn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-          </svg>
-          <span id="copyExportCodeBtnText">Copiar Código</span>
-        </button>
+        <div class="flex-row items-center gap8 flex-wrap">
+          <button type="button" id="downloadExportPngBtn" class="btn btn-outline btn-sm" style="display: <?= $isProModal ? 'inline-flex' : 'none' ?>;">
+            <span>Descargar PNG</span>
+          </button>
+          <button type="button" id="copyExportCodeBtn" class="btn-primary copy-code-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span id="copyExportCodeBtnText">Copiar Código</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
 </div>
+
+<?php if ($showProModalUi): ?>
+<!-- MODAL: PREMIUM TEASER -->
+<div id="premiumTeaserModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="premiumTeaserTitle">
+  <div class="modal-backdrop" data-close-modal="premiumTeaserModal"></div>
+  <button type="button" class="modal-overlay-close" data-close-modal="premiumTeaserModal" aria-label="Cerrar">&times;</button>
+  <div class="modal-card">
+    <div class="modal-card-head">
+      <h3 id="premiumTeaserTitle" class="modal-card-title bold600">Estudio Cromático Pro</h3>
+      <button type="button" class="modal-close-btn" data-close-modal="premiumTeaserModal" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="modal-card-body flex-column gap14">
+      <div class="pro-teaser-banner">
+        <div class="flex-column gap4">
+          <span class="pro-badge-pill" style="align-self: flex-start; margin-left: 0;">Coloristia Pro</span>
+          <strong id="premiumTeaserFeatureName" class="text-white text-base">Estudio Cromático Completo</strong>
+        </div>
+      </div>
+      <ul class="pro-benefits-list">
+        <li><strong>Motor perceptual OKLCH</strong> y escalas de hasta 20 variaciones uniformes.</li>
+        <li><strong>Compositor Multi-Semilla (3+ colores)</strong> con Armonización Cruzada.</li>
+        <li><strong>Vistas Pro:</strong> Rueda Cromática SVG interactiva, Live UI Mockup y Matriz WCAG + Daltonismo.</li>
+        <li><strong>Sistema de Diseño:</strong> Neutrales Tintados (50–950), Semánticos y Gradientes.</li>
+        <li><strong>Exportación avanzada:</strong> Tailwind v4 (@theme), SCSS, Figma W3C Tokens, SVG y Tarjeta PNG.</li>
+      </ul>
+      <div class="flex-row justify-end gap10">
+        <button type="button" class="btn btn-outline btn-sm" data-close-modal="premiumTeaserModal">Seguir en Estándar</button>
+      </div>
+    </div>
+  </div>
+</div>
+<?php endif; ?>
+
+<?php if ($isAdminModal): ?>
+<!-- MODAL: ADMIN ROLES ADITIVOS -->
+<div id="adminRolesModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="adminRolesTitle">
+  <div class="modal-backdrop" data-close-modal="adminRolesModal"></div>
+  <button type="button" class="modal-overlay-close" data-close-modal="adminRolesModal" aria-label="Cerrar">&times;</button>
+  <div class="modal-card modal-card-export">
+    <div class="modal-card-head">
+      <h3 id="adminRolesTitle" class="modal-card-title bold600">Gestión de Roles Aditivos (Admin)</h3>
+      <button type="button" class="modal-close-btn" data-close-modal="adminRolesModal" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="modal-card-body flex-column gap12">
+      <p class="text-xs text-muted" style="margin: 0;">
+        Activa o revoca roles aditivos por usuario (las capacidades se suman automáticamente).
+      </p>
+      <div id="adminRolesListContainer" class="flex-column gap10"></div>
+    </div>
+  </div>
+</div>
+<?php endif; ?>

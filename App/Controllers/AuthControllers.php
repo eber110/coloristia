@@ -3,11 +3,14 @@
 namespace App\Controllers;
 
 use App\Middleware\AuthMiddleware;
+use App\Middleware\CapabilityMiddleware;
 use App\Models\LogModels;
+use App\Models\RoleModels;
 use App\Models\UserModels;
 use App\Requests\LoginRequest;
 use App\Requests\RegisterRequest;
 use App\Requests\UpdateColorSystemRequest;
+use App\Requests\UpdatePreferencesRequest;
 use Base\Control\Control;
 use Base\Module\AuthModule;
 use Base\Module\CookieModule;
@@ -111,16 +114,23 @@ class AuthControllers extends Control
     $userId = AuthModule::id();
     $dbUser = UserModels::findById($userId);
     $colorSystem = $dbUser["color_system"] ?? "hex";
+    $roleSummary = RoleModels::getUserRoleSummary(is_numeric($userId) ? (int)$userId : null);
 
     if ($dbUser) {
+      $dbUser["roles"] = $roleSummary["roles"];
+      $dbUser["capabilities"] = $roleSummary["capabilities"];
       Session::create_user_session($dbUser, ["password"]);
     } elseif (isset($_SESSION["user"])) {
       $_SESSION["user"]["color_system"] = $colorSystem;
+      $_SESSION["user"]["roles"] = $roleSummary["roles"];
+      $_SESSION["user"]["capabilities"] = $roleSummary["capabilities"];
     }
 
     $jwtUser = $dbUser;
     if (is_array($jwtUser)) {
       unset($jwtUser["password"]);
+      $jwtUser["roles"] = $roleSummary["roles"];
+      $jwtUser["capabilities"] = $roleSummary["capabilities"];
     }
     $jwtToken = (class_exists(TokenModule::class) && $jwtUser)
       ? TokenModule::configJWT($jwtUser)
@@ -133,12 +143,21 @@ class AuthControllers extends Control
       "message"      => "¡Bienvenido de vuelta, " . ($user["username"] ?? "") . "!",
       "token"        => $jwtToken,
       "user"         => [
-        "id"           => $userId,
-        "username"     => $user["username"] ?? "",
-        "email"        => $user["email"] ?? "",
-        "color_system" => $colorSystem,
+        "id"               => $userId,
+        "username"         => $user["username"] ?? "",
+        "email"            => $user["email"] ?? "",
+        "color_system"     => $colorSystem,
+        "preferred_mode"   => $dbUser["preferred_mode"] ?? "standard",
+        "preferred_engine" => $dbUser["preferred_engine"] ?? "hsv",
+        "preferred_view"   => $dbUser["preferred_view"] ?? "columns",
+        "roles"            => $roleSummary["roles"],
+        "capabilities"     => $roleSummary["capabilities"],
+        "is_premium"       => $roleSummary["is_premium"],
+        "is_admin"         => $roleSummary["is_admin"],
       ],
       "color_system" => $colorSystem,
+      "roles"        => $roleSummary["roles"],
+      "capabilities" => $roleSummary["capabilities"],
     ]);
   }
 
@@ -228,14 +247,19 @@ class AuthControllers extends Control
     }
 
     AuthModule::loginUsingId($userId);
+    $roleSummary = RoleModels::getUserRoleSummary((int)$userId);
     $registeredUser = UserModels::findById($userId);
     if ($registeredUser) {
+      $registeredUser["roles"] = $roleSummary["roles"];
+      $registeredUser["capabilities"] = $roleSummary["capabilities"];
       Session::create_user_session($registeredUser, ["password"]);
     }
 
     $jwtRegUser = $registeredUser;
     if (is_array($jwtRegUser)) {
       unset($jwtRegUser["password"]);
+      $jwtRegUser["roles"] = $roleSummary["roles"];
+      $jwtRegUser["capabilities"] = $roleSummary["capabilities"];
     }
     $jwtToken = (class_exists(TokenModule::class) && $jwtRegUser)
       ? TokenModule::configJWT($jwtRegUser)
@@ -248,12 +272,21 @@ class AuthControllers extends Control
       "message"      => "¡Cuenta creada exitosamente! Bienvenido, {$username}.",
       "token"        => $jwtToken,
       "user"         => [
-        "id"           => (int)$userId,
-        "username"     => $username,
-        "email"        => $email,
-        "color_system" => $colorSystem,
+        "id"               => (int)$userId,
+        "username"         => $username,
+        "email"            => $email,
+        "color_system"     => $colorSystem,
+        "preferred_mode"   => $registeredUser["preferred_mode"] ?? "standard",
+        "preferred_engine" => $registeredUser["preferred_engine"] ?? "hsv",
+        "preferred_view"   => $registeredUser["preferred_view"] ?? "columns",
+        "roles"            => $roleSummary["roles"],
+        "capabilities"     => $roleSummary["capabilities"],
+        "is_premium"       => $roleSummary["is_premium"],
+        "is_admin"         => $roleSummary["is_admin"],
       ],
       "color_system" => $colorSystem,
+      "roles"        => $roleSummary["roles"],
+      "capabilities" => $roleSummary["capabilities"],
     ]);
   }
 
@@ -349,6 +382,91 @@ class AuthControllers extends Control
       "status"       => "success",
       "message"      => "Preferencia de sistema de color actualizada.",
       "color_system" => $colorSystem,
+    ]);
+  }
+
+  /**
+   * Actualiza preferencias extendidas de estudio (modo, motor, vista, sistema de color).
+   *
+   * @param mixed $requestData Datos de la solicitud actual.
+   * @return void
+   */
+  public function updatePreferences(mixed $requestData = null): void
+  {
+    if (PHP_SAPI !== "cli" && session_status() === PHP_SESSION_NONE) {
+      Session::start();
+    }
+
+    if (!AuthMiddleware::check()) {
+      ResponseModule::json([
+        "status"  => "error",
+        "message" => "Debes iniciar sesión para guardar tus preferencias.",
+      ], 401);
+      return;
+    }
+
+    $input = $this->resolveInput($requestData);
+
+    if (!SecurityModule::verifyCsrf(false, null, $input)) {
+      ResponseModule::json([
+        "status"  => "error",
+        "message" => "Token de seguridad inválido.",
+      ], 403);
+      return;
+    }
+
+    $request = new UpdatePreferencesRequest();
+    $validation = $request->validate([
+      "color_system"     => isset($input["color_system"]) ? strtolower(trim((string)$input["color_system"])) : null,
+      "preferred_mode"   => isset($input["preferred_mode"]) ? strtolower(trim((string)$input["preferred_mode"])) : null,
+      "preferred_engine" => isset($input["preferred_engine"]) ? strtolower(trim((string)$input["preferred_engine"])) : null,
+      "preferred_view"   => isset($input["preferred_view"]) ? strtolower(trim((string)$input["preferred_view"])) : null,
+    ]);
+
+    if (!$validation["valid"]) {
+      ResponseModule::json([
+        "status"  => "error",
+        "message" => $this->firstValidationError($validation["errors"], "Preferencias inválidas."),
+        "errors"  => $validation["errors"],
+      ], 422);
+      return;
+    }
+
+    $validated = $validation["validated"];
+
+    if (($validated["preferred_mode"] ?? null) === "premium" && !CapabilityMiddleware::hasCapability("mode.premium")) {
+      ResponseModule::json([
+        "status"              => "error",
+        "message"             => "El Modo Premium requiere acceso al Estudio Pro.",
+        "required_capability" => "mode.premium",
+      ], 403);
+      return;
+    }
+
+    if (($validated["preferred_engine"] ?? null) === "oklch" && !CapabilityMiddleware::hasCapability("engine.oklch")) {
+      ResponseModule::json([
+        "status"              => "error",
+        "message"             => "El motor perceptual OKLCH requiere acceso al Estudio Pro.",
+        "required_capability" => "engine.oklch",
+      ], 403);
+      return;
+    }
+
+    $userId = AuthMiddleware::id();
+    UserModels::updatePreferences($userId, $validated);
+
+    if (isset($_SESSION["user"])) {
+      foreach (["color_system", "preferred_mode", "preferred_engine", "preferred_view"] as $key) {
+        if (!empty($validated[$key])) {
+          $_SESSION["user"][$key] = $validated[$key];
+        }
+      }
+    }
+
+    ResponseModule::json([
+      "status"      => "success",
+      "message"     => "Preferencias de estudio actualizadas.",
+      "preferences" => array_filter($validated, static fn(mixed $v): bool => $v !== null && $v !== ""),
     ]);
   }
 }

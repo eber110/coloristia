@@ -1,0 +1,233 @@
+/**
+ * @file colorStudioUi.js
+ * @description Galería Curada de Inspiración, Conmutador de Modo Estándar/Premium,
+ * Modal Teaser de beneficios Pro y Micro-panel de administración de roles aditivos.
+ */
+
+/**
+ * Abre el modal explicativo de beneficios Premium destacando la funcionalidad solicitada.
+ *
+ * @param {string} [featureName='Estudio Cromático Pro'] Característica que motivó el teaser.
+ */
+export function openPremiumTeaserModal(featureName = "Estudio Cromático Pro") {
+  if (!isStudioExtendedVisible()) return;
+  const modalEl = document.getElementById("premiumTeaserModal");
+  if (!modalEl) return;
+  const highlightEl = document.getElementById("premiumTeaserFeatureName");
+  if (highlightEl) {
+    highlightEl.textContent = featureName;
+  }
+  openModal("premiumTeaserModal");
+}
+
+/**
+ * Carga y renderiza la Galería de Paletas Curadas desde `/curadas`.
+ *
+ * @param {string} [category='all'] Categoría a filtrar.
+ */
+export async function loadCuratedGallery(category = "all") {
+  const grid = document.getElementById("curatedGalleryGrid");
+  if (!grid) return;
+
+  grid.innerHTML = `<p class="text-sm text-muted text-center py20">Cargando paletas curadas...</p>`;
+
+  try {
+    const query = category && category !== "all" ? `?category=${encodeURIComponent(category)}` : "";
+    const res = await apiRequest(`/curadas${query}`);
+    if (!res || res.status !== "success" || !Array.isArray(res.palettes)) {
+      grid.innerHTML = `<p class="text-sm text-muted text-center py20">No se pudieron cargar las paletas curadas.</p>`;
+      return;
+    }
+
+    state.curatedPalettes = res.palettes;
+    if (res.palettes.length === 0) {
+      grid.innerHTML = `<p class="text-sm text-muted text-center py20">No hay paletas en esta categoría.</p>`;
+      return;
+    }
+
+    grid.innerHTML = "";
+    res.palettes.forEach((item) => {
+      const seeds = Array.isArray(item.seeds) && item.seeds.length ? item.seeds : [{ hex: "#C42127", role: "primary" }];
+      const swatchesHtml = seeds.map((s) => `<span style="background-color:${s.hex}; flex:1; height:100%;"></span>`).join("");
+
+      const showStudioBadges = isStudioExtendedVisible();
+      const card = document.createElement("div");
+      card.className = `curated-palette-card ${showStudioBadges && item.locked ? "is-locked" : ""}`;
+      card.innerHTML = `
+        <div class="curated-swatches-bar">${swatchesHtml}</div>
+        <div class="curated-card-body">
+          <div class="curated-card-top">
+            <strong class="text-sm text-white">${escapeHtml(item.title)}</strong>
+            ${showStudioBadges && item.is_premium ? `<span class="pro-badge-pill">${item.locked ? "PRO" : "PRO"}</span>` : ""}
+          </div>
+          <div class="curated-card-meta">
+            <span class="text-xs text-muted">${escapeHtml(item.category.toUpperCase())} · ${seeds.length} seed${seeds.length > 1 ? "s" : ""}</span>
+            <button type="button" class="btn btn-outline btn-xs curated-apply-btn">
+              ${showStudioBadges && item.locked ? "Desbloquear" : "Aplicar"}
+            </button>
+          </div>
+        </div>
+      `;
+
+      card.querySelector(".curated-apply-btn").addEventListener("click", () => {
+        if (showStudioBadges && item.locked) {
+          closeModal("curatedGalleryModal");
+          openPremiumTeaserModal(`Paleta Curada Pro: ${item.title}`);
+          return;
+        }
+
+        const maxAllowed = (typeof getMaxCombinerSeedsAllowed === "function") ? getMaxCombinerSeedsAllowed() : 2;
+        state.seeds = seeds.slice(0, maxAllowed).map((s, idx) => ({
+          id: `curated-${item.id}-${idx}`,
+          hex: normalizeHex6(s.hex) || "#C42127",
+          name: idx === 0 ? "Primario" : (idx === 1 ? "Secundario" : `Acento ${idx - 1}`),
+          role: s.role || (idx === 0 ? "primary" : (idx === 1 ? "secondary" : "accent")),
+          locked: false
+        }));
+        state.activeSeedIndex = 0;
+        state.currentColor = state.seeds[0].hex;
+        state.defaultColor = state.seeds[0].hex;
+        if (item.combine_mode && (item.combine_mode !== "cross" || can("seeds.multi.pro"))) {
+          state.combineMode = item.combine_mode;
+        } else {
+          state.combineMode = state.seeds.length > 1 ? "roles" : "single";
+        }
+        syncPickerFromColor(state.currentColor);
+        renderHarmonies();
+        closeModal("curatedGalleryModal");
+        showToast(`Paleta "${item.title}" aplicada.`, "success");
+      });
+
+      grid.appendChild(card);
+    });
+  } catch (_) {
+    grid.innerHTML = `<p class="text-sm text-muted text-center py20">Error al consultar la galería curada.</p>`;
+  }
+}
+
+/**
+ * Carga la lista de usuarios y roles aditivos en el micro-panel de administración.
+ */
+export async function loadAdminRolesPanel() {
+  const container = document.getElementById("adminRolesListContainer");
+  if (!container) return;
+
+  container.innerHTML = `<p class="text-sm text-muted text-center py20">Cargando usuarios y roles...</p>`;
+  try {
+    const res = await apiRequest("/admin/roles");
+    if (!res || res.status !== "success" || !Array.isArray(res.users)) {
+      container.innerHTML = `<p class="text-sm text-muted text-center py20">Sin acceso o error al cargar usuarios.</p>`;
+      return;
+    }
+
+    container.innerHTML = "";
+    res.users.forEach((u) => {
+      const hasSub = u.roles.includes("subscriber");
+      const hasPro = u.roles.includes("premium");
+      const hasAdm = u.roles.includes("admin");
+
+      const row = document.createElement("div");
+      row.className = "admin-user-role-row";
+      row.innerHTML = `
+        <div class="flex-column gap2">
+          <strong class="text-sm text-white">${escapeHtml(u.username)} <span class="text-xs text-muted">(#${u.id})</span></strong>
+          <span class="text-xs text-muted">${escapeHtml(u.email)}</span>
+        </div>
+        <div class="flex-row items-center gap8 flex-wrap">
+          <button type="button" class="role-toggle-chip ${hasSub ? "is-active" : ""}" data-uid="${u.id}" data-role="subscriber" data-has="${hasSub ? "1" : "0"}">subscriber</button>
+          <button type="button" class="role-toggle-chip ${hasPro ? "is-active" : ""}" data-uid="${u.id}" data-role="premium" data-has="${hasPro ? "1" : "0"}">premium</button>
+          <button type="button" class="role-toggle-chip ${hasAdm ? "is-active" : ""}" data-uid="${u.id}" data-role="admin" data-has="${hasAdm ? "1" : "0"}">admin</button>
+        </div>
+      `;
+
+      row.querySelectorAll(".role-toggle-chip").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const uid = btn.dataset.uid;
+          const roleSlug = btn.dataset.role;
+          const has = btn.dataset.has === "1";
+          const endpoint = has ? "/admin/roles/revocar" : "/admin/roles/asignar";
+
+          const formData = new FormData();
+          formData.set("user_id", uid);
+          formData.set("role_slug", roleSlug);
+          formData.set("source", "manual");
+          formData.set("_token", getCsrfToken());
+
+          const result = await apiRequest(endpoint, { method: "POST", body: formData });
+          if (result && result.status === "success") {
+            showToast(result.message, "success");
+            loadAdminRolesPanel();
+          } else {
+            showToast(result?.message || "No se pudo actualizar el rol.", "error");
+          }
+        });
+      });
+
+      container.appendChild(row);
+    });
+  } catch (_) {
+    container.innerHTML = `<p class="text-sm text-muted text-center py20">Error de conexión al cargar roles.</p>`;
+  }
+}
+
+/**
+ * Inicializa eventos de Galería Curada, Conmutador Estándar/Premium y Panel Admin de Roles.
+ */
+export function initStudioModeAndCuratedControls() {
+  const openCuratedBtn = document.getElementById("openCuratedGalleryBtn");
+  if (openCuratedBtn) {
+    openCuratedBtn.addEventListener("click", () => {
+      openModal("curatedGalleryModal");
+      loadCuratedGallery("all");
+    });
+  }
+
+  document.querySelectorAll("[data-curated-cat]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-curated-cat]").forEach((b) => b.classList.remove("is-active"));
+      btn.classList.add("is-active");
+      loadCuratedGallery(btn.dataset.curatedCat);
+    });
+  });
+
+  // Conmutador Estándar / Premium (para usuarios con mode.premium)
+  const modeToggleBtn = document.getElementById("studioModeToggleBtn");
+  if (modeToggleBtn) {
+    modeToggleBtn.addEventListener("click", async () => {
+      if (!can("mode.premium")) {
+        openPremiumTeaserModal("Modo Estudio Pro");
+        return;
+      }
+
+      const nextMode = state.mode === "premium" ? "standard" : "premium";
+      const formData = new FormData();
+      formData.set("preferred_mode", nextMode);
+      formData.set("_token", getCsrfToken());
+
+      try {
+        const res = await apiRequest("/usuario/preferencias", { method: "POST", body: formData });
+        if (res && res.status === "success") {
+          showToast(nextMode === "premium" ? "Modo Premium activado." : "Modo Estándar activado.", "success");
+          setTimeout(() => window.location.reload(), 350);
+        } else {
+          showToast(res?.message || "No se pudo cambiar el modo.", "error");
+        }
+      } catch (_) {
+        showToast("Error al cambiar el modo del estudio.", "error");
+      }
+    });
+  }
+
+  const proBenefitsBtn = document.getElementById("openProBenefitsBtn");
+  if (proBenefitsBtn) {
+    proBenefitsBtn.addEventListener("click", () => openPremiumTeaserModal("Estudio Cromático Pro"));
+  }
+
+  const openAdminBtn = document.getElementById("openAdminRolesBtn");
+  if (openAdminBtn) {
+    openAdminBtn.addEventListener("click", () => {
+      openModal("adminRolesModal");
+      loadAdminRolesPanel();
+    });
+  }
+}

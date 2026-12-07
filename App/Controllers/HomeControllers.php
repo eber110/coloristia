@@ -4,6 +4,8 @@ namespace App\Controllers;
 
 use Base\Control\Control;
 use Base\Module\AuthModule;
+use App\Models\RoleModels;
+use App\Models\SubscriptionModels;
 use App\Models\UserModels;
 
 /**
@@ -12,7 +14,7 @@ use App\Models\UserModels;
 class HomeControllers extends Control
 {
   /**
-   * Renderiza la vista principal con el estado de sesión y preferencia de color del usuario.
+   * Renderiza la vista principal con el estado de sesión, roles aditivos, capacidades y preferencias del usuario.
    *
    * @return void
    */
@@ -20,7 +22,11 @@ class HomeControllers extends Control
   {
     $isLoggedIn = AuthModule::check();
     $user = null;
+    $userId = null;
     $colorSystem = "hex";
+    $preferredMode = "standard";
+    $preferredEngine = "hsv";
+    $preferredView = "columns";
 
     if ($isLoggedIn) {
       $user = AuthModule::user();
@@ -32,9 +38,29 @@ class HomeControllers extends Control
           unset($dbUser["password"]);
           $user = array_merge($user ?? [], $dbUser);
           $colorSystem = $dbUser["color_system"] ?? "hex";
+          $preferredMode = $dbUser["preferred_mode"] ?? "standard";
+          $preferredEngine = $dbUser["preferred_engine"] ?? "hsv";
+          $preferredView = $dbUser["preferred_view"] ?? "columns";
         }
       }
     }
+
+    $roleSummary = RoleModels::getUserRoleSummary(is_numeric($userId) ? (int)$userId : null);
+    $premiumEnabled = defined("PREMIUM_ENABLED") ? (bool)PREMIUM_ENABLED : false;
+    $isAdmin = !empty($roleSummary["is_admin"]);
+    $isPremium = $isAdmin ? !empty($roleSummary["is_premium"]) : ($premiumEnabled && !empty($roleSummary["is_premium"]));
+    $showPremiumUi = $premiumEnabled || $isAdmin;
+
+    // Solo usuarios autorizados pueden activar modo premium y funciones avanzadas del estudio
+    $activeMode = ($isPremium && $preferredMode === "premium") ? "premium" : "standard";
+    if (!$isPremium) {
+      $preferredEngine = "hsv";
+      if (!in_array($preferredView, ["columns", "strips"], true)) {
+        $preferredView = "columns";
+      }
+    }
+
+    $plans = $showPremiumUi ? SubscriptionModels::getPlans(true) : [];
 
     $siteUrl = defined("DOMAIN") ? rtrim((string)DOMAIN, "/") : "/";
     $title = "Coloristia — Generador Profesional de Paletas Cromáticas";
@@ -72,9 +98,20 @@ class HomeControllers extends Control
     }
 
     $this->view("Home.home", [
-      "user"        => $user,
-      "isLoggedIn"  => $isLoggedIn,
-      "colorSystem" => $colorSystem,
+      "user"            => $user,
+      "isLoggedIn"      => $isLoggedIn,
+      "colorSystem"     => $colorSystem,
+      "roles"           => $showPremiumUi ? $roleSummary["roles"] : [$isLoggedIn ? "subscriber" : "guest"],
+      "capabilities"    => $roleSummary["capabilities"],
+      "roleName"        => $showPremiumUi ? $roleSummary["role_name"] : ($isLoggedIn ? "Usuario" : "Invitado"),
+      "isPremium"       => $isPremium,
+      "isAdmin"         => $isAdmin,
+      "premiumEnabled"  => $premiumEnabled,
+      "showPremiumUi"   => $showPremiumUi,
+      "activeMode"      => $activeMode,
+      "preferredEngine" => $preferredEngine,
+      "preferredView"   => $preferredView,
+      "plans"           => $plans,
     ]);
   }
 }

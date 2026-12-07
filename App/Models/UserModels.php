@@ -15,13 +15,16 @@ class UserModels extends Builder
     "email",
     "password",
     "color_system",
+    "preferred_mode",
+    "preferred_engine",
+    "preferred_view",
     "status",
     "created_at",
     "updated_at"
   ];
 
   /**
-   * Registers a new user in the database.
+   * Registers a new user in the database and assigns the default `subscriber` role when roles exist.
    *
    * @param array $data User registration data (username, email, password, color_system).
    * @return int|string|false Inserted user ID or false on failure.
@@ -38,7 +41,12 @@ class UserModels extends Builder
       "created_at"   => date("Y-m-d H:i:s")
     ];
 
-    return $instance->create($insertData);
+    $userId = $instance->create($insertData);
+    if ($userId && $instance->table_exist("roles") && $instance->table_exist("user_roles")) {
+      RoleModels::assignRole($userId, "subscriber", "system");
+    }
+
+    return $userId;
   }
 
   /**
@@ -113,6 +121,55 @@ class UserModels extends Builder
       "updated_at"   => date("Y-m-d H:i:s")
     ]);
 
+    return true;
+  }
+
+  /**
+   * Actualiza preferencias extendidas de estudio del usuario (modo, motor, vista, sistema).
+   *
+   * @param int|string $userId ID del usuario.
+   * @param array<string, mixed> $prefs Preferencias a actualizar.
+   * @return bool True si se aplicaron cambios.
+   */
+  public static function updatePreferences(int|string $userId, array $prefs): bool
+  {
+    $updateData = ["updated_at" => date("Y-m-d H:i:s")];
+
+    if (isset($prefs["color_system"])) {
+      $validSystems = ["hex", "rgb", "hsl", "hsv", "cmyk", "oklch"];
+      $cs = strtolower(trim((string)$prefs["color_system"]));
+      if (in_array($cs, $validSystems, true)) {
+        $updateData["color_system"] = $cs;
+      }
+    }
+
+    if (isset($prefs["preferred_mode"])) {
+      $mode = strtolower(trim((string)$prefs["preferred_mode"]));
+      if (in_array($mode, ["standard", "premium"], true)) {
+        $updateData["preferred_mode"] = $mode;
+      }
+    }
+
+    if (isset($prefs["preferred_engine"])) {
+      $engine = strtolower(trim((string)$prefs["preferred_engine"]));
+      if (in_array($engine, ["hsv", "oklch"], true)) {
+        $updateData["preferred_engine"] = $engine;
+      }
+    }
+
+    if (isset($prefs["preferred_view"])) {
+      $view = strtolower(trim((string)$prefs["preferred_view"]));
+      if (in_array($view, ["columns", "strips", "wheel", "mockup", "matrix"], true)) {
+        $updateData["preferred_view"] = $view;
+      }
+    }
+
+    if (count($updateData) === 1) {
+      return false;
+    }
+
+    $instance = new self();
+    $instance->update("id", (string)$userId, $updateData);
     return true;
   }
 

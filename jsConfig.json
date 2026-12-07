@@ -6,6 +6,16 @@
         "animations.js",
         "modal.js",
         "toast.js",
+        "sortableContent.js",
+        "fileDropzone.js",
+        "tagsInput.js",
+        "colorMath.js",
+        "colorState.js",
+        "colorCombiner.js",
+        "colorViews.js",
+        "colorImageExtractor.js",
+        "colorExporters.js",
+        "colorStudioUi.js",
         "coloristia.js",
         "lang.js",
         "uiFormUtils.js",
@@ -21,6 +31,9 @@
                 "var(--color-primary-brand, #272F46)"
             ],
             "modal": [],
+            "sortableContent": [],
+            "fileDropzone": [],
+            "tagsInput": [],
             "initColoristia": []
         },
         "async": {}

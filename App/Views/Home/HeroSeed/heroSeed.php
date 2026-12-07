@@ -1,7 +1,10 @@
 <?php
 /**
- * Center seed color display with interactive badge and custom color picker popover.
+ * Center seed color display with interactive badges, multi-seed track and custom 2D + OKLCH color picker popover.
+ *
+ * @var bool|null $showPremiumUi
  */
+$showCrossOption = !empty($showPremiumUi);
 ?>
 <section class="hero-seed-container">
   <div id="heroSeedsTrack" class="hero-seeds-track">
@@ -15,8 +18,34 @@
     </div>
   </div>
 
-  <!-- In-app Custom Coloristia Color Picker Popover (HSV: Tono, Saturación, Brillo) -->
+  <!-- Barra de Compositor Multi-Semilla -->
+  <div class="hero-composer-bar flex-row items-center justify-center gap10 flex-wrap mt12">
+    <button type="button" id="toolbarAddSeedBtn" class="btn btn-outline btn-sm" title="Agregar otra semilla de color al compositor">
+      <?= svg("add", "icon-xs") ?>
+      <span>Agregar Seed</span>
+    </button>
+    <div class="flex-row items-center gap8">
+      <label for="combineModeSelect" class="text-xs text-muted">Modo:</label>
+      <select id="combineModeSelect" class="select-control" style="height: 32px; padding: 0 10px; font-size: 0.78rem;" aria-label="Modo de combinación multi-semilla">
+        <option value="single">Semilla Única</option>
+        <option value="bridge">Puente (2+ colores)</option>
+        <option value="roles">Sistema UI 60–30–10</option>
+        <?php if ($showCrossOption): ?>
+          <option value="cross">Armonización Cruzada (Pro)</option>
+        <?php endif; ?>
+      </select>
+    </div>
+  </div>
+
+  <!-- In-app Custom Coloristia Color Picker Popover (2D S/V Box + HSV + OKLCH + Pegado Directo) -->
   <div id="coloristiaPickerPopover" class="custom-picker-popover" style="display: none;" role="dialog" aria-label="Selector de color personalizado">
+    <!-- Cuadro 2D Saturación / Brillo -->
+    <div class="custom-picker-2d-box" id="customPicker2DBox" role="application" aria-label="Área bidimensional de saturación y brillo" tabindex="0">
+      <div class="custom-picker-2d-sat"></div>
+      <div class="custom-picker-2d-val"></div>
+      <div class="custom-picker-2d-cursor" id="customPicker2DCursor"></div>
+    </div>
+
     <!-- Tono (Hue) -->
     <div class="custom-picker-slider-group">
       <span id="customPickerHueLabel" class="custom-picker-label">Tono</span>
@@ -41,11 +70,27 @@
       </div>
     </div>
 
-    <!-- Footer: Preview Circle + Hex Input + Aceptar Button -->
+    <!-- Sliders OKLCH Perceptuales (visibles en modo/motor OKLCH) -->
+    <div id="customPickerOklchGroup" class="custom-picker-oklch-group" style="display: none;">
+      <div class="custom-picker-slider-group">
+        <span id="customPickerOklchLLabel" class="custom-picker-label">Luminosidad OKLCH (L)</span>
+        <div class="custom-picker-slider-track custom-picker-oklch-l-track" id="customPickerOklchLTrack" role="slider" aria-labelledby="customPickerOklchLLabel" aria-valuenow="55" aria-valuemin="0" aria-valuemax="100" tabindex="0">
+          <div class="custom-picker-slider-handle" id="customPickerOklchLHandle"></div>
+        </div>
+      </div>
+      <div class="custom-picker-slider-group">
+        <span id="customPickerOklchCLabel" class="custom-picker-label">Croma OKLCH (C)</span>
+        <div class="custom-picker-slider-track custom-picker-oklch-c-track" id="customPickerOklchCTrack" role="slider" aria-labelledby="customPickerOklchCLabel" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100" tabindex="0">
+          <div class="custom-picker-slider-handle" id="customPickerOklchCHandle"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer: Preview Circle + Color Input (acepta HEX, rgb(), hsl(), oklch()) + Aceptar Button -->
     <div class="custom-picker-footer">
       <div class="custom-picker-preview-circle" id="customPickerPreviewCircle" title="Color actual"></div>
       <div class="custom-picker-hex-badge">
-        <input type="text" id="customPickerHexInput" class="custom-picker-hex-input" maxlength="7" spellcheck="false" autocomplete="off" value="#C42127" aria-label="Código HEX">
+        <input type="text" id="customPickerHexInput" class="custom-picker-hex-input" maxlength="48" spellcheck="false" autocomplete="off" value="#C42127" placeholder="#HEX / rgb() / oklch()" aria-label="Código de color">
       </div>
       <button type="button" id="customPickerAcceptBtn" class="custom-picker-accept-btn" title="Aceptar selección">Aceptar</button>
     </div>
