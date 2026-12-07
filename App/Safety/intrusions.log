@@ -76,3 +76,5 @@
 [2026-12-07 02:31:39] INTRUSION DETECTED | IP: 127.0.0.1 | Method: POST | URI: /autenticacion/registro | Reason: Fallo de verificación CSRF en POST /autenticacion/registro | UserAgent: unknown
 [2026-12-07 02:31:39] INTRUSION DETECTED | IP: 127.0.0.1 | Method: POST | URI: /autenticacion/registro | Reason: HTTP Error 403 (global.errors.403_csrf) | UserAgent: unknown
 [2026-12-07 02:31:39] INTRUSION DETECTED | IP: 127.0.0.1 | Method: GET | URI: /autenticacion/salir | Reason: HTTP Error 405 (Método no permitido) | UserAgent: unknown
+[2026-12-07 23:17:54] INTRUSION DETECTED | IP: ::1 | Method: POST | URI: /_frame/theme-studio/save | Reason: Fallo de verificación CSRF en POST /_frame/theme-studio/save | UserAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0
+[2026-12-07 23:18:02] INTRUSION DETECTED | IP: ::1 | Method: POST | URI: /_frame/studio/api/actions/min | Reason: Fallo de verificación CSRF en POST /_frame/studio/api/actions/min | UserAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0

@@ -1184,5 +1184,23 @@
                 "allowed": "POST"
             }
         }
+    },
+    {
+        "timestamp": "2026-12-07 23:17:54",
+        "reason": "Fallo de verificación CSRF en POST /_frame/theme-studio/save",
+        "ip": "::1",
+        "method": "POST",
+        "uri": "/_frame/theme-studio/save",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+        "context": []
+    },
+    {
+        "timestamp": "2026-12-07 23:18:02",
+        "reason": "Fallo de verificación CSRF en POST /_frame/studio/api/actions/min",
+        "ip": "::1",
+        "method": "POST",
+        "uri": "/_frame/studio/api/actions/min",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+        "context": []
     }
 ]
