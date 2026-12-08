@@ -1,5 +1,6 @@
 /**
  * @file colorStudioUi.js
+ * @module colorStudioUi
  * @description Galería Curada de Inspiración, Conmutador de Modo Estándar/Premium,
  * Modal Teaser de beneficios Pro y Micro-panel de administración de roles aditivos.
  */
@@ -29,19 +30,19 @@ export async function loadCuratedGallery(category = "all") {
   const grid = document.getElementById("curatedGalleryGrid");
   if (!grid) return;
 
-  grid.innerHTML = `<p class="text-sm text-muted text-center py20">Cargando paletas curadas...</p>`;
+  grid.innerHTML = `<p class="x16 textc text-center pt20 pb20">Cargando paletas curadas...</p>`;
 
   try {
     const query = category && category !== "all" ? `?category=${encodeURIComponent(category)}` : "";
     const res = await apiRequest(`/curadas${query}`);
     if (!res || res.status !== "success" || !Array.isArray(res.palettes)) {
-      grid.innerHTML = `<p class="text-sm text-muted text-center py20">No se pudieron cargar las paletas curadas.</p>`;
+      grid.innerHTML = `<p class="x16 textc text-center pt20 pb20">No se pudieron cargar las paletas curadas.</p>`;
       return;
     }
 
     state.curatedPalettes = res.palettes;
     if (res.palettes.length === 0) {
-      grid.innerHTML = `<p class="text-sm text-muted text-center py20">No hay paletas en esta categoría.</p>`;
+      grid.innerHTML = `<p class="x16 textc text-center pt20 pb20">No hay paletas en esta categoría.</p>`;
       return;
     }
 
@@ -52,17 +53,17 @@ export async function loadCuratedGallery(category = "all") {
 
       const showStudioBadges = isStudioExtendedVisible();
       const card = document.createElement("div");
-      card.className = `curated-palette-card ${showStudioBadges && item.locked ? "is-locked" : ""}`;
+      card.className = `curated-palette-card back2 border4 border4-hover br12 ${showStudioBadges && item.locked ? "is-locked" : ""}`;
       card.innerHTML = `
         <div class="curated-swatches-bar">${swatchesHtml}</div>
         <div class="curated-card-body">
           <div class="curated-card-top">
-            <strong class="curated-card-title bold600 text-white">${escapeHtml(item.title)}</strong>
+            <strong class="curated-card-title bold600 texto">${escapeHtml(item.title)}</strong>
             ${showStudioBadges && item.is_premium ? `<span class="pro-badge-pill bold600">${item.locked ? "PRO" : "PRO"}</span>` : ""}
           </div>
           <div class="curated-card-meta">
-            <span class="curated-card-cat text-muted">${escapeHtml(item.category.toUpperCase())} · ${seeds.length} seed${seeds.length > 1 ? "s" : ""}</span>
-            <button type="button" class="btn btn-outline btn-xs curated-apply-btn">
+            <span class="curated-card-cat textc">${escapeHtml(item.category.toUpperCase())} · ${seeds.length} seed${seeds.length > 1 ? "s" : ""}</span>
+            <button type="button" class="btn btn-outline btn-xs border4 border4-hover texto back-none br8 pointer curated-apply-btn">
               ${showStudioBadges && item.locked ? "Desbloquear" : "Aplicar"}
             </button>
           </div>
@@ -76,7 +77,7 @@ export async function loadCuratedGallery(category = "all") {
           return;
         }
 
-        const maxAllowed = (typeof getMaxCombinerSeedsAllowed === "function") ? getMaxCombinerSeedsAllowed() : 2;
+        const maxAllowed = (typeof getMaxCombinerSeedsAllowed === "function") ? getMaxCombinerSeedsAllowed() : getMaxSeedsLimit();
         state.seeds = seeds.slice(0, maxAllowed).map((s, idx) => ({
           id: `curated-${item.id}-${idx}`,
           hex: normalizeHex6(s.hex) || "#C42127",
@@ -87,21 +88,16 @@ export async function loadCuratedGallery(category = "all") {
         state.activeSeedIndex = 0;
         state.currentColor = state.seeds[0].hex;
         state.defaultColor = state.seeds[0].hex;
-        if (item.combine_mode && (item.combine_mode !== "cross" || can("seeds.multi.pro"))) {
-          state.combineMode = item.combine_mode;
-        } else {
-          state.combineMode = state.seeds.length > 1 ? "roles" : "single";
-        }
+        state.combineMode = resolveAutoCombineMode(state.seeds.length);
         syncPickerFromColor(state.currentColor);
         renderHarmonies();
         closeModal("curatedGalleryModal");
-        showToast(`Paleta "${item.title}" aplicada.`, "success");
       });
 
       grid.appendChild(card);
     });
   } catch (_) {
-    grid.innerHTML = `<p class="text-sm text-muted text-center py20">Error al consultar la galería curada.</p>`;
+    grid.innerHTML = `<p class="x16 textc text-center pt20 pb20">Error al consultar la galería curada.</p>`;
   }
 }
 
@@ -112,11 +108,11 @@ export async function loadAdminRolesPanel() {
   const container = document.getElementById("adminRolesListContainer");
   if (!container) return;
 
-  container.innerHTML = `<p class="text-sm text-muted text-center py20">Cargando usuarios y roles...</p>`;
+  container.innerHTML = `<p class="x16 textc text-center pt20 pb20">Cargando usuarios y roles...</p>`;
   try {
     const res = await apiRequest("/admin/roles");
     if (!res || res.status !== "success" || !Array.isArray(res.users)) {
-      container.innerHTML = `<p class="text-sm text-muted text-center py20">Sin acceso o error al cargar usuarios.</p>`;
+      container.innerHTML = `<p class="x16 textc text-center pt20 pb20">Sin acceso o error al cargar usuarios.</p>`;
       return;
     }
 
@@ -127,13 +123,13 @@ export async function loadAdminRolesPanel() {
       const hasAdm = u.roles.includes("admin");
 
       const row = document.createElement("div");
-      row.className = "admin-user-role-row";
+      row.className = "admin-user-role-row back2 border4 br12";
       row.innerHTML = `
         <div class="flex-column gap2">
-          <strong class="admin-user-name bold600 text-white">${escapeHtml(u.username)} <span class="text-muted">(#${u.id})</span></strong>
-          <span class="admin-user-email text-muted">${escapeHtml(u.email)}</span>
+          <strong class="admin-user-name bold600 texto">${escapeHtml(u.username)} <span class="textc">(#${u.id})</span></strong>
+          <span class="admin-user-email textc">${escapeHtml(u.email)}</span>
         </div>
-        <div class="flex-row items-center gap8 flex-wrap">
+        <div class="flex-row center-start gap8 wrap">
           <button type="button" class="role-toggle-chip ${hasSub ? "is-active" : ""}" data-uid="${u.id}" data-role="subscriber" data-has="${hasSub ? "1" : "0"}">subscriber</button>
           <button type="button" class="role-toggle-chip ${hasPro ? "is-active" : ""}" data-uid="${u.id}" data-role="premium" data-has="${hasPro ? "1" : "0"}">premium</button>
           <button type="button" class="role-toggle-chip ${hasAdm ? "is-active" : ""}" data-uid="${u.id}" data-role="admin" data-has="${hasAdm ? "1" : "0"}">admin</button>
@@ -155,10 +151,9 @@ export async function loadAdminRolesPanel() {
 
           const result = await apiRequest(endpoint, { method: "POST", body: formData });
           if (result && result.status === "success") {
-            showToast(result.message, "success");
             loadAdminRolesPanel();
           } else {
-            showToast(result?.message || "No se pudo actualizar el rol.", "error");
+            notifyApp(result?.message || "No se pudo actualizar el rol.", "danger");
           }
         });
       });
@@ -166,7 +161,7 @@ export async function loadAdminRolesPanel() {
       container.appendChild(row);
     });
   } catch (_) {
-    container.innerHTML = `<p class="text-sm text-muted text-center py20">Error de conexión al cargar roles.</p>`;
+    container.innerHTML = `<p class="x16 textc text-center pt20 pb20">Error de conexión al cargar roles.</p>`;
   }
 }
 
@@ -184,8 +179,12 @@ export function initStudioModeAndCuratedControls() {
 
   document.querySelectorAll("[data-curated-cat]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-curated-cat]").forEach((b) => b.classList.remove("is-active"));
-      btn.classList.add("is-active");
+      document.querySelectorAll("[data-curated-cat]").forEach((b) => {
+        b.classList.remove("is-active", "back6", "textw", "bold600");
+        b.classList.add("textc");
+      });
+      btn.classList.add("is-active", "back6", "textw", "bold600");
+      btn.classList.remove("textc");
       loadCuratedGallery(btn.dataset.curatedCat);
     });
   });
@@ -207,13 +206,12 @@ export function initStudioModeAndCuratedControls() {
       try {
         const res = await apiRequest("/usuario/preferencias", { method: "POST", body: formData });
         if (res && res.status === "success") {
-          showToast(nextMode === "premium" ? "Modo Premium activado." : "Modo Estándar activado.", "success");
-          setTimeout(() => window.location.reload(), 350);
+          window.location.reload();
         } else {
-          showToast(res?.message || "No se pudo cambiar el modo.", "error");
+          notifyApp(res?.message || "No se pudo cambiar el modo.", "danger");
         }
       } catch (_) {
-        showToast("Error al cambiar el modo del estudio.", "error");
+        notifyApp("Error al cambiar el modo del estudio.", "danger");
       }
     });
   }

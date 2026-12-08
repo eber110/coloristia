@@ -75,19 +75,19 @@
 <div id="error-<?= e((string)($msg[1] ?? '')) ?>" class="container-xl h-dvh flex-column center-center">
   <div class="card back8 br0 w100 flex-column center-center">
 
-    <div class="w50 w-mid-90 w-sml-100 flex-between-column">
+    <div class="w50 w-mid-90 w-sml-100 flex-column between-stretch">
 
-      <div class="text-center color2 x50 bold600 flex-row center-start gap10">
+      <div class="text-center texto x50 bold600 flex-row center-start gap10">
         <p class="x50 bold600 flex-row center-center"><?= $svg?></p>
         <p class="x50 bold600"><?= e($errorLabel) ?></p>
         <p class="x50 bold600"><?= e((string)($msg[1] ?? '')) ?>!</p>
       </div>
-      <p class="mb10 m0 x25 color2 no-indent pt10 pb10"><?= htmlspecialchars((string)($msg[2] ?? ''), ENT_QUOTES, 'UTF-8', false) ?></p>
+      <p class="mb10 m0 x25 texto pt10 pb10"><?= htmlspecialchars((string)($msg[2] ?? ''), ENT_QUOTES, 'UTF-8', false) ?></p>
 
       <?php if (!empty($dbDiagnostic) && $isDevOrAdmin) : ?>
-        <div class="p15 br10 back-card mt10 mb15 w100 text-left color3 x14" style="border: 1px solid rgba(255,100,100,0.3); font-family: monospace;">
+        <div class="p15 br10 back2 border4 mt10 mb15 w100 text-left textc x14 font-mono">
           <p class="bold700 color-caution mb5"><?= e($diagTitle) ?></p>
-          <ul style="margin: 0; padding-left: 20px;">
+          <ul class="m0 pl20">
             <li><strong><?= e($driverLabel) ?></strong> <?= e($dbDiagnostic['driver']) ?></li>
             <li><strong><?= e($pathLabel) ?></strong> <?= e($dbDiagnostic['database']) ?></li>
             <?php if ($dbDiagnostic['driver'] === 'sqlite') : ?>

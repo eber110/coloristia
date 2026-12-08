@@ -1,12 +1,13 @@
 /**
  * @file colorState.js
+ * @module colorState
  * @description Estado reactivo global, verificación de capacidades aditivas,
  * historial Undo/Redo (Ctrl+Z / Ctrl+Y), sincronización con URL compartible,
  * persistencia local de sesión de trabajo y utilidades de red/UI.
  */
 
 export const MAX_USER_PALETTES = 8;
-export const MAX_SEEDS_STANDARD = 2;
+export const MAX_SEEDS_STANDARD = 3;
 export const MAX_SEEDS_PREMIUM = 6;
 export const MAX_HISTORY_ENTRIES = 40;
 
@@ -131,6 +132,28 @@ export function getPinIconSvg(isPinned) {
 }
 
 /**
+ * Devuelve el límite máximo de semillas permitidas según el plan del usuario (3 normal, 6 Pro).
+ *
+ * @returns {number}
+ */
+export function getMaxSeedsLimit() {
+  return can("seeds.multi.pro") ? MAX_SEEDS_PREMIUM : MAX_SEEDS_STANDARD;
+}
+
+/**
+ * Determina automáticamente el modo de combinación según la cantidad de semillas activas.
+ *
+ * @param {number} seedCount Cantidad actual de semillas.
+ * @returns {string} 'single' | 'bridge' | 'roles' | 'cross'
+ */
+export function resolveAutoCombineMode(seedCount) {
+  if (seedCount <= 1) return "single";
+  if (seedCount === 2) return "bridge";
+  if (seedCount === 3) return "roles";
+  return can("seeds.multi.pro") ? "cross" : "roles";
+}
+
+/**
  * Devuelve el límite máximo de variaciones permitido según el modo/capacidad actual.
  *
  * @returns {number}
@@ -242,8 +265,9 @@ export function loadWorkspaceFromStorage() {
       state.activeHarmony = data.activeHarmony;
       state.mobileSelectedHarmony = data.activeHarmony;
     }
+    const seedCap = getMaxSeedsLimit();
     if (Array.isArray(data.seeds) && data.seeds.length > 0) {
-      state.seeds = data.seeds.slice(0, MAX_SEEDS_PREMIUM).map((s, idx) => ({
+      state.seeds = data.seeds.slice(0, seedCap).map((s, idx) => ({
         id: s.id || `seed-${idx + 1}`,
         hex: normalizeHex6(s.hex) || state.currentColor,
         name: s.name || (idx === 0 ? "Primario" : idx === 1 ? "Secundario" : `Acento ${idx}`),
@@ -251,9 +275,7 @@ export function loadWorkspaceFromStorage() {
         locked: !!s.locked
       }));
     }
-    if (typeof data.combineMode === "string") {
-      state.combineMode = data.combineMode;
-    }
+    state.combineMode = resolveAutoCombineMode(state.seeds.length);
     if (data.lockedSwatches && typeof data.lockedSwatches === "object") {
       state.lockedSwatches = data.lockedSwatches;
     }
@@ -309,13 +331,10 @@ function applyHistorySnapshot(snapshotJson) {
     state.variations = snap.variations || state.variations;
     state.activeHarmony = snap.activeHarmony || state.activeHarmony;
     state.mobileSelectedHarmony = state.activeHarmony;
-    state.combineMode = snap.combineMode || "single";
-    if (snap.colorEngine && (snap.colorEngine === "hsv" || can("engine.oklch"))) {
-      state.colorEngine = snap.colorEngine;
-    }
     if (Array.isArray(snap.seeds) && snap.seeds.length > 0) {
-      state.seeds = snap.seeds;
+      state.seeds = snap.seeds.slice(0, getMaxSeedsLimit());
     }
+    state.combineMode = resolveAutoCombineMode(state.seeds.length);
     updateHistoryButtonsUI();
   } finally {
     state.isRestoringHistory = false;
@@ -427,17 +446,13 @@ export function hydrateStateFromUrl() {
       state.mobileSelectedHarmony = h;
     }
 
-    const cm = params.get("cm");
-    if (cm && ["single", "bridge", "roles", "cross"].includes(cm)) {
-      state.combineMode = cm;
-    }
-
+    const seedCap = getMaxSeedsLimit();
     const seedsParam = params.get("seeds");
     if (seedsParam) {
       const list = seedsParam.split(",")
         .map((part) => normalizeHex6(part))
         .filter(Boolean)
-        .slice(0, MAX_SEEDS_PREMIUM);
+        .slice(0, seedCap);
       if (list.length > 0) {
         state.seeds = list.map((sHex, idx) => ({
           id: `seed-${idx + 1}`,
@@ -450,6 +465,7 @@ export function hydrateStateFromUrl() {
     } else {
       state.seeds = [{ id: "seed-primary", hex, name: "Primario", role: "primary", locked: false }];
     }
+    state.combineMode = resolveAutoCombineMode(state.seeds.length);
 
     return true;
   } catch (_) {
@@ -464,7 +480,7 @@ export async function copyShareUrl() {
   serializeStateToUrl();
   const url = typeof window !== "undefined" ? window.location.href : "";
   if (url) {
-    await copyToClipboard(url);
+    await copyColorText(url);
   }
 }
 
@@ -485,34 +501,39 @@ export function escapeHtml(str) {
 }
 
 /**
- * Muestra una notificación toast usando el módulo del framework o fallback.
+ * Muestra una notificación usando el módulo nativo `notification.js` del framework
+ * mediante parámetros de URL (`success`, `caution`, `danger`).
+ * Reservado únicamente para errores o advertencias reales.
  *
  * @param {string} message Texto de la notificación.
- * @param {string} [type='success'] 'success' | 'error' | 'info' | 'warning'
+ * @param {"success"|"caution"|"danger"} [type="danger"] Nivel de notificación.
  */
-export function showToast(message, type = "success") {
-  if (typeof window !== "undefined" && typeof window.toast === "function") {
-    window.toast(message, type, 3000, true);
-    return;
+export function notifyApp(message, type = "danger") {
+  if (typeof window === "undefined" || !message) return;
+  const text = String(message).trim();
+  if (!text) return;
+
+  const allowedTypes = ["success", "caution", "danger"];
+  const paramName = allowedTypes.includes(type) ? type : "danger";
+
+  const existing = document.getElementById("divNotification");
+  if (existing) {
+    existing.remove();
   }
 
-  let toastContainer = document.getElementById("toastContainer");
-  if (!toastContainer) {
-    toastContainer = document.createElement("div");
-    toastContainer.id = "toastContainer";
-    toastContainer.className = "toast-container";
-    document.body.appendChild(toastContainer);
+  const url = new URL(window.location.href);
+  ["error", "warning", "success", "caution", "danger"].forEach((key) => {
+    url.searchParams.delete(key);
+  });
+  url.searchParams.set(paramName, text);
+
+  if (window.history && typeof window.history.replaceState === "function") {
+    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
   }
 
-  const toastEl = document.createElement("div");
-  toastEl.className = `toast toast-${type} animate-fade-in`;
-  toastEl.textContent = String(message);
-  toastContainer.appendChild(toastEl);
-
-  setTimeout(() => {
-    toastEl.classList.add("toast-exit");
-    setTimeout(() => toastEl.remove(), 300);
-  }, 2800);
+  if (typeof window.notification === "function") {
+    window.notification("shadow border2");
+  }
 }
 
 /**
@@ -582,7 +603,7 @@ export async function apiRequest(url, options = {}) {
  *
  * @param {string} text Texto a copiar.
  */
-export async function copyToClipboard(text) {
+export async function copyColorText(text) {
   try {
     if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(text);
@@ -596,9 +617,8 @@ export async function copyToClipboard(text) {
       document.execCommand("copy");
       document.body.removeChild(textArea);
     }
-    showToast(`¡Copiado al portapapeles: ${text}!`, "success");
   } catch (_) {
-    showToast(`Copiado: ${text}`, "info");
+    // Silencioso: la UI ya muestra retroalimentación visual al copiar.
   }
 }
 

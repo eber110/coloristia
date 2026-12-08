@@ -5,10 +5,12 @@
         "floatingScroll.js",
         "animations.js",
         "modal.js",
-        "toast.js",
         "sortableContent.js",
         "fileDropzone.js",
         "tagsInput.js",
+        "stepperInput.js",
+        "passwordInput.js",
+        "copyToClipboard.js",
         "colorMath.js",
         "colorState.js",
         "colorCombiner.js",
@@ -23,18 +25,28 @@
         "confirmDialog.js",
         "notification.js"
     ],
-    "exclude": [],
+    "exclude": [
+        "toast.js"
+    ],
     "functions": {
         "defer": {
-            "floatingScroll": [
-                8,
-                "var(--color-primary-brand, #272F46)"
-            ],
-            "modal": [],
-            "sortableContent": [],
+            "colorCombiner": [],
+            "colorExporters": [],
+            "colorState": [],
+            "colorStudioUi": [],
+            "colorViews": [],
+            "initColoristia": [],
+            "animations": [],
+            "codeBlock": [],
+            "copyToClipboard": [],
             "fileDropzone": [],
-            "tagsInput": [],
-            "initColoristia": []
+            "floatingScroll": [],
+            "modal": [],
+            "passwordInput": [],
+            "scrollObserver": [],
+            "sortableContent": [],
+            "stepperInput": [],
+            "tagsInput": []
         },
         "async": {}
     }

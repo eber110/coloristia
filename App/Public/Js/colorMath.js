@@ -1,5 +1,6 @@
 /**
  * @file colorMath.js
+ * @module colorMath
  * @description Motor cromático de Coloristia: conversiones HSV/HSL/RGB/CMYK/OKLCH,
  * 12 armonías geométricas, escalado perceptual, WCAG 2.1, simulación de daltonismo,
  * nombres aproximados, neutrales tintados, colores semánticos y gradientes armónicos.
@@ -732,30 +733,9 @@ export function updateAmbientLighting(hex) {
     const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
     const root = document.documentElement;
 
-    // Acento primario sobrio y legible derivado del matiz activo (evita negros/blancos extremos o choques de tono)
     const accentSat = hsl.s <= 6 ? 12 : Math.max(28, Math.min(72, hsl.s));
-    const accentLight = 48;
-    const hoverLight = 54;
-    let inkLight = 74;
-    let inkRgb = hslToRgb(hsl.h, Math.max(24, Math.min(75, accentSat)), inkLight);
-
-    // Superficies neutras sutilmente tintadas con el mismo matiz para que todo el tema dialogue entre sí
-    const neutralSat = hsl.s <= 6 ? 4 : Math.min(14, Math.max(5, Math.round(hsl.s * 0.22)));
-    const bgDeepRgb = hslToRgb(hsl.h, neutralSat, 5);
-    const bgCardRgb = hslToRgb(hsl.h, neutralSat, 9);
-    const bgCardAltRgb = hslToRgb(hsl.h, neutralSat, 12);
-
-    // Garantizar contraste AA+ (>= 5.5:1) del acento textual sobre superficies del estudio
-    while (inkLight < 92 && getContrastBetween(inkRgb, bgCardAltRgb).ratio < 5.5) {
-      inkLight += 3;
-      inkRgb = hslToRgb(hsl.h, Math.max(24, Math.min(75, accentSat)), inkLight);
-    }
-    const inkHex = rgbToHex(inkRgb.r, inkRgb.g, inkRgb.b);
-
-    const contrastText = getContrastTextColor(brandRgb.r, brandRgb.g, brandRgb.b);
-    const bgInputRgb = hslToRgb(hsl.h, neutralSat, 14);
-    const borderRgb = hslToRgb(hsl.h, Math.min(18, neutralSat + 2), 20);
-    const borderHoverRgb = hslToRgb(hsl.h, Math.min(22, neutralSat + 4), 29);
+    const brandRgb = hslToRgb(hsl.h, accentSat, 48);
+    const brandHex = rgbToHex(brandRgb.r, brandRgb.g, brandRgb.b);
 
     const compHue = (hsl.h + 155) % 360;
     const compRgb = hslToRgb(compHue, Math.min(hsl.s, 48), Math.max(hsl.l, 34));
@@ -764,20 +744,6 @@ export function updateAmbientLighting(hex) {
     const tertHue = (hsl.h + 40) % 360;
     const tertRgb = hslToRgb(tertHue, Math.min(hsl.s, 42), Math.max(hsl.l, 32));
     const tertHex = rgbToHex(tertRgb.r, tertRgb.g, tertRgb.b);
-
-    root.style.setProperty("--color-primary-brand", brandHex);
-    root.style.setProperty("--color-primary-brand-hover", hoverHex);
-    root.style.setProperty("--color-brand-contrast", contrastText);
-    root.style.setProperty("--color-brand-ink", inkHex);
-    root.style.setProperty("--color-brand-soft", `rgba(${brandRgb.r}, ${brandRgb.g}, ${brandRgb.b}, 0.14)`);
-    root.style.setProperty("--color-brand-border", `rgba(${brandRgb.r}, ${brandRgb.g}, ${brandRgb.b}, 0.36)`);
-
-    root.style.setProperty("--color-bg-deep", rgbToHex(bgDeepRgb.r, bgDeepRgb.g, bgDeepRgb.b));
-    root.style.setProperty("--color-bg-card", rgbToHex(bgCardRgb.r, bgCardRgb.g, bgCardRgb.b));
-    root.style.setProperty("--color-bg-card-alt", rgbToHex(bgCardAltRgb.r, bgCardAltRgb.g, bgCardAltRgb.b));
-    root.style.setProperty("--color-bg-input", rgbToHex(bgInputRgb.r, bgInputRgb.g, bgInputRgb.b));
-    root.style.setProperty("--color-border", rgbToHex(borderRgb.r, borderRgb.g, borderRgb.b));
-    root.style.setProperty("--color-border-hover", rgbToHex(borderHoverRgb.r, borderHoverRgb.g, borderHoverRgb.b));
 
     root.style.setProperty("--ambient-primary", brandHex);
     root.style.setProperty("--ambient-secondary", compHex);

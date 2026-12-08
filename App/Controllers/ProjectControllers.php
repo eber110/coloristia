@@ -127,15 +127,24 @@ class ProjectControllers extends Control
       }
     }
 
-    // Valida si intenta guardar 3+ semillas o modo cruzado sin seeds.multi.pro
+    // Valida límites de semillas: hasta 3 en modo estándar, hasta 6 en Estudio Pro
     $decodedSeeds = !empty($validationInput["seeds_json"]) ? json_decode($validationInput["seeds_json"], true) : null;
-    if (is_array($decodedSeeds) && count($decodedSeeds) > 2 && !CapabilityMiddleware::hasCapability("seeds.multi.pro")) {
-      ResponseModule::json([
-        "status"              => "error",
-        "message"             => "Guardar proyectos con 3 o más semillas requiere el Estudio Pro.",
-        "required_capability" => "seeds.multi.pro",
-      ], 403);
-      return;
+    if (is_array($decodedSeeds)) {
+      if (count($decodedSeeds) > 6) {
+        ResponseModule::json([
+          "status"  => "error",
+          "message" => "El máximo permitido es de 6 semillas por proyecto.",
+        ], 422);
+        return;
+      }
+      if (count($decodedSeeds) > 3 && !CapabilityMiddleware::hasCapability("seeds.multi.pro")) {
+        ResponseModule::json([
+          "status"              => "error",
+          "message"             => "Guardar proyectos con 4 o más semillas requiere el Estudio Pro (máximo 3 en modo estándar).",
+          "required_capability" => "seeds.multi.pro",
+        ], 403);
+        return;
+      }
     }
 
     $hexColor = $validation["validated"]["hex_color"];

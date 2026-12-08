@@ -1,5 +1,6 @@
 /**
  * @file colorCombiner.js
+ * @module colorCombiner
  * @description Compositor Multi-Semilla de Coloristia (Puente Perceptual OKLCH,
  * Sistema UI 60-30-10, Armonización Cruzada 3+ semillas y gestión de semillas en HeroSeed).
  */
@@ -11,23 +12,21 @@ const SEED_ROLE_LABELS = {
 };
 
 /**
- * Devuelve el límite máximo de semillas permitidas en HeroSeed según rol/capacidad.
+ * Devuelve el límite máximo de semillas visuales permitidas en HeroSeed (3 normal, 6 Pro).
  *
  * @returns {number}
  */
 export function getMaxHeroSeedsAllowed() {
-  if (can("seeds.multi.pro")) return 10;
-  if (can("seeds.multi.basic")) return 8;
-  return 3;
+  return getMaxSeedsLimit();
 }
 
 /**
- * Devuelve el límite de semillas combinables en el compositor según capacidad.
+ * Devuelve el límite máximo de semillas combinables en el compositor (3 normal, 6 Pro).
  *
  * @returns {number}
  */
 export function getMaxCombinerSeedsAllowed() {
-  return can("seeds.multi.pro") ? 6 : 2;
+  return getMaxSeedsLimit();
 }
 
 /**
@@ -43,27 +42,19 @@ function suggestNextSeedHex() {
 }
 
 /**
- * Agrega una nueva semilla al compositor multi-semilla respetando límites por rol.
+ * Agrega una nueva semilla al compositor multi-semilla respetando los límites:
+ * máximo 3 para usuarios normales y máximo 6 para usuarios Premium.
  *
  * @param {string|null} [hex=null] Color HEX opcional.
  */
 export function addStudioSeed(hex = null) {
-  const maxHero = getMaxHeroSeedsAllowed();
-  const maxComb = getMaxCombinerSeedsAllowed();
+  const maxSeeds = getMaxSeedsLimit();
 
-  if (state.seeds.length >= maxHero) {
-    showToast(`Has alcanzado el máximo de ${maxHero} semillas en esta composición.`, "info");
-    return;
-  }
-
-  if (state.seeds.length >= maxComb && !can("seeds.multi.pro")) {
-    if (isStudioExtendedVisible()) {
-      showToast("Combinar 3 o más semillas está disponible en Modo Premium.", "info");
-      if (typeof openPremiumTeaserModal === "function") {
-        openPremiumTeaserModal("Compositor Multi-Semilla de 3+ Colores y Armonización Cruzada");
+  if (state.seeds.length >= maxSeeds) {
+    if (!can("seeds.multi.pro")) {
+      if (isStudioExtendedVisible() && typeof openPremiumTeaserModal === "function") {
+        openPremiumTeaserModal(`Compositor Multi-Semilla de hasta ${MAX_SEEDS_PREMIUM} colores y Armonización Cruzada`);
       }
-    } else {
-      showToast("Puedes combinar hasta 2 semillas simultáneamente en el compositor.", "info");
     }
     return;
   }
@@ -82,10 +73,7 @@ export function addStudioSeed(hex = null) {
   });
   state.activeSeedIndex = state.seeds.length - 1;
   state.currentColor = nextHex;
-
-  if (state.combineMode === "single" && state.seeds.length >= 2) {
-    state.combineMode = "roles";
-  }
+  state.combineMode = resolveAutoCombineMode(state.seeds.length);
 
   syncPickerFromColor(nextHex);
   renderHarmonies();
@@ -105,9 +93,7 @@ export function removeStudioSeed(index) {
     state.activeSeedIndex = state.seeds.length - 1;
   }
   state.currentColor = state.seeds[state.activeSeedIndex]?.hex || state.defaultColor;
-  if (state.seeds.length <= 1) {
-    state.combineMode = "single";
-  }
+  state.combineMode = resolveAutoCombineMode(state.seeds.length);
 
   syncPickerFromColor(state.currentColor);
   renderHarmonies();
@@ -124,39 +110,13 @@ export function toggleSeedLock(index) {
   seed.locked = !seed.locked;
   renderHeroSeed();
   saveWorkspaceToStorage();
-  showToast(seed.locked ? `Semilla ${seed.hex} bloqueada.` : `Semilla ${seed.hex} desbloqueada.`, "info");
 }
 
 /**
- * Cambia el modo de combinación multi-semilla.
- *
- * @param {string} mode 'single' | 'bridge' | 'roles' | 'cross'
+ * Recalcula automáticamente el modo de combinación según la cantidad actual de semillas.
  */
-export function setCombineMode(mode) {
-  if (mode === "cross" && !can("seeds.multi.pro")) {
-    if (isStudioExtendedVisible()) {
-      showToast("La Armonización Cruzada está disponible en Modo Premium.", "info");
-      if (typeof openPremiumTeaserModal === "function") {
-        openPremiumTeaserModal("Armonización Cruzada Multi-Semilla");
-      }
-    } else {
-      showToast("Modo de combinación no disponible.", "info");
-    }
-    const sel = document.getElementById("combineModeSelect");
-    if (sel) sel.value = state.combineMode;
-    return;
-  }
-
-  if (mode !== "single" && state.seeds.length < 2) {
-    if (can("seeds.multi.basic") || can("seeds.multi.pro")) {
-      addStudioSeed();
-    } else {
-      showToast("Agrega una segunda semilla (o inicia sesión gratis) para combinar paletas.", "info");
-      return;
-    }
-  }
-
-  state.combineMode = mode;
+export function setCombineMode() {
+  state.combineMode = resolveAutoCombineMode(state.seeds.length);
   renderHarmonies();
 }
 
@@ -291,67 +251,87 @@ export function generateCombinedPalette(seeds, combineMode, variations = 12, eng
 }
 
 /**
- * Renderiza el riel de múltiples semillas dentro de HeroSeed con badges de rol y controles Lock/Remove.
+ * Renderiza las esferas de semilla en HeroSeed sin envoltorios cuadrados ni etiquetas de rol,
+ * colocando los controles de bloqueo y eliminación dentro de cada esfera.
  *
  * @param {HTMLElement} seedsTrack Contenedor #heroSeedsTrack.
  */
 export function renderMultiSeedTrack(seedsTrack) {
   if (!seedsTrack) return;
 
-  const canAddMore = state.seeds.length < getMaxHeroSeedsAllowed();
-  const cardsHtml = state.seeds.map((seed, idx) => {
-    const isAct = idx === state.activeSeedIndex;
-    const roleLabel = idx === 0 ? "Primario" : (idx === 1 ? "Secundario" : `Acento ${idx - 1}`);
+  const canAddMore = state.seeds.length < getMaxSeedsLimit();
+  const safeActiveIdx = (state.activeSeedIndex >= 0 && state.activeSeedIndex < state.seeds.length)
+    ? state.activeSeedIndex
+    : 0;
+
+  const spheresHtml = state.seeds.map((seed, idx) => {
+    const isAct = idx === safeActiveIdx;
+    const lockTitle = seed.locked ? "Desbloquear semilla" : "Fijar semilla";
     return `
-      <div class="hero-seed-item hero-multi-seed-item ${isAct ? "is-active-seed" : ""}" data-seed-index="${idx}">
-        <div class="hero-seed-card-head">
-          <span class="seed-role-badge">${escapeHtml(roleLabel)}</span>
-          <div class="hero-seed-mini-actions">
+      <div class="hero-seed-item ${isAct ? "is-active-seed" : ""}" data-seed-index="${idx}">
+        <div class="hero-color-circle ${isAct ? "hero-circle-active" : ""} ${seed.locked ? "is-seed-locked" : ""}"
+             ${isAct ? 'id="heroColorSwatch"' : ""}
+             role="button"
+             tabindex="0"
+             data-multi-action="select"
+             data-seed-index="${idx}"
+             data-hex="${seed.hex}"
+             style="background-color: ${seed.hex};"
+             title="Color ${seed.hex} — Haz clic para editar"
+             aria-label="Seleccionar semilla ${seed.hex}">
+          <div class="hero-sphere-controls">
             <button type="button"
-                    class="seed-mini-btn ${seed.locked ? "is-locked" : ""}"
+                    class="sphere-action-btn sphere-lock-btn ${seed.locked ? "is-locked" : ""}"
                     data-multi-action="lock"
                     data-seed-index="${idx}"
-                    title="${seed.locked ? "Soltar semilla" : "Fijar semilla"}"
-                    aria-label="Fijar semilla">
+                    title="${lockTitle}"
+                    aria-label="${lockTitle}"
+                    aria-pressed="${seed.locked ? "true" : "false"}">
               ${getPinIconSvg(seed.locked)}
             </button>
             ${state.seeds.length > 1 ? `
               <button type="button"
-                      class="seed-mini-btn seed-remove-btn"
+                      class="sphere-action-btn sphere-remove-btn"
                       data-multi-action="remove"
                       data-seed-index="${idx}"
                       title="Eliminar semilla"
-                      aria-label="Eliminar semilla">&times;</button>
+                      aria-label="Eliminar semilla ${seed.hex}">&times;</button>
             ` : ""}
           </div>
         </div>
-        <button type="button"
-                class="hero-color-circle ${isAct ? "hero-circle-active" : ""}"
-                data-multi-action="select"
-                data-seed-index="${idx}"
-                data-hex="${seed.hex}"
-                style="background-color: ${seed.hex}; cursor: pointer;"
-                title="${escapeHtml(roleLabel)} (${seed.hex})">
-        </button>
         <div class="hero-seed-label-wrap">
           <button type="button"
-                  class="hero-seed-hex-btn font-mono"
+                  ${isAct ? 'id="heroColorLabel"' : ""}
+                  class="hero-seed-hex-btn font-mono texto pointer"
                   data-multi-action="select"
                   data-seed-index="${idx}">${seed.hex}</button>
-          <div class="hero-seed-underline"></div>
+          <div class="hero-seed-underline back5"></div>
         </div>
       </div>
     `;
   }).join("");
 
   const addHtml = canAddMore ? `
-    <div class="hero-seed-item hero-add-seed-wrap">
-      <button type="button" id="heroAddSeedBtn" class="hero-add-seed-circle" data-multi-action="add" title="Agregar nueva semilla al compositor">+</button>
-      <span class="hero-add-seed-label text-muted">+ Seed</span>
+    <div class="hero-seed-item hero-add-seed-item">
+      <button type="button"
+              id="heroAddSeedBtn"
+              class="hero-add-seed-circle back3 border4 texto pointer"
+              data-multi-action="add"
+              title="Agregar nueva semilla al compositor"
+              aria-label="Agregar semilla">
+        <span aria-hidden="true">+</span>
+      </button>
+      <div class="hero-seed-label-wrap">
+        <button type="button"
+                class="hero-seed-hex-btn hero-add-seed-caption textc pointer"
+                data-multi-action="add"
+                title="Agregar nueva semilla">Agregar</button>
+        <div class="hero-seed-underline back5"></div>
+      </div>
     </div>
   ` : "";
 
-  seedsTrack.innerHTML = cardsHtml + addHtml;
+  seedsTrack.innerHTML = spheresHtml + addHtml;
   seedsTrack.querySelectorAll(".hero-color-circle").forEach((circle) => {
     const hex = circle.dataset.hex;
     const isAct = circle.classList.contains("hero-circle-active");
@@ -402,33 +382,14 @@ export function handleMultiSeedClick(e) {
 }
 
 /**
- * Renderiza el bloque del Compositor Multi-Semilla dentro de la sección de armonías.
+ * Renderiza una grilla de tarjetas combinadas dentro del Compositor Multi-Semilla.
+ *
+ * @param {HTMLElement} gridEl Contenedor destino.
+ * @param {Array<Object>} colors Colores generados.
  */
-export function renderCombinedPalettePanel() {
-  const panel = document.getElementById("multiSeedComposerPanel");
-  const grid = document.getElementById("multiSeedResultGrid");
-  const titleEl = document.getElementById("multiSeedResultTitle");
-  const descEl = document.getElementById("multiSeedResultDesc");
-  const modeSelect = document.getElementById("combineModeSelect");
-  if (!panel || !grid) return;
-
-  if (modeSelect && modeSelect.value !== state.combineMode) {
-    modeSelect.value = state.combineMode;
-  }
-
-  if (state.seeds.length <= 1 && state.combineMode === "single") {
-    panel.style.display = "none";
-    return;
-  }
-
-  panel.style.display = "flex";
-  const result = generateCombinedPalette(state.seeds, state.combineMode, state.variations, state.colorEngine);
-
-  if (titleEl) titleEl.textContent = result.title;
-  if (descEl) descEl.textContent = result.description;
-
-  grid.innerHTML = "";
-  result.colors.forEach((c, idx) => {
+function renderCombinedResultGrid(gridEl, colors) {
+  gridEl.innerHTML = "";
+  colors.forEach((c) => {
     const formatted = formatColorValue(c, state.colorSystem);
     const chip = document.createElement("button");
     chip.type = "button";
@@ -440,24 +401,83 @@ export function renderCombinedPalettePanel() {
       ${c.roleTag ? `<span class="multi-seed-role-tag">${escapeHtml(c.roleTag)}</span>` : ""}
     `;
     chip.title = `${c.name} (${formatted}) — Clic para copiar`;
-    chip.addEventListener("click", () => copyToClipboard(formatted));
-    grid.appendChild(chip);
+    chip.addEventListener("click", () => copyColorText(formatted));
+    gridEl.appendChild(chip);
   });
 }
 
 /**
- * Inicializa los controles de la barra multi-semilla (botón + Seed y selector de modo).
+ * Renderiza el bloque automático del Compositor Multi-Semilla:
+ * - 1 semilla: Semilla Única (oculta el panel combinado).
+ * - 2 semillas: Puente de Dos Colores (OKLCH) + Sistema UI 60–30–10.
+ * - 3 semillas: Sistema UI 60–30–10 + Puente Perceptual.
+ * - 4–6 semillas (Pro): Armonización Cruzada + Puente Perceptual + Sistema UI 60–30–10.
  */
-export function initMultiSeedControls() {
-  const addBtn = document.getElementById("toolbarAddSeedBtn");
-  const modeSelect = document.getElementById("combineModeSelect");
+export function renderCombinedPalettePanel() {
+  const panel = document.getElementById("multiSeedComposerPanel");
+  const grid = document.getElementById("multiSeedResultGrid");
+  const titleEl = document.getElementById("multiSeedResultTitle");
+  const descEl = document.getElementById("multiSeedResultDesc");
+  const extraContainer = document.getElementById("multiSeedExtraSections");
 
-  if (addBtn) {
-    addBtn.addEventListener("click", () => addStudioSeed());
+  state.combineMode = resolveAutoCombineMode(state.seeds.length);
+
+  if (!panel || !grid) return;
+
+  if (state.seeds.length <= 1) {
+    panel.style.display = "none";
+    if (extraContainer) extraContainer.innerHTML = "";
+    return;
   }
 
-  if (modeSelect) {
-    modeSelect.value = state.combineMode;
-    modeSelect.addEventListener("change", (e) => setCombineMode(e.target.value));
+  panel.style.display = "flex";
+
+  let sectionModes;
+  if (state.seeds.length === 2) {
+    sectionModes = ["bridge", "roles"];
+  } else if (state.seeds.length === 3) {
+    sectionModes = ["roles", "bridge"];
+  } else {
+    sectionModes = can("seeds.multi.pro") ? ["cross", "bridge", "roles"] : ["roles", "bridge"];
+  }
+
+  const primaryResult = generateCombinedPalette(state.seeds, sectionModes[0], state.variations, state.colorEngine);
+  if (titleEl) titleEl.textContent = primaryResult.title;
+  if (descEl) descEl.textContent = primaryResult.description;
+  renderCombinedResultGrid(grid, primaryResult.colors);
+
+  if (extraContainer) {
+    extraContainer.innerHTML = "";
+    sectionModes.slice(1).forEach((modeKey) => {
+      const extraResult = generateCombinedPalette(state.seeds, modeKey, state.variations, state.colorEngine);
+      const section = document.createElement("div");
+      section.className = "multi-seed-subblock border-t-4 pt16 flex-column gap10";
+      section.innerHTML = `
+        <div>
+          <h3 class="composer-panel-title bold800 texto m0">${escapeHtml(extraResult.title)}</h3>
+          <p class="composer-panel-desc textc mt4 mb0">${escapeHtml(extraResult.description)}</p>
+        </div>
+        <div class="multi-seed-result-grid"></div>
+      `;
+      const extraGrid = section.querySelector(".multi-seed-result-grid");
+      renderCombinedResultGrid(extraGrid, extraResult.colors);
+      extraContainer.appendChild(section);
+    });
+  }
+}
+
+/**
+ * Inicializa la accesibilidad por teclado en las esferas de semillas de HeroSeed.
+ */
+export function initMultiSeedControls() {
+  const seedsTrack = document.getElementById("heroSeedsTrack");
+  if (seedsTrack) {
+    seedsTrack.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const circle = e.target.closest('.hero-color-circle[data-multi-action="select"]');
+      if (!circle || e.target !== circle) return;
+      e.preventDefault();
+      handleMultiSeedClick({ target: circle, stopPropagation: () => {} });
+    });
   }
 }

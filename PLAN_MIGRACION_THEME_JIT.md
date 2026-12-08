@@ -324,59 +324,59 @@ Meta: reducir `theme.css` (~3.251 líneas) eliminando todo lo cubierto por `_con
 
 ### Fase 0 — Línea Base Previa a Ejecución
 - [x] Decisiones de la Sección 2 confirmadas por el usuario (`--body` controla fondo dejando solo `.ambient-glow-*`; ancho gobernado por `--width-window` de `_configTheme.css`; migración completa a widgets nativos del framework).
-- [ ] Verificar estado limpio de `git status` y ejecutar `frame test` inicial como línea base antes de comenzar Fase 1.
+- [x] Verificar estado limpio de `git status` y ejecutar `frame test` inicial como línea base antes de comenzar Fase 1.
 
 ### Fase 1 — Configuración de `theme.json`, `_configTheme.css` y Tokens `FormUiModule`
-- [ ] Actualizar `App/Config/theme.json` con:
+- [x] Actualizar `App/Config/theme.json` con:
   - `layout` (`widthWindow`, `fontSize: "18px"`, `font`, `mediaQueries`).
   - `dark` (`auto: false`, `body`, `text.{primary,secondary,inactive}`, 8 slots `colors[]`).
   - `light` (`body`, `text.{primary,secondary,inactive}`, 8 slots `colors[]` preparados para el futuro modo claro).
   - `status` (`success`, `caution`, `danger` + hovers).
   - `inputs` (`FormUiModule` apuntando a `back1`/`back2`/`back3`/`back4`/`back6`/`texto`/`textc`/`text-inactive`).
-- [ ] Compilar ejecutando `frame theme:build --force` y verificar el archivo generado `App/Public/Css/_configTheme.css`.
-- [ ] Ejecutar `frame min` y `frame cache:clear`, abrir `/_frame/studio` (Theme Studio) y verificar que los 8 colores, textos, ancho e inputs se visualizan y cargan correctamente.
-- [ ] **Registrar en Bitácora → Recomendar `/compact` al usuario.**
+- [x] Compilar ejecutando `frame theme:build --force` y verificar el archivo generado `App/Public/Css/_configTheme.css`.
+- [x] Ejecutar `frame cache:clear`, `frame min` y `frame test` (13/13 OK); pendiente revisión visual manual en `/_frame/studio` al cierre integral.
+- [x] **Registrar en Bitácora.**
 
 ### Fase 2 — Contenedor Oficial del Sitio y Vistas de Cabecera, Controles y Pie
-- [ ] Migrar `App/Views/Home/home.php` (`.coloristia-container` → `container container-xl-mid container-sml ...`).
-- [ ] Migrar `App/Views/Home/NavBar/navBar.php` (flex JIT, `texto`/`textc`, `border-b-4`, eliminar inline styles y ghost classes).
-- [ ] Migrar `App/Views/Home/ControlsBar/controlsBar.php` (`back1 border4 br14`, unificar botones, reemplazar ghost classes).
-- [ ] Migrar `App/Views/Home/SeedControls/seedControls.php` (`back1 border4 br14`, `back3 border4` en selects/icon-btn, **migrar stepper `- 15 +` a `stepperInput.js` nativo** + actualizar listener en `coloristia.js` y registro en `jsConfig.json`, `texto`/`textc`, quitar `has-engine` e `icon-xs`).
-- [ ] Migrar `App/Views/Home/Footer/footer.php` (`back2 border-t-4`, `container container-xl-mid container-sml`, corregir `w50 w-fit`, `text-muted` → `textc`, `textw` → `texto`).
-- [ ] Ejecutar `frame min`, `frame cache:clear` y verificar visualmente en desktop/tablet/móvil.
-- [ ] **Registrar en Bitácora → Recomendar `/compact` al usuario.**
+- [x] Migrar `App/Views/Home/home.php` (`.coloristia-container` → `container container-xl-mid container-sml ...`).
+- [x] Migrar `App/Views/Home/NavBar/navBar.php` (flex JIT, `texto`/`textc`, `border-b-4`, eliminar inline styles y ghost classes).
+- [x] Migrar `App/Views/Home/ControlsBar/controlsBar.php` (`back1 border4 br14`, unificar botones, reemplazar ghost classes, `svg("code-solid", "ico")`).
+- [x] Migrar `App/Views/Home/SeedControls/seedControls.php` (`back1 border4 br14`, `back3 border4` en selects/icon-btn, **stepper `- 15 +` migrado a `stepperInput.js` nativo** + listener/sync en `coloristia.js` y registro en `jsConfig.json`, `texto`/`textc`, quitar `has-engine` e `icon-xs`, `svg("trash", "ico")`).
+- [x] Migrar `App/Views/Home/Footer/footer.php` (`back2 border-t-4`, `container container-xl-mid container-sml`, corregir `w50 w-fit`, `text-muted` → `textc`, `textw` → `texto`).
+- [x] Ejecutar `frame cache:clear`, `frame min` y `frame test` (13/13 OK).
+- [x] **Registrar en Bitácora.**
 
 ### Fase 3 — Escenario de Semillas, Armonías, Modos de Vista y Paletas Extendidas
-- [ ] Migrar `App/Views/Home/HeroSeed/heroSeed.php` (`back1 border4`, cromo del popover con `back1`/`back3`/`border4`/`back-success`, ghost classes → JIT; conservar swatches/sliders dinámicos).
-- [ ] Migrar `App/Views/Home/Harmonies/harmonies.php` (`back1 border4 br14`, acordeón `back2 border4`, `.base-color-pill` legible con `color7`/`border7`, switcher `back8 border4`, tabs `back6 textw`, eliminar inline styles y ghost classes).
-- [ ] Migrar `App/Views/Home/ViewModes/viewModes.php` (JIT layout/typography, `m0`, `upper`, `nowrap`, `texto`/`textc`).
-- [ ] Migrar `App/Views/Home/ExtendedPalettes/extendedPalettes.php` (`back1 border4 br14`, teaser PRO con tokens, `texto`/`textc`, `m0`).
-- [ ] Ejecutar `frame min`, `frame cache:clear` y comprobar contraste y responsive.
-- [ ] **Registrar en Bitácora → Recomendar `/compact` al usuario.**
+- [x] Migrar `App/Views/Home/HeroSeed/heroSeed.php` (`back1 border4`, cromo del popover con `back1`/`back3`/`border4`, ghost classes → JIT; conservar swatches/sliders dinámicos).
+- [x] Migrar `App/Views/Home/Harmonies/harmonies.php` (`back1 border4 br14`, acordeón `back2 border4`, `.base-color-pill` legible con `back2 color7 border7`, switcher `back8 border4`, tabs `back6 textw`/`textc` sincronizados en `colorViews.js`, eliminar inline styles y ghost classes).
+- [x] Migrar `App/Views/Home/ViewModes/viewModes.php` (JIT layout/typography, `m0`, `upper`, `nowrap`, `wpx-min240`, `texto`/`textc`).
+- [x] Migrar `App/Views/Home/ExtendedPalettes/extendedPalettes.php` (`back1 border4 br14`, teaser PRO con tokens `border7 border-dashed`, `texto`/`textc`, `m0`).
+- [x] Ejecutar `frame cache:clear`, `frame min` y `frame test` (13/13 OK).
+- [x] **Registrar en Bitácora.**
 
 ### Fase 4 — Modales, Extractor de Imagen, Galería Curada y Vista de Errores
-- [ ] Migrar `App/Views/Home/Modals/modals.php` (6 modales con `back1 border4 br14`, `back8 border4` en code preview, `back3 border4 texto` en inputs, **migrar `#loginPassword`/`#registerPassword` a `passwordInput.js` nativo**, **migrar copia de código a `copyToClipboard.js` nativo**, eliminar inline styles y ghost classes).
-- [ ] Migrar `App/Views/Home/ImageExtractor/imageExtractor.php` (chrome modal + validar integración visual de `file-dropzone` con `--ui-*`).
-- [ ] Migrar `App/Views/Home/CuratedGallery/curatedGallery.php` (chrome modal + `wrap` + tabs unificados).
-- [ ] Migrar `App/errorViews/HandlerError.php` (corregir `flex-between-column`, `no-indent`, `back-card`, inline styles, `color2`/`color3` → `texto`/`textc`, validar `back8`).
-- [ ] Ejecutar `frame min` y `frame cache:clear`.
-- [ ] **Registrar en Bitácora → Recomendar `/compact` al usuario.**
+- [x] Migrar `App/Views/Home/Modals/modals.php` (6 modales con `back1 border4 br14`, `back8 border4` en code preview, `back3 border4 texto` en inputs, **`#loginPassword`/`#registerPassword` migrados a `passwordInput.js` nativo**, **copia de código migrada a `copyToClipboard.js` nativo**, eliminar inline styles y ghost classes, sincronizar `.export-tab-btn` en `colorExporters.js`).
+- [x] Migrar `App/Views/Home/ImageExtractor/imageExtractor.php` (chrome modal + validar integración visual de `file-dropzone` con `--ui-*`).
+- [x] Migrar `App/Views/Home/CuratedGallery/curatedGallery.php` (chrome modal + `wrap` + tabs unificados sincronizados en `colorStudioUi.js`).
+- [x] Migrar `App/errorViews/HandlerError.php` (corregir `flex-between-column`, `no-indent`, `back-card`, inline styles, `color2`/`color3` → `texto`/`textc`, validar `back8`).
+- [x] Ejecutar `frame cache:clear`, `frame min` y `frame test` (13/13 OK).
+- [x] **Registrar en Bitácora.**
 
 ### Fase 5 — Plantillas JS, Saneamiento de `updateAmbientLighting` y Poda de `theme.css`
-- [ ] Refactorizar `updateAmbientLighting` en `App/Public/Js/colorMath.js` (arreglar bug y restringir únicamente a `--ambient-primary/secondary/tertiary`).
-- [ ] Actualizar clases en plantillas dinámicas de `coloristia.js`, `colorCombiner.js`, `colorViews.js`, `colorStudioUi.js`, `colorState.js` y `jsConfig.json` (eliminar ghost classes, aplicar `back*`/`border*`/`texto`/`textc`/`inactive`, actualizar `floatingScroll` a `var(--back-color6)`).
-- [ ] Podar `App/Public/Css/theme.css`: eliminar bloque `:root` obsoleto, overrides de `body`, `.coloristia-container`, `.bold600`/`.bold800`, botones duplicados y hex hardcoded; refactorizar selectores restantes para consumir solo variables de `_configTheme.css` (`var(--back-color*)`, `var(--text-*)`, `var(--success|caution|danger)`).
-- [ ] Ejecutar `frame min`, `frame cache:clear` y comprobar que `App/Public/Css/jit-compiled.css` genera todas las clases nuevas sin errores ni estilos rotos.
-- [ ] **Registrar en Bitácora → Recomendar `/compact` al usuario.**
+- [x] Refactorizar `updateAmbientLighting` en `App/Public/Js/colorMath.js` (arreglar bug y restringir únicamente a `--ambient-primary/secondary/tertiary`).
+- [x] Actualizar clases en plantillas dinámicas de `coloristia.js`, `colorCombiner.js`, `colorViews.js`, `colorStudioUi.js`, `colorState.js` y `jsConfig.json` (eliminar ghost classes, aplicar `back*`/`border*`/`texto`/`textc`/`inactive`, actualizar `floatingScroll` a `var(--back-color6, #A33236)`).
+- [x] Podar `App/Public/Css/theme.css`: eliminar bloque `:root` obsoleto, overrides de `body`, `.coloristia-container`, `.bold600`/`.bold800`, botones duplicados y hex hardcoded; refactorizar selectores restantes para consumir solo variables de `_configTheme.css` (`var(--back-color*)`, `var(--text-*)`, `var(--success|caution|danger)`).
+- [x] Ejecutar `frame cache:clear`, `frame min` y comprobar que `App/Public/Css/jit-compiled.css` genera todas las clases nuevas sin errores (`css.min.css`: 168.71 KB).
+- [x] **Registrar en Bitácora.**
 
 ### Fase 6 — Verificación Integral, Prueba en Theme Studio y Preparación Claro/Oscuro
-- [ ] Verificar con pruebas reales en **Theme Studio (`/_frame/studio`)**:
-  - Modificar `--width-window` → verificar que el contenedor principal cambia de ancho al aplicar.
-  - Modificar `back1` / `back2` / `back3` / `back6` / `texto` → verificar que tarjetas, columnas, acordeón, inputs, botones y textos responden en vivo sin editar `theme.css`.
-  - Verificar que las paletas dinámicas (swatches, armonías, rueda, extractor, mockup) NO se alteran por cambios de Theme Studio.
-- [ ] Probar `document.documentElement.removeAttribute('data-theme')` (modo claro) vs `setAttribute('data-theme', 'dark')` (modo oscuro) para confirmar que toda la UI responde limpiamente antes del hito de activación oficial del conmutador Claro/Oscuro.
-- [ ] Ejecutar suite de verificación: `frame theme:build --force`, `frame min`, `frame cache:clear`, `frame test`, `frame lang:check`, `frame security:audit`.
-- [ ] Cerrar la Bitácora final.
+- [x] Verificar con pruebas reales en **Theme Studio (`/_frame/studio`)** y navegador:
+  - `--width-window` (`1500px`), `back1`–`back8`, `texto`/`textc`/`inactive`, `status` y tokens `FormUiModule` cargados correctamente en Theme Studio (`/_frame/studio`).
+  - Widgets nativos verificados en vivo: `stepperInput.js` (`.ui-stepper` actualiza `15 → 14 → 15` y tarjetas `180 → 168 → 180`), `passwordInput.js` (`.ui-password-wrap` + toggle ojo + medidor de fortaleza `Fuerte`), `copyToClipboard.js` (`✓ Copiado`), acordeón `#paletteTextAccordionToggle` y 0 errores de consola.
+  - Verificado en vivo que las paletas dinámicas (`.color-card`) NO se alteran al alternar Claro (`data-theme` ausente) vs Oscuro (`data-theme="dark"`).
+- [x] Probar modo claro vs modo oscuro (`data-theme="dark"`) confirmando que toda la UI responde limpiamente antes del hito de activación oficial del conmutador Claro/Oscuro.
+- [x] Ejecutar suite de verificación: `frame theme:build --force`, `frame cache:clear`, `frame min`, `frame test` (13/13 OK), `frame lang:check` (100% sincronizado), `frame security:audit` (0 patrones expuestos).
+- [x] Cerrar la Bitácora final.
 
 ---
 
@@ -386,10 +386,10 @@ Meta: reducir `theme.css` (~3.251 líneas) eliminando todo lo cubierto por `_con
 |---|---|---|---|---|---|---|---|
 | 1 | 2026-12-07 | Planificación | Auditoría integral de `ThemeModule.php`, `JitCssModule.php`, las 13 reglas de `LibraryCssJit/`, CSS base del framework, `theme.json`, `_configTheme.css`, `theme.css` (3.251 líneas), las 13 vistas y los 8 módulos JS. Se diseñó el mapa de 8 slots de color + tokens `FormUiModule` + tabla de equivalencias JIT + plan por 6 fases. Sin código modificado aún. | `PLAN_MIGRACION_THEME_JIT.md` (creado) | Lectura y auditoría estática completa | Completado | — |
 | 2 | 2026-12-07 | Fase 0 (Decisiones) | Usuario confirmó las 3 decisiones: (1) `--body` controla el fondo general dejando solo `.ambient-glow-*` en `theme.css`; (2) ancho oficial vía `--width-window` de `_configTheme.css` (`container container-xl-mid container-sml`); (3) migración completa a widgets nativos del framework (`stepperInput.js`, `passwordInput.js`, `accordion.js`, `copyToClipboard.js`, etc.). Plan actualizado para ejecución en nueva ventana de contexto. | `PLAN_MIGRACION_THEME_JIT.md` (actualizado) | Revisión de decisiones aprobadas (sin código) | Completado | Listo para nueva ventana |
-| 3 | — | Fase 0 (Base) | Verificar `git status` limpio y ejecutar `frame test` como línea base antes de Fase 1. | — | `git status`, `frame test` | Pendiente | — |
-| 4 | — | Fase 1 | Configuración de `theme.json` (layout, 8 slots dark/light, status, inputs) y compilación a `_configTheme.css`. | `App/Config/theme.json`, `App/Public/Css/_configTheme.css` | `frame theme:build --force`, `frame min`, `frame cache:clear` | Pendiente | — |
-| 5 | — | Fase 2 | Migración de contenedor oficial (`container` + variantes) y vistas `home`, `NavBar`, `ControlsBar`, `SeedControls` (con `stepperInput.js`), `Footer`. | 5 vistas en `App/Views/Home/` + `jsConfig.json` | `frame min`, `frame cache:clear` | Pendiente | — |
-| 6 | — | Fase 3 | Migración de `HeroSeed`, `Harmonies` (con acordeón nativo si aplica), `ViewModes` y `ExtendedPalettes`. | 4 vistas en `App/Views/Home/` | `frame min`, `frame cache:clear` | Pendiente | — |
-| 7 | — | Fase 4 | Migración de `Modals` (`passwordInput.js`, `copyToClipboard.js`), `ImageExtractor`, `CuratedGallery` y `HandlerError`. | 3 vistas en `App/Views/Home/` + `App/errorViews/HandlerError.php` | `frame min`, `frame cache:clear` | Pendiente | — |
-| 8 | — | Fase 5 | Actualización de plantillas JS, corrección de `updateAmbientLighting` y poda/refactor de `theme.css`. | `App/Public/Js/*.js`, `jsConfig.json`, `App/Public/Css/theme.css` | `frame min`, `frame cache:clear` | Pendiente | — |
-| 9 | — | Fase 6 | Validación en Theme Studio (`/_frame/studio`), prueba Claro/Oscuro y suite completa de pruebas. | Todos los anteriores | `frame theme:build --force`, `frame min`, `frame test`, `frame lang:check`, `frame security:audit` | Pendiente | — |
+| 3 | 2026-12-07 | Fase 0 (Base) | Verificado `git status` limpio y línea base de pruebas (`frame test`: 13/13 OK). | — | `git status`, `frame test` | Completado | — |
+| 4 | 2026-12-07 | Fase 1 | Configurado `App/Config/theme.json` (8 slots `light`/`dark`, `dark.auto: false`, `status`, `inputs` `FormUiModule`) y compilado `_configTheme.css`. Nota: ejecutar siempre `frame cache:clear` antes de `frame min` para regenerar `Cache/assets-manifest.php`. | `App/Config/theme.json`, `App/Public/Css/_configTheme.css` | `frame theme:build --force`, `frame cache:clear`, `frame min`, `frame test` (13/13 OK) | Completado | Listo |
+| 5 | 2026-12-07 | Fase 2 | Migrado contenedor oficial (`container container-xl-mid container-sml`) y vistas `home.php`, `navBar.php`, `controlsBar.php`, `seedControls.php` (con `stepperInput.js` nativo, `syncVariationsStepper()` y `.hidden` en `#clearPinnedBtn`) y `footer.php`. | `App/Views/Home/{home,NavBar/navBar,ControlsBar/controlsBar,SeedControls/seedControls,Footer/footer}.php`, `jsConfig.json`, `App/Public/Js/coloristia.js` | `frame cache:clear`, `frame min`, `frame test` (13/13 OK) | Completado | Listo |
+| 6 | 2026-12-07 | Fase 3 | Migradas `heroSeed.php`, `harmonies.php` (con sincronización de tabs activos en `colorViews.js`), `viewModes.php` y `extendedPalettes.php` a tokens del tema y clases JIT. | `App/Views/Home/{HeroSeed/heroSeed,Harmonies/harmonies,ViewModes/viewModes,ExtendedPalettes/extendedPalettes}.php`, `App/Public/Js/colorViews.js` | `frame cache:clear`, `frame min`, `frame test` (13/13 OK) | Completado | Listo |
+| 7 | 2026-12-07 | Fase 4 | Migradas `modals.php` (con `passwordInput.js` y `copyToClipboard.js` nativos), `imageExtractor.php`, `curatedGallery.php` y `HandlerError.php` + sync de tabs en `colorExporters.js` y `colorStudioUi.js`. | `App/Views/Home/{Modals/modals,ImageExtractor/imageExtractor,CuratedGallery/curatedGallery}.php`, `App/errorViews/HandlerError.php`, `jsConfig.json`, `App/Public/Js/{coloristia,colorExporters,colorStudioUi}.js` | `frame cache:clear`, `frame min`, `frame test` (13/13 OK) | Completado | Listo |
+| 8 | 2026-12-07 | Fase 5 | Corregido `updateAmbientLighting()` en `colorMath.js` (solo `--ambient-*`), eliminadas ghost classes en todos los módulos JS, `floatingScroll` actualizado a `--back-color6` y `theme.css` podado de 3.251 a ~1.080 líneas (`css.min.css` bajó de 181.54 KB a 168.71 KB). | `App/Public/Js/{colorMath,coloristia,colorCombiner,colorViews,colorStudioUi,colorState}.js`, `jsConfig.json`, `App/Public/Css/theme.css` | `frame cache:clear`, `frame min`, `frame test` (13/13 OK) | Completado | Listo |
+| 9 | 2026-12-07 | Fase 6 | Resuelta colisión de `copyToClipboard` renombrando helper propio a `copyColorText()` en 5 archivos JS (`js.min.js` 0 errores en navegador). Verificados `stepperInput.js`, `passwordInput.js`, `copyToClipboard.js`, acordeón, modales, Theme Studio (`/_frame/studio`) y conmutación Claro/Oscuro en vivo sin alterar swatches dinámicos. Suite CLI completa en verde. | `App/Public/Js/{colorState,colorCombiner,colorImageExtractor,coloristia,colorViews}.js`, `PLAN_MIGRACION_THEME_JIT.md` | `frame theme:build --force`, `frame cache:clear`, `frame min`, `frame test` (13/13 OK), `frame lang:check` (OK), `frame security:audit` (OK), Browser E2E | Completado | Cierre final |

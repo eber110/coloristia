@@ -1,6 +1,6 @@
 {
-    "generated_at": "2026-12-06 23:49:27",
-    "total_routes": 12,
+    "generated_at": "2026-12-08 15:04:23",
+    "total_routes": 18,
     "static_routes": [
         {
             "method": "GET",
@@ -84,6 +84,17 @@
         },
         {
             "method": "POST",
+            "uri": "/usuario/preferencias",
+            "has_variables": false,
+            "variables": [],
+            "protect_at_controller": false,
+            "action": "App\\Controllers\\AuthControllers@updatePreferences",
+            "middlewares": [
+                "App\\Middleware\\AuthMiddleware"
+            ]
+        },
+        {
+            "method": "POST",
             "uri": "/proyectos/guardar",
             "has_variables": false,
             "variables": [],
@@ -117,6 +128,17 @@
         },
         {
             "method": "POST",
+            "uri": "/proyectos/actualizar",
+            "has_variables": false,
+            "variables": [],
+            "protect_at_controller": false,
+            "action": "App\\Controllers\\ProjectControllers@update",
+            "middlewares": [
+                "App\\Middleware\\AuthMiddleware"
+            ]
+        },
+        {
+            "method": "POST",
             "uri": "/proyectos/eliminar",
             "has_variables": false,
             "variables": [],
@@ -125,11 +147,56 @@
             "middlewares": [
                 "App\\Middleware\\AuthMiddleware"
             ]
+        },
+        {
+            "method": "GET",
+            "uri": "/curadas",
+            "has_variables": false,
+            "variables": [],
+            "protect_at_controller": false,
+            "action": "App\\Controllers\\CuratedControllers@list",
+            "middlewares": []
+        },
+        {
+            "method": "GET",
+            "uri": "/admin/roles",
+            "has_variables": false,
+            "variables": [],
+            "protect_at_controller": false,
+            "action": "App\\Controllers\\AdminRoleControllers@index",
+            "middlewares": [
+                "App\\Middleware\\AuthMiddleware",
+                "App\\Middleware\\AdminMiddleware"
+            ]
+        },
+        {
+            "method": "POST",
+            "uri": "/admin/roles/asignar",
+            "has_variables": false,
+            "variables": [],
+            "protect_at_controller": false,
+            "action": "App\\Controllers\\AdminRoleControllers@assign",
+            "middlewares": [
+                "App\\Middleware\\AuthMiddleware",
+                "App\\Middleware\\AdminMiddleware"
+            ]
+        },
+        {
+            "method": "POST",
+            "uri": "/admin/roles/revocar",
+            "has_variables": false,
+            "variables": [],
+            "protect_at_controller": false,
+            "action": "App\\Controllers\\AdminRoleControllers@revoke",
+            "middlewares": [
+                "App\\Middleware\\AuthMiddleware",
+                "App\\Middleware\\AdminMiddleware"
+            ]
         }
     ],
     "dynamic_routes": [],
     "summary_by_method": {
-        "GET": 5,
-        "POST": 7
+        "GET": 7,
+        "POST": 11
     }
 }

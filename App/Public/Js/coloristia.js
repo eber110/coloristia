@@ -1,5 +1,6 @@
 /**
  * @file coloristia.js
+ * @module initColoristia
  * @description Orquestador ligero de Coloristia que coordina el renderizado de semillas,
  * armonías, sistema extendido (neutrales, semánticos, gradientes), picker 2D + OKLCH,
  * persistencia de proyectos, historial Undo/Redo y eventos de usuario.
@@ -75,14 +76,14 @@ export function renderHeroSeed(options = {}) {
   }
 
   if (clearPinnedBtn) {
-    clearPinnedBtn.style.display = userPalettes.length > 0 ? "inline-flex" : "none";
+    clearPinnedBtn.classList.toggle("hidden", userPalettes.length === 0);
   }
 
   if (!seedsTrack || options.skipTrackRebuild) return;
 
-  // Si existe renderizador multi-semilla avanzado (Fase 3), delegar si hay más de 1 seed o modo combinado activo
-  if (typeof renderMultiSeedTrack === "function" && (state.seeds.length > 1 || state.combineMode !== "single")) {
-    renderMultiSeedTrack(seedsTrack, userPalettes);
+  // Renderizador unificado de esferas de semilla (sin envoltorios cuadrados ni etiquetas de rol)
+  if (typeof renderMultiSeedTrack === "function") {
+    renderMultiSeedTrack(seedsTrack);
     return;
   }
 
@@ -130,7 +131,7 @@ export function renderHeroSeed(options = {}) {
 
     const isPalActive = state.activeSlot === item.originalIndex;
     return `
-      <div class="hero-seed-item hero-user-palette-item" data-index="${item.originalIndex}">
+      <div class="hero-seed-item" data-index="${item.originalIndex}">
         ${!isPalActive ? `<button type="button" class="pill-go-to-palette" data-action="activate-user" data-index="${item.originalIndex}" title="Ir a esta paleta">Ir a la paleta</button>` : ""}
         <div class="hero-color-circle hero-loaded-circle ${isPalActive ? "hero-circle-active" : ""}"
              data-action="circle-user"
@@ -138,15 +139,15 @@ export function renderHeroSeed(options = {}) {
              data-hex="${item.hex}"
              style="background-color: ${item.hex};"
              title="${escapeHtml(item.name || item.hex)}. Haz clic para usarla.">
-          <div class="hero-loaded-actions flex-row items-center justify-center gap8">
+          <div class="hero-loaded-actions flex-row center-center gap8">
             <button type="button" class="hero-loaded-action-btn hero-loaded-dismiss-btn" data-action="dismiss-user" data-index="${item.originalIndex}" title="Quitar del panel" aria-label="Cerrar">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
           </div>
         </div>
         <div class="hero-seed-label-wrap">
-          <button type="button" class="hero-seed-hex-btn font-mono" data-action="activate-user" data-index="${item.originalIndex}" title="${escapeHtml(item.name || item.hex)}">${item.hex}</button>
-          <div class="hero-seed-underline"></div>
+          <button type="button" class="hero-seed-hex-btn font-mono texto" data-action="activate-user" data-index="${item.originalIndex}" title="${escapeHtml(item.name || item.hex)}">${item.hex}</button>
+          <div class="hero-seed-underline back5"></div>
         </div>
       </div>
     `;
@@ -213,7 +214,7 @@ function createColorCard(colorObj, isColumnDisabled, index, animMode = null, har
     const copyHint = card.querySelector(".copy-hint");
     card.classList.add("is-copied");
     if (copyHint) copyHint.textContent = "✓ Copiado";
-    copyToClipboard(card.dataset.formattedColor || formatted);
+    copyColorText(card.dataset.formattedColor || formatted);
     setTimeout(() => {
       card.classList.remove("is-copied");
       if (copyHint) copyHint.textContent = isColumnDisabled ? "Inactiva" : "Copiar";
@@ -252,7 +253,7 @@ export function renderExtendedPalettes(harmonyData = null) {
         <span class="neutral-token font-mono">${n.token}</span>
         <span class="neutral-val font-mono">${formatted}</span>
       `;
-      chip.addEventListener("click", () => copyToClipboard(formatted));
+      chip.addEventListener("click", () => copyColorText(formatted));
       neutralsGrid.appendChild(chip);
     });
   }
@@ -273,7 +274,7 @@ export function renderExtendedPalettes(harmonyData = null) {
         <span class="semantic-val font-mono">${formatted}</span>
         <span class="semantic-wcag font-mono">${wcag.ratio}:1 ${wcag.level}</span>
       `;
-      card.addEventListener("click", () => copyToClipboard(formatted));
+      card.addEventListener("click", () => copyColorText(formatted));
       semanticsGrid.appendChild(card);
     });
   }
@@ -285,15 +286,15 @@ export function renderExtendedPalettes(harmonyData = null) {
     gradients.forEach((grad) => {
       const card = document.createElement("button");
       card.type = "button";
-      card.className = "gradient-preview-card";
+      card.className = "gradient-preview-card back2 border4 border4-hover br10";
       card.innerHTML = `
         <div class="gradient-preview-swatch" style="background: ${grad.css};"></div>
         <div class="gradient-preview-meta">
-          <span class="gradient-preview-title bold600">${escapeHtml(grad.title)}</span>
-          <span class="gradient-preview-css font-mono">${escapeHtml(grad.css)}</span>
+          <span class="gradient-preview-title texto bold600 x18">${escapeHtml(grad.title)}</span>
+          <span class="gradient-preview-css textc font-mono x16 truncate">${escapeHtml(grad.css)}</span>
         </div>
       `;
-      card.addEventListener("click", () => copyToClipboard(`background: ${grad.css};`));
+      card.addEventListener("click", () => copyColorText(`background: ${grad.css};`));
       gradientsGrid.appendChild(card);
     });
   }
@@ -314,6 +315,7 @@ export function renderHarmonies(options = {}) {
   }
 
   renderHeroSeed({ skipTrackRebuild: !!options.skipHeroRebuild });
+  syncVariationsStepper();
   if (typeof renderCombinedPalettePanel === "function") {
     renderCombinedPalettePanel();
   }
@@ -364,11 +366,11 @@ export function renderHarmonies(options = {}) {
         const isMobileVisible = key === state.mobileSelectedHarmony;
 
         const column = document.createElement("div");
-        column.className = `harmony-column flex-column gap12 ${isColumnDisabled ? "harmony-column-disabled" : ""} ${!isDesktopVisible ? "desktop-hidden" : ""} ${isMobileVisible ? "is-mobile-visible" : ""}`;
+        column.className = `harmony-column back2 border4 border4-hover br14 pt16 pb16 pl12 pr12 flex-column gap12 ${isColumnDisabled ? "harmony-column-disabled" : ""} ${!isDesktopVisible ? "desktop-hidden" : ""} ${isMobileVisible ? "is-mobile-visible" : ""}`;
         column.dataset.harmonyKey = key;
 
         const title = document.createElement("h3");
-        title.className = "harmony-title bold600 text-center";
+        title.className = "harmony-title x18 bold600 texto text-center m0 mb10";
         if (isColumnDisabled) {
           title.innerHTML = `${item.rule.name} <span class="badge-disabled">(Desactivada)</span>`;
         } else if (isPureBlackOrWhite && key === "monochromatic") {
@@ -404,7 +406,7 @@ export function renderHarmonies(options = {}) {
 
         const title = column.querySelector(".harmony-title");
         if (title) {
-          title.className = "harmony-title bold600 text-center";
+          title.className = "harmony-title x18 bold600 texto text-center m0 mb10";
           if (isColumnDisabled) {
             title.innerHTML = `${item.rule.name} <span class="badge-disabled">(Desactivada)</span>`;
           } else if (isPureBlackOrWhite && key === "monochromatic") {
@@ -634,26 +636,75 @@ export function setSeedColor(hex, syncPicker = true, options = {}) {
 }
 
 /**
- * Modifica la cantidad de variaciones (6-15 en estándar, 6-20 en Premium/OKLCH).
- *
- * @param {number} delta Cambio (+1 o -1).
+ * Sincroniza el widget nativo stepperInput (#variationCountInput) con state.variations y getMaxVariations().
  */
-export function changeVariations(delta) {
+function syncVariationsStepper() {
   const maxVar = getMaxVariations();
+  if (state.variations > maxVar) {
+    state.variations = maxVar;
+  }
+  const variationsLabel = document.getElementById("variationsLabel");
+  if (variationsLabel) {
+    variationsLabel.textContent = `Variaciones (6-${maxVar}):`;
+  }
+
+  const input = document.getElementById("variationCountInput");
+  if (!input) return;
+
+  const prevMax = input.getAttribute("max");
+  input.setAttribute("max", String(maxVar));
+  input.value = String(state.variations);
+
+  const sibling = input.nextElementSibling;
+  if (prevMax !== String(maxVar) && sibling && sibling.classList.contains("ui-stepper")) {
+    sibling.remove();
+    delete input.dataset.stepperInitialized;
+    window.__fmeStepperController?.refresh();
+    return;
+  }
+
+  if (sibling && sibling.classList.contains("ui-stepper")) {
+    const field = sibling.querySelector(".ui-stepper-field");
+    const decBtn = sibling.querySelector(".ui-stepper-dec");
+    const incBtn = sibling.querySelector(".ui-stepper-inc");
+    if (field && field.value !== String(state.variations)) {
+      field.value = String(state.variations);
+    }
+    if (decBtn) decBtn.disabled = state.variations <= 6;
+    if (incBtn) incBtn.disabled = state.variations >= maxVar;
+  }
+}
+
+/**
+ * Aplica un nuevo valor de variaciones (6-15 en estándar, 6-20 en Premium/OKLCH).
+ *
+ * @param {number} targetCount Cantidad deseada.
+ */
+export function setVariationsCount(targetCount) {
+  const maxVar = getMaxVariations();
+  const parsed = Math.round(Number(targetCount));
+  if (!Number.isFinite(parsed)) return;
+  const next = Math.max(6, Math.min(maxVar, parsed));
   const current = state.variations;
-  const next = Math.max(6, Math.min(maxVar, current + delta));
   if (next !== current) {
     state.variations = next;
     try {
       localStorage.setItem("coloristia_variations", String(next));
     } catch (_) {}
-
-    const countDisplay = document.getElementById("variationCountDisplay");
-    if (countDisplay) {
-      countDisplay.textContent = next;
-    }
-    renderHarmonies({ variationChange: delta > 0 ? "add" : "remove" });
+    syncVariationsStepper();
+    renderHarmonies({ variationChange: next > current ? "add" : "remove" });
+  } else {
+    syncVariationsStepper();
   }
+}
+
+/**
+ * Modifica la cantidad de variaciones (6-15 en estándar, 6-20 en Premium/OKLCH).
+ *
+ * @param {number} delta Cambio (+1 o -1).
+ */
+export function changeVariations(delta) {
+  setVariationsCount(state.variations + delta);
 }
 
 /**
@@ -720,24 +771,14 @@ export async function changeColorEngine(engine) {
   if (target === "oklch" && !can("engine.oklch")) {
     const engineSelect = document.getElementById("colorEngineSelect");
     if (engineSelect) engineSelect.value = state.colorEngine;
-    if (isStudioExtendedVisible()) {
-      showToast("El motor perceptual OKLCH está disponible en Modo Premium.", "info");
-      if (typeof openPremiumTeaserModal === "function") {
-        openPremiumTeaserModal("Motor Perceptual OKLCH y hasta 20 variaciones");
-      }
+    if (isStudioExtendedVisible() && typeof openPremiumTeaserModal === "function") {
+      openPremiumTeaserModal("Motor Perceptual OKLCH y hasta 20 variaciones");
     }
     return;
   }
 
   state.colorEngine = target;
-  const maxVar = getMaxVariations();
-  if (state.variations > maxVar) {
-    state.variations = maxVar;
-  }
-  const variationsLabel = document.getElementById("variationsLabel");
-  if (variationsLabel) {
-    variationsLabel.textContent = `Variaciones (6-${maxVar}):`;
-  }
+  syncVariationsStepper();
 
   syncPickerUI();
   renderHarmonies();
@@ -758,7 +799,6 @@ export async function changeColorEngine(engine) {
 export async function saveCurrentProject() {
   if (!state.isLoggedIn) {
     openModal("loginModal");
-    showToast("Inicia sesión para guardar tus proyectos.", "info");
     return;
   }
 
@@ -792,7 +832,6 @@ export async function saveCurrentProject() {
       body: formData
     });
     if (res.status === "success") {
-      showToast(res.message, "success");
       if (res.project) {
         state.projects.unshift(res.project);
         if (state.userPalettes.length < MAX_USER_PALETTES) {
@@ -811,10 +850,10 @@ export async function saveCurrentProject() {
         renderProjectsList();
       }
     } else {
-      showToast(res.message || "Error al guardar el proyecto.", "error");
+      notifyApp(res.message || "Error al guardar el proyecto.", "danger");
     }
   } catch (_) {
-    showToast("Error de conexión al guardar el proyecto.", "error");
+    notifyApp("Error de conexión al guardar el proyecto.", "danger");
   }
 }
 
@@ -845,12 +884,11 @@ export async function renameProject(projectId, newName) {
         renderHeroSeed();
       }
       renderProjectsList();
-      showToast(res.message, "success");
     } else {
-      showToast(res.message || "Error al renombrar el proyecto.", "error");
+      notifyApp(res.message || "Error al renombrar el proyecto.", "danger");
     }
   } catch (_) {
-    showToast("Error de conexión al renombrar.", "error");
+    notifyApp("Error de conexión al renombrar.", "danger");
   }
 }
 
@@ -895,12 +933,11 @@ export async function deleteProject(projectId) {
       }
 
       renderProjectsList();
-      showToast(res.message, "success");
     } else {
-      showToast(res.message || "Error al eliminar el proyecto.", "error");
+      notifyApp(res.message || "Error al eliminar el proyecto.", "danger");
     }
   } catch (_) {
-    showToast("Error de conexión al eliminar.", "error");
+    notifyApp("Error de conexión al eliminar.", "danger");
   }
 }
 
@@ -945,7 +982,7 @@ export function renderProjectsList() {
   if (!container) return;
 
   if (state.isLoadingProjects) {
-    container.innerHTML = `<div class="empty-projects text-center py30 flex-column gap10"><p class="text-secondary text-base">Cargando tus paletas guardadas...</p></div>`;
+    container.innerHTML = `<div class="empty-projects text-center pt30 pb30 flex-column gap10"><p class="textc x18">Cargando tus paletas guardadas...</p></div>`;
     return;
   }
 
@@ -960,9 +997,9 @@ export function renderProjectsList() {
 
   if (filteredProjects.length === 0) {
     container.innerHTML = `
-      <div class="empty-projects text-center py30 flex-column gap10">
-        <p class="text-secondary text-base">${state.projects.length === 0 ? "Aún no has guardado ninguna paleta." : "Sin resultados para tu búsqueda."}</p>
-        <p class="text-inactive text-sm">Escribe el nombre de tu proyecto arriba y haz clic en "Guardar".</p>
+      <div class="empty-projects text-center pt30 pb30 flex-column gap10">
+        <p class="textc x18">${state.projects.length === 0 ? "Aún no has guardado ninguna paleta." : "Sin resultados para tu búsqueda."}</p>
+        <p class="inactive x16">Escribe el nombre de tu proyecto arriba y haz clic en "Guardar".</p>
       </div>
     `;
     return;
@@ -978,19 +1015,19 @@ export function renderProjectsList() {
     ).join("");
 
     const tagsHtml = Array.isArray(proj.tags) && proj.tags.length > 0
-      ? `<div class="flex-row gap6 flex-wrap mt4">${proj.tags.slice(0, 4).map((t) => `<span class="project-tag-pill">${escapeHtml(t)}</span>`).join("")}</div>`
+      ? `<div class="flex-row gap6 wrap mt4">${proj.tags.slice(0, 4).map((t) => `<span class="project-tag-pill">${escapeHtml(t)}</span>`).join("")}</div>`
       : "";
 
     const item = document.createElement("div");
-    item.className = `project-item flex-row items-center justify-between gap16 p12 br8 ${isLoaded ? "project-item-active" : ""}`;
+    item.className = `project-item back2 border4 br10 p12 flex-row center-between gap14 ${isLoaded ? "project-item-active border6" : ""}`;
 
     item.innerHTML = `
-      <div class="flex-row items-center gap14" style="flex: 1; min-width: 0;">
+      <div class="project-info-main flex-row center-start gap14">
         <div class="project-swatch-box br8 flex-row overflow-hidden" style="width: 48px; height: 44px; flex-shrink: 0; box-shadow: 0 2px 8px ${proj.hex_color}66;">${swatchHtml}</div>
-        <div class="flex-column" style="min-width: 0;">
-          <div class="flex-row items-center gap8">
+        <div class="project-info-text flex-column">
+          <div class="flex-row center-start gap8 wrap">
             <span class="project-name-wrap">
-              <span class="project-name bold600 text-white font-truncate">${escapeHtml(proj.project_name)}</span>
+              <span class="project-name bold600 texto truncate">${escapeHtml(proj.project_name)}</span>
             </span>
             <button type="button" class="btn-icon-rename" title="Renombrar paleta" data-id="${proj.id}" aria-label="Renombrar">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
@@ -1001,8 +1038,8 @@ export function renderProjectsList() {
           ${tagsHtml}
         </div>
       </div>
-      <div class="flex-row items-center gap10 flex-shrink-0">
-        <button type="button" class="btn-load-palette" data-id="${proj.id}">${isLoaded ? "Activa" : "Cargar"}</button>
+      <div class="project-actions flex-row center-start gap10">
+        <button type="button" class="btn-load-palette back6-hover textw bold600 br8 border-none pointer" data-id="${proj.id}">${isLoaded ? "Activa" : "Cargar"}</button>
         <button type="button" class="btn-delete-palette" data-id="${proj.id}" title="Eliminar paleta" aria-label="Eliminar">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="3 6 5 6 21 6"></polyline>
@@ -1014,15 +1051,22 @@ export function renderProjectsList() {
 
     item.querySelector(".btn-load-palette").addEventListener("click", () => {
       if (Array.isArray(proj.seeds) && proj.seeds.length > 0) {
-        state.seeds = proj.seeds.map((s, idx) => ({
+        const seedCap = getMaxSeedsLimit();
+        state.seeds = proj.seeds.slice(0, seedCap).map((s, idx) => ({
           id: `seed-${idx + 1}`,
           hex: normalizeHex6(s.hex) || proj.hex_color,
           name: idx === 0 ? "Primario" : idx === 1 ? "Secundario" : `Acento ${idx}`,
           role: s.role || (idx === 0 ? "primary" : idx === 1 ? "secondary" : "accent"),
           locked: false
         }));
-        if (proj.combine_mode) state.combineMode = proj.combine_mode;
+        state.activeSeedIndex = 0;
+        state.combineMode = resolveAutoCombineMode(state.seeds.length);
         if (proj.harmony_key && HARMONY_RULES[proj.harmony_key]) state.activeHarmony = proj.harmony_key;
+      } else {
+        const fallbackHex = normalizeHex6(proj.hex_color) || state.currentColor;
+        state.seeds = [{ id: "seed-primary", hex: fallbackHex, name: "Primario", role: "primary", locked: false }];
+        state.activeSeedIndex = 0;
+        state.combineMode = "single";
       }
 
       const existingIdx = state.userPalettes.findIndex((p) => Number(p.id) === Number(proj.id));
@@ -1033,12 +1077,11 @@ export function renderProjectsList() {
         renderHarmonies();
         renderProjectsList();
         closeModal("projectsModal");
-        showToast(`Paleta activa: ${proj.project_name}`);
         return;
       }
 
       if (state.userPalettes.length >= MAX_USER_PALETTES) {
-        showToast(`Límite alcanzado: máximo ${MAX_USER_PALETTES} paletas activas en el panel.`, "warning");
+        notifyApp(`Límite alcanzado: máximo ${MAX_USER_PALETTES} paletas activas en el panel.`, "caution");
         return;
       }
 
@@ -1056,7 +1099,6 @@ export function renderProjectsList() {
       closeModal("projectsModal");
       renderHarmonies();
       renderProjectsList();
-      showToast(`Paleta "${proj.project_name}" cargada al panel.`, "success");
     });
 
     const renameBtn = item.querySelector(".btn-icon-rename");
@@ -1449,10 +1491,15 @@ export function initColoristia() {
     loadWorkspaceFromStorage();
   }
 
-  const variationCountDisplay = document.getElementById("variationCountDisplay");
-  if (variationCountDisplay) {
-    variationCountDisplay.textContent = state.variations;
+  const seedCap = getMaxSeedsLimit();
+  if (state.seeds.length > seedCap) {
+    state.seeds = state.seeds.slice(0, seedCap);
   }
+  state.currentColor = state.seeds[0]?.hex || state.currentColor;
+  state.defaultColor = state.seeds[0]?.hex || state.defaultColor;
+  state.combineMode = resolveAutoCombineMode(state.seeds.length);
+
+  syncVariationsStepper();
 
   if (state.isLoggedIn) {
     loadUserProjects();
@@ -1478,11 +1525,18 @@ export function initColoristia() {
     engineSelect.addEventListener("change", (e) => changeColorEngine(e.target.value));
   }
 
-  // Stepper de variaciones
-  const decBtn = document.getElementById("decreaseVariationsBtn");
-  const incBtn = document.getElementById("increaseVariationsBtn");
-  if (decBtn) decBtn.addEventListener("click", () => changeVariations(-1));
-  if (incBtn) incBtn.addEventListener("click", () => changeVariations(1));
+  // Stepper nativo de variaciones (stepperInput.js)
+  const variationInput = document.getElementById("variationCountInput");
+  if (variationInput) {
+    const handleVariationEvent = (e) => {
+      const val = Number.parseInt(e.target.value, 10);
+      if (Number.isFinite(val)) {
+        setVariationsCount(val);
+      }
+    };
+    variationInput.addEventListener("input", handleVariationEvent);
+    variationInput.addEventListener("change", handleVariationEvent);
+  }
 
   // Deshacer / Rehacer y Compartir URL
   const undoBtn = document.getElementById("undoColorBtn");
@@ -1543,7 +1597,6 @@ export function initColoristia() {
           }
           renderHarmonies();
           renderProjectsList();
-          showToast("Paleta retirada del panel.", "info");
         }
         return;
       }
@@ -1560,7 +1613,6 @@ export function initColoristia() {
             state.currentColor = pal.hex;
             syncPickerFromColor(state.currentColor);
             renderHarmonies();
-            showToast(`Paleta activa: ${pal.name || pal.hex}`);
           }
         }
         return;
@@ -1578,7 +1630,6 @@ export function initColoristia() {
             state.currentColor = pal.hex;
             syncPickerFromColor(state.currentColor);
             renderHarmonies();
-            showToast(`Paleta activa: ${pal.name || pal.hex}`);
           } else {
             toggleColorPicker(circleUser);
           }
@@ -1595,7 +1646,6 @@ export function initColoristia() {
           state.currentColor = state.defaultColor;
           syncPickerFromColor(state.currentColor);
           renderHarmonies();
-          showToast(`Color base activo: ${state.defaultColor}`);
         }
         return;
       }
@@ -1609,7 +1659,6 @@ export function initColoristia() {
           state.currentColor = state.defaultColor;
           syncPickerFromColor(state.currentColor);
           renderHarmonies();
-          showToast(`Color base activo: ${state.defaultColor}`);
         } else {
           toggleColorPicker(circleDefault);
         }
@@ -1628,7 +1677,6 @@ export function initColoristia() {
       syncPickerFromColor(state.currentColor);
       renderHarmonies();
       renderProjectsList();
-      showToast("Se han borrado las paletas del panel.", "info");
     });
   }
 
@@ -1691,21 +1739,6 @@ export function initColoristia() {
       if (fmt) renderExportCode(fmt);
     });
   });
-
-  const copyExportBtn = document.getElementById("copyExportCodeBtn");
-  if (copyExportBtn) {
-    copyExportBtn.addEventListener("click", () => {
-      const previewEl = document.getElementById("exportCodePreview");
-      if (!previewEl) return;
-      copyToClipboard(previewEl.textContent);
-      const btnText = document.getElementById("copyExportCodeBtnText");
-      if (btnText) {
-        const orig = btnText.textContent;
-        btnText.textContent = "✓ ¡Código Copiado!";
-        setTimeout(() => { btnText.textContent = orig; }, 1400);
-      }
-    });
-  }
 
   const downloadPngBtn = document.getElementById("downloadExportPngBtn");
   if (downloadPngBtn) {
@@ -1786,7 +1819,7 @@ export function initColoristia() {
     btn.addEventListener("click", () => {
       const color = btn.dataset.color;
       if (!color) return;
-      copyToClipboard(color);
+      copyColorText(color);
       const hint = btn.querySelector(".palette-text-copy-hint");
       if (hint) {
         const orig = hint.textContent;
@@ -1852,13 +1885,12 @@ export function initColoristia() {
       try {
         const res = await apiRequest("/autenticacion/ingresar", { method: "POST", body: formData });
         if (res.status === "success") {
-          showToast(res.message, "success");
-          setTimeout(() => window.location.reload(), 600);
+          window.location.reload();
         } else {
-          showToast(res.message || "Credenciales incorrectas.", "error");
+          notifyApp(res.message || "Credenciales incorrectas.", "danger");
         }
       } catch (_) {
-        showToast("Error de conexión al iniciar sesión.", "error");
+        notifyApp("Error de conexión al iniciar sesión.", "danger");
       }
     });
   }
@@ -1872,13 +1904,12 @@ export function initColoristia() {
       try {
         const res = await apiRequest("/autenticacion/registro", { method: "POST", body: formData });
         if (res.status === "success") {
-          showToast(res.message, "success");
-          setTimeout(() => window.location.reload(), 600);
+          window.location.reload();
         } else {
-          showToast(res.message || "Error al registrarse.", "error");
+          notifyApp(res.message || "Error al registrarse.", "danger");
         }
       } catch (_) {
-        showToast("Error de conexión al registrar.", "error");
+        notifyApp("Error de conexión al registrar.", "danger");
       }
     });
   }
@@ -1894,8 +1925,6 @@ export function initColoristia() {
     btn.addEventListener("click", () => {
       if (typeof openPremiumTeaserModal === "function") {
         openPremiumTeaserModal(btn.dataset.openProTeaser || "Estudio Pro");
-      } else {
-        showToast("Esta función forma parte del Estudio Pro de Coloristia.", "info");
       }
     });
   });
@@ -1903,9 +1932,9 @@ export function initColoristia() {
   // Inicializar plugins del framework
   if (!window.__floatingScrollInstance) {
     if (typeof window.floatingScroll === "function") {
-      try { window.floatingScroll(8, "var(--color-primary-brand, #8b5cf6)", ""); } catch (_) {}
+      try { window.floatingScroll(8, "var(--back-color6, #A33236)", ""); } catch (_) {}
     } else if (typeof window.FloatingScroll === "function") {
-      try { new window.FloatingScroll(8, "var(--color-primary-brand, #8b5cf6)", ""); } catch (_) {}
+      try { new window.FloatingScroll(8, "var(--back-color6, #A33236)", ""); } catch (_) {}
     }
   }
   ensureAccessibleFloatingScroll();
@@ -1915,6 +1944,7 @@ export function initColoristia() {
   }
 
   renderHarmonies({ isInitial: true });
+  document.documentElement.classList.remove("js-loading");
 }
 
 /**

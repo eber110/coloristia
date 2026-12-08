@@ -7,7 +7,7 @@
             "schedule": null,
             "layout": {
                 "font": "'Roboto', 'Helvetica Neue', Arial, sans-serif",
-                "fontSize": "18px",
+                "fontSize": "16px",
                 "widthWindow": "1500px",
                 "scrollbarWidth": "thin",
                 "scrollbarHide": "none",
@@ -39,35 +39,49 @@
                 ]
             },
             "light": {
-                "body": "#FFF9E5",
+                "body": "#F4F6FA",
                 "text": {
-                    "primary": "#00124D",
-                    "secondary": "#FFF9E5",
-                    "inactive": "#bdbdbd"
+                    "primary": "#0F172A",
+                    "secondary": "#475569",
+                    "inactive": "#64748B"
                 },
                 "colors": [
-                    "#FFC7B3",
-                    "#B3FFED",
-                    "#B3C4FF"
+                    "#FFFFFF",
+                    "#F1F5F9",
+                    "#FFFFFF",
+                    "#CBD5E1",
+                    "#94A3B8",
+                    "#B83238",
+                    "#881D21",
+                    "#E8EDF5"
                 ]
             },
             "dark": {
-                "auto": true,
-                "body": "#092743",
+                "auto": false,
+                "body": "#0B0D13",
                 "text": {
-                    "primary": "#e6f3ff",
-                    "secondary": "#051c31",
-                    "inactive": "#bdbdbd"
+                    "primary": "#F8FAFC",
+                    "secondary": "#CBD5E1",
+                    "inactive": "#94A3B8"
                 },
-                "colors": []
+                "colors": [
+                    "#12151F",
+                    "#171B27",
+                    "#1B202E",
+                    "#262C3D",
+                    "#3B445E",
+                    "#A33236",
+                    "#F1A7A9",
+                    "#0E111A"
+                ]
             },
             "status": {
-                "success": "#00b900",
-                "hoverSuccess": "#04ea04",
-                "caution": "#ff8c00",
-                "hoverCaution": "#fead4b",
-                "danger": "#ff0000",
-                "hoverDanger": "#fc6161"
+                "success": "#10B981",
+                "hoverSuccess": "#059669",
+                "caution": "#F59E0B",
+                "hoverCaution": "#D97706",
+                "danger": "#EF4444",
+                "hoverDanger": "#DC2626"
             },
             "charts": {
                 "color": "texto",
@@ -83,34 +97,34 @@
             },
             "inputs": {
                 "preset": "soft",
-                "triggerBg": "back1",
+                "triggerBg": "back3",
                 "triggerText": "texto",
-                "triggerBorder": "textc",
+                "triggerBorder": "back4",
                 "surfaceBg": "back1",
                 "surfaceText": "texto",
                 "surfaceMuted": "text-inactive",
-                "surfaceBorder": "textc",
+                "surfaceBorder": "back4",
                 "placeholderColor": "text-inactive",
-                "secondaryText": "text-inactive",
+                "secondaryText": "textc",
                 "btnPrimaryBg": "back6",
                 "btnPrimaryText": "textw",
                 "btnPrimaryBorder": "transparent",
                 "btnSecondaryBg": "back2",
                 "btnSecondaryText": "texto",
                 "btnSecondaryBorder": "transparent",
-                "accentColor": "color2",
-                "accentText": "textb",
-                "trackBg": "back2",
+                "accentColor": "back6",
+                "accentText": "textw",
+                "trackBg": "back4",
                 "thumbBg": "textw",
-                "scrollbarColor": "color2",
-                "focusRing": "color2",
+                "scrollbarColor": "back5",
+                "focusRing": "back6",
                 "shadow": "soft",
                 "width": "100%",
                 "borderWidth": 1,
                 "focusOutline": false,
-                "radius": 15,
+                "radius": 8,
                 "touchSize": 44,
-                "fontSize": 14,
+                "fontSize": 18,
                 "placeholderSize": 14,
                 "secondaryFontSize": 12,
                 "gap": 8,

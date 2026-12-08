@@ -14,47 +14,47 @@ $hasAdminAccess = !empty($isAdmin);
 $canShowStudioSwitch = !empty($showPremiumUi);
 $currentMode = $activeMode ?? "standard";
 ?>
-<header class="coloristia-nav flex-row items-center justify-between flex-wrap gap10">
-  <div class="flex-row center-center gap10">
+<header class="coloristia-nav w100 flex-row center-between wrap gap12 pt20 pb20 border-b-4">
+  <div class="flex-row center-center gap12">
     <figure class="hpx30 brand-logo-wrap">
       <img src="<?= LOGOPAG ?>" alt="Logotipo Coloristia" class="cover" width="30" height="30">
     </figure>
-    <h1 class="brand-title bold800" style="margin: 0; line-height: 1.1;">Coloristia</h1>
+    <h1 class="brand-title x24 bold800 texto tracking-tight m0 line-h11">Coloristia</h1>
     <?php if ($canShowStudioSwitch && $hasPremiumAccess): ?>
       <button
         type="button"
         id="studioModeToggleBtn"
-        class="studio-mode-switch <?= $currentMode === 'premium' ? 'is-premium' : '' ?>"
+        class="studio-mode-switch back3 border4 texto x18 pointer transition <?= $currentMode === 'premium' ? 'is-premium' : '' ?>"
         title="Alternar entre Modo Estándar y Modo Premium"
       >
         <span class="studio-mode-dot"></span>
         <span><?= $currentMode === 'premium' ? e(__('coloristia.mode_premium')) : e(__('coloristia.mode_standard')) ?></span>
       </button>
     <?php elseif ($canShowStudioSwitch): ?>
-      <button type="button" id="openProBenefitsBtn" class="studio-mode-switch" title="Descubre las funciones del Estudio Pro">
+      <button type="button" id="openProBenefitsBtn" class="studio-mode-switch back3 border4 texto x18 pointer transition" title="Descubre las funciones del Estudio Pro">
         <span><?= e(__('coloristia.standard_short')) ?></span>
         <span class="pro-badge-pill">PRO</span>
       </button>
     <?php endif; ?>
   </div>
 
-  <div class="nav-actions flex-row items-center gap12 flex-wrap">
+  <div class="nav-actions flex-row center-end gap12 wrap">
     <?php if ($hasAdminAccess): ?>
-      <button type="button" id="openAdminRolesBtn" class="btn btn-outline btn-sm" title="Gestionar roles aditivos">
-        <?= svg("sliders", "icon-xs") ?>
+      <button type="button" id="openAdminRolesBtn" class="btn btn-outline btn-sm border4 border4-hover texto back-none br8 pointer" title="Gestionar roles aditivos">
+        <?= svg("sliders", "ico") ?>
         <span><?= e(__('coloristia.roles_btn')) ?></span>
       </button>
     <?php endif; ?>
 
     <?php if ($isLoggedIn && !empty($user)): ?>
-      <span class="nav-greeting text-muted">Hola, <strong class="text-white bold600"><?= e($user['username'] ?? 'Usuario') ?></strong></span>
-      <form action="/autenticacion/salir" method="POST" style="margin: 0; display: inline;">
+      <span class="nav-greeting textc">Hola, <strong class="texto bold600"><?= e($user['username'] ?? 'Usuario') ?></strong></span>
+      <form action="/autenticacion/salir" method="POST" class="m0 inline">
         <?= csrf_field() ?>
-        <button type="submit" class="btn btn-outline btn-sm">Salir</button>
+        <button type="submit" class="btn btn-outline btn-sm border4 border4-hover texto back-none br8 pointer">Salir</button>
       </form>
     <?php else: ?>
-      <button type="button" id="openLoginModalBtn" class="btn btn-outline btn-sm">Ingresar</button>
-      <button type="button" id="openRegisterModalBtn" class="btn btn-primary btn-sm bold600">Registrarse</button>
+      <button type="button" id="openLoginModalBtn" class="btn btn-outline btn-sm border4 border4-hover texto back-none br8 pointer">Ingresar</button>
+      <button type="button" id="openRegisterModalBtn" class="btn btn-primary btn-sm back6-hover textw border-none br8 bold600 pointer">Registrarse</button>
     <?php endif; ?>
   </div>
 </header>

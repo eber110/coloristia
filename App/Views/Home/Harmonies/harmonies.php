@@ -9,21 +9,21 @@
 $isProActive = !empty($isPremium) && (($activeMode ?? "standard") === "premium");
 $showAdvancedViews = !empty($showPremiumUi);
 ?>
-<section class="harmonies-section">
-  <div class="harmonies-header">
+<section class="harmonies-section back1 border4 br14 p24 p-sml-16 mt20 w100">
+  <div class="harmonies-header w100 flex-row center-between wrap gap16 pb18 mb22 border-b-4">
     <!-- Section title -->
-    <div class="harmonies-title-group flex-wrap">
-      <h2 class="harmonies-title bold800">
-        Combinaciones <span id="baseColorLabel" class="base-color-pill font-mono bold600">#C42127</span>
+    <div class="harmonies-title-group flex-row center-start wrap gap12">
+      <h2 class="harmonies-title x24 bold800 texto m0">
+        Combinaciones <span id="baseColorLabel" class="base-color-pill back2 color7 border7 br8 font-mono bold600"></span>
       </h2>
     </div>
 
     <!-- Save Project Bar -->
-    <div class="save-project-bar flex-wrap">
+    <div class="save-project-bar flex-row center-end wrap gap10">
       <input
         type="text"
         id="projectNameInput"
-        class="input-control"
+        class="input-control back3 border4 texto br8 hpx44 x18"
         placeholder="Nombre del proyecto"
         data-auto="true"
         aria-label="Nombre del proyecto"
@@ -32,9 +32,8 @@ $showAdvancedViews = !empty($showPremiumUi);
         <input
           type="text"
           id="projectFolderInput"
-          class="input-control"
+          class="input-control back3 border4 texto br8 hpx44 x18 wpx-max145"
           placeholder="Carpeta (opcional)"
-          style="max-width: 145px;"
           aria-label="Carpeta del proyecto"
         >
         <input
@@ -46,25 +45,28 @@ $showAdvancedViews = !empty($showPremiumUi);
           aria-label="Etiquetas del proyecto"
         >
       <?php endif; ?>
-      <button type="button" id="saveProjectBtn" class="btn-primary bold600">
+      <button type="button" id="saveProjectBtn" class="btn-primary back6-hover textw bold600 br8 border-none pointer">
         Guardar
       </button>
     </div>
   </div>
 
-  <!-- Compositor Multi-Semilla (visible al combinar 2+ semillas) -->
-  <div id="multiSeedComposerPanel" class="multi-seed-composer-panel flex-column gap12 mb16" style="display: none;">
-    <div class="flex-row justify-between items-center flex-wrap gap8">
-      <div>
-        <h3 id="multiSeedResultTitle" class="composer-panel-title bold800 text-white" style="margin: 0;">Sistema UI 60–30–10</h3>
-        <p id="multiSeedResultDesc" class="composer-panel-desc text-muted" style="margin: 4px 0 0 0;"></p>
+  <!-- Compositor Multi-Semilla (automático al combinar 2+ semillas) -->
+  <div id="multiSeedComposerPanel" class="multi-seed-composer-panel back2 border4 br12 p18 flex-column gap18 mb16" style="display: none;">
+    <div id="multiSeedPrimaryBlock" class="flex-column gap10">
+      <div class="flex-row center-between wrap gap8">
+        <div>
+          <h3 id="multiSeedResultTitle" class="composer-panel-title bold800 texto m0">Puente de Dos Colores</h3>
+          <p id="multiSeedResultDesc" class="composer-panel-desc textc mt4 mb0"></p>
+        </div>
       </div>
+      <div id="multiSeedResultGrid" class="multi-seed-result-grid"></div>
     </div>
-    <div id="multiSeedResultGrid" class="multi-seed-result-grid"></div>
+    <div id="multiSeedExtraSections" class="flex-column gap16"></div>
   </div>
 
   <!-- Card de Colores de Texto Armónicos (Acordeón colapsado por defecto) -->
-  <div id="paletteTextColorsCard" class="palette-text-card is-collapsed">
+  <div id="paletteTextColorsCard" class="palette-text-card back2 border4 br14 mb24 is-collapsed">
     <button
       type="button"
       id="paletteTextAccordionToggle"
@@ -74,19 +76,19 @@ $showAdvancedViews = !empty($showPremiumUi);
       title="Mostrar / Ocultar colores de texto y fondo armónicos"
     >
       <div class="palette-text-card-title-group">
-        <span class="palette-text-badge-icon">
-          <?= svg("font", "icon-sm textw") ?>
+        <span class="palette-text-badge-icon back1 color7 border7">
+          <?= svg("font", "wpx18 hpx18") ?>
         </span>
         <div class="palette-text-title-wrapper">
-          <h3 class="palette-text-card-title bold600">Colores de Texto y Fondo Armónicos</h3>
-          <p class="palette-text-card-subtitle">
+          <h3 class="palette-text-card-title bold600 texto m0">Colores de Texto y Fondo Armónicos</h3>
+          <p class="palette-text-card-subtitle textc m0">
             El tono más claro y más oscuro de la paleta elegida aplicados como fondo y texto de alto contraste.
           </p>
         </div>
       </div>
 
       <div class="palette-text-chevron-wrapper">
-        <span class="palette-text-chevron-icon" id="paletteTextChevron">
+        <span class="palette-text-chevron-icon back3 textc" id="paletteTextChevron">
           <?= svg("angle-d", "palette-text-chevron-svg") ?>
         </span>
       </div>
@@ -96,8 +98,8 @@ $showAdvancedViews = !empty($showPremiumUi);
     <div id="paletteTextAccordionCollapse" class="palette-text-accordion-collapse" style="display: none;">
       <div class="palette-text-toolbar">
         <div class="palette-text-harmony-picker">
-          <label for="textColorHarmonySelect" class="palette-text-picker-label">Armonía:</label>
-          <select id="textColorHarmonySelect" class="select-control" aria-label="Elegir armonía para texto">
+          <label for="textColorHarmonySelect" class="palette-text-picker-label x16 textc">Armonía:</label>
+          <select id="textColorHarmonySelect" class="select-control back3 border4 texto br8 x18" aria-label="Elegir armonía para texto">
             <option value="monochromatic">Monocromática</option>
             <option value="complementary">Complementaria</option>
             <option value="analogousStandard">Análoga</option>
@@ -116,16 +118,16 @@ $showAdvancedViews = !empty($showPremiumUi);
 
       <div class="palette-text-card-body">
         <!-- Dark Text (para fondos claros) -->
-        <div class="palette-text-sample-block is-dark-sample" id="darkTextSampleBlock">
+        <div class="palette-text-sample-block back1 border4 br12 p14" id="darkTextSampleBlock">
           <div class="palette-text-sample-header">
             <div class="palette-text-role">
               <span class="palette-text-dot" id="darkTextDot"></span>
-              <span class="palette-text-role-name">Texto Oscuro</span>
-              <span class="palette-text-role-badge">Sobre fondo claro de paleta</span>
+              <span class="palette-text-role-name texto">Texto Oscuro</span>
+              <span class="palette-text-role-badge textc">Sobre fondo claro de paleta</span>
             </div>
-            <button type="button" class="palette-text-copy-btn" id="copyDarkTextBtn" title="Copiar código de color">
+            <button type="button" class="palette-text-copy-btn back3 border4-hover texto br8 pointer" id="copyDarkTextBtn" title="Copiar código de color">
               <span class="palette-text-color-value font-mono" id="darkTextColorValue">#000000</span>
-              <span class="palette-text-copy-hint">Copiar</span>
+              <span class="palette-text-copy-hint textc">Copiar</span>
             </button>
           </div>
 
@@ -144,16 +146,16 @@ $showAdvancedViews = !empty($showPremiumUi);
         </div>
 
         <!-- Light Text (para fondos oscuros) -->
-        <div class="palette-text-sample-block is-light-sample" id="lightTextSampleBlock">
+        <div class="palette-text-sample-block back1 border4 br12 p14" id="lightTextSampleBlock">
           <div class="palette-text-sample-header">
             <div class="palette-text-role">
               <span class="palette-text-dot" id="lightTextDot"></span>
-              <span class="palette-text-role-name">Texto Claro</span>
-              <span class="palette-text-role-badge">Sobre fondo oscuro de paleta</span>
+              <span class="palette-text-role-name texto">Texto Claro</span>
+              <span class="palette-text-role-badge textc">Sobre fondo oscuro de paleta</span>
             </div>
-            <button type="button" class="palette-text-copy-btn" id="copyLightTextBtn" title="Copiar código de color">
+            <button type="button" class="palette-text-copy-btn back3 border4-hover texto br8 pointer" id="copyLightTextBtn" title="Copiar código de color">
               <span class="palette-text-color-value font-mono" id="lightTextColorValue">#FFFFFF</span>
-              <span class="palette-text-copy-hint">Copiar</span>
+              <span class="palette-text-copy-hint textc">Copiar</span>
             </button>
           </div>
 
@@ -175,27 +177,27 @@ $showAdvancedViews = !empty($showPremiumUi);
   </div>
 
   <!-- Toolbar de Paletas: conmutador de vistas + selector de armonías justo encima del grid -->
-  <div class="palette-views-toolbar">
-    <div id="viewModesSwitcher" class="view-modes-switcher flex-row items-center gap8 flex-wrap" role="tablist" aria-label="Modos de visualización">
-      <button type="button" class="view-mode-tab is-active" data-view-mode="columns" role="tab"><?= e(__('coloristia.view_columns')) ?></button>
-      <button type="button" class="view-mode-tab" data-view-mode="strips" role="tab"><?= e(__('coloristia.view_strips')) ?></button>
+  <div class="palette-views-toolbar flex-row center-between wrap gap12">
+    <div id="viewModesSwitcher" class="view-modes-switcher back8 border4 br10 p4 flex-row center-start wrap gap4" role="tablist" aria-label="Modos de visualización">
+      <button type="button" class="view-mode-tab is-active back6 textw bold600 br8 pointer" data-view-mode="columns" role="tab"><?= e(__('coloristia.view_columns')) ?></button>
+      <button type="button" class="view-mode-tab textc br8 pointer" data-view-mode="strips" role="tab"><?= e(__('coloristia.view_strips')) ?></button>
       <?php if ($showAdvancedViews): ?>
-        <button type="button" class="view-mode-tab" data-view-mode="wheel" role="tab">
+        <button type="button" class="view-mode-tab textc br8 pointer" data-view-mode="wheel" role="tab">
           <?= e(__('coloristia.view_wheel')) ?> <?php if (!$isProActive): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
         </button>
-        <button type="button" class="view-mode-tab" data-view-mode="mockup" role="tab">
+        <button type="button" class="view-mode-tab textc br8 pointer" data-view-mode="mockup" role="tab">
           <?= e(__('coloristia.view_mockup')) ?> <?php if (!$isProActive): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
         </button>
-        <button type="button" class="view-mode-tab" data-view-mode="matrix" role="tab">
+        <button type="button" class="view-mode-tab textc br8 pointer" data-view-mode="matrix" role="tab">
           <?= e(__('coloristia.view_matrix')) ?> <?php if (!$isProActive): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
         </button>
       <?php endif; ?>
     </div>
 
     <!-- Controles de filtrado pertenecientes directamente a las paletas (solo vista Columnas) -->
-    <div id="paletteFilterGroup" class="palette-filter-group no-phone">
-      <label for="harmoniesFilterSelect" class="palette-filter-label">Armonías:</label>
-      <select id="harmoniesFilterSelect" class="select-control palette-filter-select" aria-label="Filtrar tipo de armonías">
+    <div id="paletteFilterGroup" class="palette-filter-group no-phone flex-row center-start gap8">
+      <label for="harmoniesFilterSelect" class="palette-filter-label x16 textc nowrap">Armonías:</label>
+      <select id="harmoniesFilterSelect" class="select-control palette-filter-select back3 border4 texto br8" aria-label="Filtrar tipo de armonías">
         <option value="primary">5 Armonías Principales</option>
         <option value="all">Todas las 12 Armonías</option>
         <option value="extra">Armonías Extendidas y Áurea</option>
@@ -203,8 +205,8 @@ $showAdvancedViews = !empty($showPremiumUi);
     </div>
 
     <div id="mobileHarmonyBar" class="mobile-harmony-bar no-desk no-tablet w100 flex-column gap6">
-      <label for="mobileHarmonySelect" class="control-label">Armonía cromática:</label>
-      <select id="mobileHarmonySelect" class="select-control w100" aria-label="Elegir armonía">
+      <label for="mobileHarmonySelect" class="control-label x16 textc">Armonía cromática:</label>
+      <select id="mobileHarmonySelect" class="select-control back3 border4 texto br8 w100" aria-label="Elegir armonía">
         <option value="monochromatic">Monocromática</option>
         <option value="complementary">Complementaria</option>
         <option value="analogousStandard">Análoga</option>

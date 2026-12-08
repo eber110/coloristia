@@ -92,13 +92,13 @@ class RolesAndCapabilitiesSeeder
       ],
       "subscriber" => [
         ["project.save.basic", "project", "Guardar proyectos de color en la biblioteca personal"],
-        ["seeds.multi.basic", "palette", "Gestionar hasta 8 seeds y combinar 2 seeds en modo básico"],
+        ["seeds.multi.basic", "palette", "Combinar hasta 3 seeds en puente perceptual y sistema UI 60-30-10"],
         ["image.extract.basic", "image", "Extraer paleta básica desde una imagen en el navegador"],
         ["preferences.save", "user", "Guardar preferencias de sistema de color y modo en cuenta"],
       ],
       "premium" => [
         ["mode.premium", "mode", "Acceso completo al Estudio Cromático Premium"],
-        ["seeds.multi.pro", "palette", "Compositor multi-semilla de 3+ seeds y armonización cruzada"],
+        ["seeds.multi.pro", "palette", "Compositor multi-semilla de hasta 6 seeds y armonización cruzada"],
         ["engine.oklch", "palette", "Motor perceptual OKLCH y hasta 20 variaciones por paleta"],
         ["palette.neutrals", "palette", "Generar escala de neutrales tintados 50-950"],
         ["palette.semantics", "palette", "Generar colores semánticos armónicos (Success, Warning, Danger, Info)"],

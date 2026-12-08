@@ -57,6 +57,12 @@ $runner->test('GET / renderiza vista principal, SEO en <head>, inline loader y c
   $r->assert(str_contains($body1, 'rel="modulepreload"'), 'Debe inyectar modulepreload de js.min.js');
   $r->assert(str_contains($body1, 'import * as functionModule'), 'Debe inyectar arrancador JS modular inline');
   $r->assert(str_contains($body1, 'id="heroColorSwatch"'), 'Debe renderizar sección HeroSeed');
+  $r->assert(!str_contains($body1, 'id="combineModeSelect"'), 'No debe renderizar el selector manual Modo');
+  $r->assert(!str_contains($body1, 'id="openImageExtractorBtn"'), 'Visitante no debe ver botón Imagen (solo modo Pro)');
+  $r->assert(!str_contains($body1, 'id="openCuratedGalleryBtn"'), 'Visitante no debe ver botón Curadas (solo modo Pro)');
+  $r->assert(!str_contains($body1, 'id="toolbarAddSeedBtn"'), 'No debe renderizar el botón redundante Agregar Seed');
+  $r->assert(!str_contains($body1, 'background-color: #C42127'), 'No debe inyectar semilla roja SSR #C42127');
+  $r->assert(str_contains($body1, 'html.js-loading .coloristia-wrapper'), 'Debe incluir protección anti-FOUC en la vista inicial');
   $r->assert(str_contains($body1, 'id="harmoniesGrid"'), 'Debe renderizar sección Harmonies');
   $r->assert(str_contains($body1, 'id="loginModal"'), 'Debe renderizar modales');
 

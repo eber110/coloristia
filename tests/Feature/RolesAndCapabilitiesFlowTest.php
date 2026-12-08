@@ -78,26 +78,28 @@ $runner->test('Gating de capacidades 403 para suscriptor y acceso total para due
   ], ['X-Requested-With' => 'XMLHttpRequest']);
   $test->assertStatus(403)->assertJsonPath('required_capability', 'engine.oklch');
 
-  // 3. Suscriptor no puede guardar proyectos con 3+ semillas -> 403
+  // 3. Suscriptor no puede guardar proyectos con 4+ semillas -> 403
   $test->withCsrf()->post('/proyectos/guardar', [
-    'project_name' => 'Tres Semillas',
+    'project_name' => 'Cuatro Semillas',
     'hex_color'    => '#112233',
     'seeds_json'   => json_encode([
       ['hex' => '#112233', 'role' => 'primary'],
       ['hex' => '#445566', 'role' => 'secondary'],
       ['hex' => '#778899', 'role' => 'accent'],
+      ['hex' => '#AABBCC', 'role' => 'accent'],
     ]),
   ], ['X-Requested-With' => 'XMLHttpRequest']);
   $test->assertStatus(403)->assertJsonPath('required_capability', 'seeds.multi.pro');
 
-  // 4. Suscriptor sí puede guardar proyectos de 2 semillas (gancho) -> 200
+  // 4. Suscriptor sí puede guardar proyectos de hasta 3 semillas (Sistema UI 60-30-10) -> 200
   $test->withCsrf()->post('/proyectos/guardar', [
-    'project_name' => 'Dos Semillas Gancho',
+    'project_name' => 'Tres Semillas Estándar',
     'hex_color'    => '#112233',
-    'combine_mode' => 'bridge',
+    'combine_mode' => 'roles',
     'seeds_json'   => json_encode([
       ['hex' => '#112233', 'role' => 'primary'],
-      ['hex' => '#445566', 'role' => 'accent'],
+      ['hex' => '#445566', 'role' => 'secondary'],
+      ['hex' => '#778899', 'role' => 'accent'],
     ]),
   ], ['X-Requested-With' => 'XMLHttpRequest']);
   $test->assertStatus(200)->assertJsonPath('status', 'success');
@@ -176,8 +178,31 @@ $runner->test('Gating de capacidades 403 para suscriptor y acceso total para due
   $r->assert(str_contains($ownerBody, 'id="viewModesSwitcher"'), 'Debe renderizar conmutador de 5 vistas');
   $r->assert(str_contains($ownerBody, 'id="imageExtractorModal"'), 'Debe renderizar modal de extractor de imagen');
   $r->assert(str_contains($ownerBody, 'id="curatedGalleryModal"'), 'Debe renderizar modal de galería curada');
+  $r->assert(str_contains($ownerBody, 'id="openImageExtractorBtn"'), 'Modo Pro debe mostrar botón Imagen');
+  $r->assert(str_contains($ownerBody, 'id="openCuratedGalleryBtn"'), 'Modo Pro debe mostrar botón Curadas');
   $r->assert(str_contains($ownerBody, 'data-export-format="tailwind4"'), 'Debe incluir pestaña Tailwind v4');
   $r->assert(str_contains($ownerBody, 'data-export-format="figma"'), 'Debe incluir pestaña Figma DTCG');
+
+  // Dueño Premium puede guardar hasta 6 semillas, pero 7+ semillas son rechazadas (422)
+  $sixSeeds = array_map(
+    static fn(int $i): array => ['hex' => sprintf('#%02X%02X%02X', 20 + $i * 30, 80, 180 - $i * 20), 'role' => $i === 0 ? 'primary' : 'accent'],
+    range(0, 5)
+  );
+  $test->withCsrf()->post('/proyectos/guardar', [
+    'project_name' => 'Seis Semillas Pro',
+    'hex_color'    => '#1450B4',
+    'combine_mode' => 'cross',
+    'seeds_json'   => json_encode($sixSeeds),
+  ], ['X-Requested-With' => 'XMLHttpRequest']);
+  $test->assertStatus(200)->assertJsonPath('status', 'success');
+
+  $sevenSeeds = array_merge($sixSeeds, [['hex' => '#112233', 'role' => 'accent']]);
+  $test->withCsrf()->post('/proyectos/guardar', [
+    'project_name' => 'Siete Semillas Inválido',
+    'hex_color'    => '#1450B4',
+    'seeds_json'   => json_encode($sevenSeeds),
+  ], ['X-Requested-With' => 'XMLHttpRequest']);
+  $test->assertStatus(422);
 
   // Admin asigna rol premium al suscriptor y luego lo revoca
   $test->get('/admin/roles', ['X-Requested-With' => 'XMLHttpRequest']);

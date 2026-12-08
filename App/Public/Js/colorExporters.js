@@ -1,5 +1,6 @@
 /**
  * @file colorExporters.js
+ * @module colorExporters
  * @description Generadores de exportación para Coloristia: CSS Variables, Tailwind v3,
  * Tailwind v4 (@theme OKLCH), SCSS, JSON Tokens, Figma W3C Design Tokens, SVG copiable y Tarjeta PNG.
  */
@@ -116,7 +117,6 @@ export function downloadPalettePngCard(colors, title, baseHex) {
   link.download = `coloristia-${baseHex.replace("#", "").toLowerCase()}.png`;
   link.href = canvas.toDataURL("image/png");
   link.click();
-  showToast("Tarjeta PNG descargada correctamente.", "success");
 }
 
 /**
@@ -129,11 +129,8 @@ export function renderExportCode(format = null, target = null) {
   if (format) {
     const proFormats = ["tailwind4", "scss", "figma", "svg"];
     if (proFormats.includes(format) && !can("palette.export.pro")) {
-      if (isStudioExtendedVisible()) {
-        showToast("Este formato de exportación está disponible en Modo Premium.", "info");
-        if (typeof openPremiumTeaserModal === "function") {
-          openPremiumTeaserModal("Exportación Pro (Tailwind v4, SCSS, Figma Tokens, SVG y PNG)");
-        }
+      if (isStudioExtendedVisible() && typeof openPremiumTeaserModal === "function") {
+        openPremiumTeaserModal("Exportación Pro (Tailwind v4, SCSS, Figma Tokens, SVG y PNG)");
       }
       return;
     }
@@ -147,7 +144,12 @@ export function renderExportCode(format = null, target = null) {
   const currentTarget = state.exportTarget || "all";
 
   document.querySelectorAll(".export-tab-btn").forEach((btn) => {
-    btn.classList.toggle("is-active", btn.dataset.exportFormat === currentFormat);
+    const isActive = btn.dataset.exportFormat === currentFormat;
+    btn.classList.toggle("is-active", isActive);
+    btn.classList.toggle("back6", isActive);
+    btn.classList.toggle("textw", isActive);
+    btn.classList.toggle("bold600", isActive);
+    btn.classList.toggle("textc", !isActive);
   });
 
   const scopeSelect = document.getElementById("exportScopeSelect");

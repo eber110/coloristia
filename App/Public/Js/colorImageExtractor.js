@@ -1,5 +1,6 @@
 /**
  * @file colorImageExtractor.js
+ * @module colorImageExtractor
  * @description Extractor de paletas cromáticas 100% client-side desde imágenes
  * (Drag & Drop con fileDropzone.js, pegado Ctrl+V, cuantización K-Means sobre Canvas,
  * perfiles de extracción y marcadores circulares arrastrables).
@@ -247,7 +248,7 @@ function renderExtractedSwatchesAndMarkers() {
     `;
     chip.addEventListener("click", () => {
       extractorState.activeIndex = idx;
-      copyToClipboard(sw.hex);
+      copyColorText(sw.hex);
     });
     swatchesGrid.appendChild(chip);
   });
@@ -260,7 +261,7 @@ function renderExtractedSwatchesAndMarkers() {
  */
 export function loadImageFileIntoExtractor(file) {
   if (!file || !file.type || !file.type.startsWith("image/")) {
-    showToast("Selecciona o pega un archivo de imagen válido.", "warning");
+    notifyApp("Selecciona o pega un archivo de imagen válido.", "caution");
     return;
   }
 
@@ -286,7 +287,6 @@ export function loadImageFileIntoExtractor(file) {
 
       extractorState.swatches = extractPaletteFromCanvas(canvas, extractorState.profile, 5);
       renderExtractedSwatchesAndMarkers();
-      showToast("Paleta extraída desde la imagen.", "success");
     };
     img.src = String(reader.result);
   };
@@ -340,11 +340,8 @@ export function initImageExtractorControls() {
       const targetProfile = e.target.value;
       if (targetProfile !== "balanced" && !can("image.extract.pro")) {
         profileSelect.value = "balanced";
-        if (isStudioExtendedVisible()) {
-          showToast("Los perfiles Vibrante, Editorial y Oscuro están disponibles en Modo Premium.", "info");
-          if (typeof openPremiumTeaserModal === "function") {
-            openPremiumTeaserModal("Perfiles Pro de Extracción de Imagen");
-          }
+        if (isStudioExtendedVisible() && typeof openPremiumTeaserModal === "function") {
+          openPremiumTeaserModal("Perfiles Pro de Extracción de Imagen");
         }
         return;
       }
@@ -364,21 +361,16 @@ export function initImageExtractorControls() {
       state.activeSeedIndex = 0;
       setSeedColor(chosen.hex, true);
       closeModal("imageExtractorModal");
-      showToast(`Color ${chosen.hex} aplicado a Coloristia.`, "success");
     });
   }
 
   if (applyMultiBtn) {
     applyMultiBtn.addEventListener("click", () => {
       if (!can("seeds.multi.basic") && !can("image.extract.pro")) {
-        const msg = isStudioExtendedVisible()
-          ? "Inicia sesión gratis para enviar 2 semillas al compositor (3+ en Premium)."
-          : "Inicia sesión gratis para combinar 2 semillas en el compositor.";
-        showToast(msg, "info");
         openModal("loginModal");
         return;
       }
-      const limit = can("seeds.multi.pro") ? 3 : 2;
+      const limit = can("seeds.multi.pro") ? 6 : 3;
       const picked = extractorState.swatches.slice(0, limit);
       if (picked.length === 0) return;
 
@@ -391,13 +383,10 @@ export function initImageExtractorControls() {
       }));
       state.activeSeedIndex = 0;
       state.currentColor = state.seeds[0].hex;
-      if (state.seeds.length >= 2) {
-        state.combineMode = "roles";
-      }
+      state.combineMode = resolveAutoCombineMode(state.seeds.length);
       syncPickerFromColor(state.currentColor);
       renderHarmonies();
       closeModal("imageExtractorModal");
-      showToast(`${state.seeds.length} semillas enviadas al Compositor.`, "success");
     });
   }
 }
