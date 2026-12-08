@@ -209,16 +209,8 @@ function createColorCard(colorObj, isColumnDisabled, index, animMode = null, har
     <span class="card-wcag-badge" title="Ratio WCAG: ${wcag.ratio}:1 (${wcag.level})">${wcag.level}</span>
   `;
 
-  card.addEventListener("click", () => {
-    if (card.disabled || card.getAttribute("aria-disabled") === "true") return;
-    const copyHint = card.querySelector(".copy-hint");
-    card.classList.add("is-copied");
-    if (copyHint) copyHint.textContent = "✓ Copiado";
-    copyColorText(card.dataset.formattedColor || formatted);
-    setTimeout(() => {
-      card.classList.remove("is-copied");
-      if (copyHint) copyHint.textContent = isColumnDisabled ? "Inactiva" : "Copiar";
-    }, 1100);
+  bindCopyFeedback(card, () => card.dataset.formattedColor || formatted, {
+    disabledLabel: "Inactiva"
   });
 
   return card;
@@ -251,9 +243,12 @@ export function renderExtendedPalettes(harmonyData = null) {
       chip.title = `Neutral ${n.token}: ${formatted}`;
       chip.innerHTML = `
         <span class="neutral-token font-mono">${n.token}</span>
-        <span class="neutral-val font-mono">${formatted}</span>
+        <span class="neutral-val-wrap">
+          <span class="neutral-val font-mono">${formatted}</span>
+          <span class="copy-hint bold600">Copiar</span>
+        </span>
       `;
-      chip.addEventListener("click", () => copyColorText(formatted));
+      bindCopyFeedback(chip, formatted);
       neutralsGrid.appendChild(chip);
     });
   }
@@ -270,11 +265,14 @@ export function renderExtendedPalettes(harmonyData = null) {
       card.style.backgroundColor = s.hex;
       card.style.color = s.textColor;
       card.innerHTML = `
-        <span class="semantic-label bold600">${escapeHtml(s.semanticLabel)}</span>
+        <span class="semantic-card-top">
+          <span class="semantic-label bold600">${escapeHtml(s.semanticLabel)}</span>
+          <span class="copy-hint bold600">Copiar</span>
+        </span>
         <span class="semantic-val font-mono">${formatted}</span>
         <span class="semantic-wcag font-mono">${wcag.ratio}:1 ${wcag.level}</span>
       `;
-      card.addEventListener("click", () => copyColorText(formatted));
+      bindCopyFeedback(card, formatted);
       semanticsGrid.appendChild(card);
     });
   }
@@ -286,15 +284,20 @@ export function renderExtendedPalettes(harmonyData = null) {
     gradients.forEach((grad) => {
       const card = document.createElement("button");
       card.type = "button";
-      card.className = "gradient-preview-card back2 border4 border4-hover br10";
+      card.className = "gradient-preview-card border4 border4-hover br12";
+      card.style.background = grad.css;
+      card.style.color = grad.textColor || "#FFFFFF";
+      card.dataset.textTone = grad.textColor === "#18181B" ? "dark" : "light";
       card.innerHTML = `
-        <div class="gradient-preview-swatch" style="background: ${grad.css};"></div>
-        <div class="gradient-preview-meta">
-          <span class="gradient-preview-title texto bold600 x18">${escapeHtml(grad.title)}</span>
-          <span class="gradient-preview-css textc font-mono x16 truncate">${escapeHtml(grad.css)}</span>
-        </div>
+        <span class="gradient-card-top">
+          <span class="copy-hint bold600">Copiar</span>
+        </span>
+        <span class="gradient-preview-meta">
+          <span class="gradient-preview-title bold600 x18">${escapeHtml(grad.title)}</span>
+          <span class="gradient-preview-css font-mono">${escapeHtml(grad.css)}</span>
+        </span>
       `;
-      card.addEventListener("click", () => copyColorText(`background: ${grad.css};`));
+      bindCopyFeedback(card, `background: ${grad.css};`);
       gradientsGrid.appendChild(card);
     });
   }

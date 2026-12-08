@@ -245,11 +245,12 @@ function renderExtractedSwatchesAndMarkers() {
     chip.innerHTML = `
       <span class="extracted-hex-label font-mono bold600">${sw.hex}</span>
       <span class="extracted-idx-label">#${idx + 1}</span>
+      <span class="copy-hint bold600">Copiar</span>
     `;
     chip.addEventListener("click", () => {
       extractorState.activeIndex = idx;
-      copyColorText(sw.hex);
     });
+    bindCopyFeedback(chip, () => sw.hex);
     swatchesGrid.appendChild(chip);
   });
 }

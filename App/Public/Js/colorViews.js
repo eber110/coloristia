@@ -133,7 +133,10 @@ function renderStripsView(paletteInfo) {
       </div>
       <div class="strip-bottom-meta">
         <span class="strip-color-name">${escapeHtml(c.name || getApproximateColorName(c.hex))}</span>
-        <button type="button" class="strip-copy-btn font-mono" title="Copiar código">${formatted}</button>
+        <button type="button" class="strip-copy-btn font-mono" title="Copiar código">
+          <span class="strip-copy-val">${formatted}</span>
+          <span class="copy-hint bold600">Copiar</span>
+        </button>
         <span class="strip-wcag-pill font-mono">${wcag.ratio}:1 ${wcag.level}</span>
       </div>
     `;
@@ -143,9 +146,9 @@ function renderStripsView(paletteInfo) {
       toggleSwatchLock(paletteInfo.key, idx, c);
     });
 
-    strip.querySelector(".strip-copy-btn").addEventListener("click", (e) => {
-      e.stopPropagation();
-      copyColorText(formatted);
+    bindCopyFeedback(strip, formatted, {
+      stateTarget: strip,
+      ignoreSelector: ".strip-lock-btn, .strip-drag-handle"
     });
 
     // Fallback HTML5 Drag & Drop para reordenamiento instantáneo si sortableContent aún no capturó el nodo
@@ -274,13 +277,14 @@ function renderColorWheelView(harmonyData) {
     infoList.innerHTML = points.map((p) => `
       <button type="button" class="wheel-angle-chip back2 border4 texto br10" data-copy-hex="${p.hex}">
         <span class="wheel-angle-dot" style="background:${p.hex};"></span>
-        <span class="font-mono bold600">${p.hex}</span>
+        <span class="wheel-angle-val font-mono bold600">${p.hex}</span>
         <span class="wheel-angle-deg textc">${p.angleDeg}°</span>
+        <span class="copy-hint bold600">Copiar</span>
       </button>
     `).join("");
 
     infoList.querySelectorAll(".wheel-angle-chip").forEach((btn) => {
-      btn.addEventListener("click", () => copyColorText(btn.dataset.copyHex));
+      bindCopyFeedback(btn, btn.dataset.copyHex);
     });
   }
 }

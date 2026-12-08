@@ -1073,21 +1073,33 @@ export function generateHarmonicGradients(seedHex, harmonyColors = [], engine = 
   const c3 = harmonyColors[Math.floor(harmonyColors.length * 0.85)]?.hex || seedHex;
   const space = engine === "oklch" ? " in oklch" : "";
 
+  const computeTextColor = (stops) => {
+    const rgbs = stops.map((h) => hexToRgb(h)).filter(Boolean);
+    if (!rgbs.length) return "#FFFFFF";
+    const avgR = Math.round(rgbs.reduce((sum, c) => sum + c.r, 0) / rgbs.length);
+    const avgG = Math.round(rgbs.reduce((sum, c) => sum + c.g, 0) / rgbs.length);
+    const avgB = Math.round(rgbs.reduce((sum, c) => sum + c.b, 0) / rgbs.length);
+    return getAccessibleTextColor(avgR, avgG, avgB);
+  };
+
   return [
     {
       id: "aurora-linear",
       title: "Aurora Lineal (135°)",
-      css: `linear-gradient(135deg${space}, ${seedHex} 0%, ${c2} 55%, ${c3} 100%)`
+      css: `linear-gradient(135deg${space}, ${seedHex} 0%, ${c2} 55%, ${c3} 100%)`,
+      textColor: computeTextColor([seedHex, c2, c3])
     },
     {
       id: "silk-sweep",
       title: "Barrido Seda (90°)",
-      css: `linear-gradient(90deg${space}, ${c1} 0%, ${seedHex} 50%, ${c3} 100%)`
+      css: `linear-gradient(90deg${space}, ${c1} 0%, ${seedHex} 50%, ${c3} 100%)`,
+      textColor: computeTextColor([c1, seedHex, c3])
     },
     {
       id: "studio-glow",
       title: "Resplandor Radial",
-      css: `radial-gradient(circle at 28% 24%, ${c3} 0%, ${seedHex} 52%, ${c1} 100%)`
+      css: `radial-gradient(circle at 28% 24%, ${c3} 0%, ${seedHex} 52%, ${c1} 100%)`,
+      textColor: computeTextColor([c3, seedHex, c1])
     }
   ];
 }

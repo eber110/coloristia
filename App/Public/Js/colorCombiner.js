@@ -398,10 +398,11 @@ function renderCombinedResultGrid(gridEl, colors) {
     chip.style.color = c.textColor;
     chip.innerHTML = `
       <span class="color-value font-mono">${formatted}</span>
+      <span class="copy-hint bold600">Copiar</span>
       ${c.roleTag ? `<span class="multi-seed-role-tag">${escapeHtml(c.roleTag)}</span>` : ""}
     `;
     chip.title = `${c.name} (${formatted}) — Clic para copiar`;
-    chip.addEventListener("click", () => copyColorText(formatted));
+    bindCopyFeedback(chip, formatted);
     gridEl.appendChild(chip);
   });
 }

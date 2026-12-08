@@ -623,6 +623,50 @@ export async function copyColorText(text) {
 }
 
 /**
+ * Vincula copia al portapapeles y retroalimentación visual (.copy-hint / .is-copied) sobre una tarjeta o botón.
+ *
+ * @param {HTMLElement} el Elemento interactivo que recibe el clic.
+ * @param {string|Function} textOrGetter Texto a copiar o función que lo devuelve.
+ * @param {Object} [options={}] Opciones: defaultLabel, copiedLabel, disabledLabel, duration, stateTarget, hintSelector, ignoreSelector, stopPropagation.
+ */
+export function bindCopyFeedback(el, textOrGetter, options = {}) {
+  if (!el) return;
+  const defaultLabel = options.defaultLabel || "Copiar";
+  const copiedLabel = options.copiedLabel || "✓ Copiado";
+  const disabledLabel = options.disabledLabel || "Inactiva";
+  const duration = options.duration || 1100;
+  const stateTarget = options.stateTarget || el;
+  const hintSelector = options.hintSelector || ".copy-hint";
+
+  el.addEventListener("click", (e) => {
+    if (options.ignoreSelector && e.target.closest(options.ignoreSelector)) return;
+    if (el.disabled || el.getAttribute("aria-disabled") === "true") return;
+    if (options.stopPropagation) e.stopPropagation();
+
+    const text = typeof textOrGetter === "function" ? textOrGetter() : textOrGetter;
+    if (!text) return;
+
+    copyColorText(text);
+
+    const hintEl = stateTarget.querySelector(hintSelector) || el.querySelector(hintSelector);
+    stateTarget.classList.add("is-copied");
+    if (hintEl) hintEl.textContent = copiedLabel;
+
+    if (stateTarget._copyFeedbackTimer) {
+      clearTimeout(stateTarget._copyFeedbackTimer);
+    }
+    stateTarget._copyFeedbackTimer = setTimeout(() => {
+      stateTarget.classList.remove("is-copied");
+      if (hintEl) {
+        const isDisabled = el.disabled || el.getAttribute("aria-disabled") === "true";
+        hintEl.textContent = isDisabled ? disabledLabel : defaultLabel;
+      }
+      stateTarget._copyFeedbackTimer = null;
+    }, duration);
+  });
+}
+
+/**
  * Abre un diálogo modal por su ID.
  *
  * @param {string} modalId ID del modal.
