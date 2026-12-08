@@ -8,7 +8,7 @@
             "layout": {
                 "font": "'Roboto', 'Helvetica Neue', Arial, sans-serif",
                 "fontSize": "18px",
-                "widthWindow": "1400px",
+                "widthWindow": "1500px",
                 "scrollbarWidth": "thin",
                 "scrollbarHide": "none",
                 "mediaQueries": [
