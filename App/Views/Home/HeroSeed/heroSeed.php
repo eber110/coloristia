@@ -16,7 +16,7 @@
   </div>
 
   <!-- Acción puente contextual entre Estudio de Paletas y Estudio Multi-Semilla -->
-  <div id="workspaceBridgeActionBar" class="workspace-bridge-bar mt14 flex-row center-center">
+  <div id="workspaceBridgeActionBar" class="workspace-bridge-bar no-phone-css mt14 flex-row center-center">
     <button
       type="button"
       id="workspaceBridgeBtn"

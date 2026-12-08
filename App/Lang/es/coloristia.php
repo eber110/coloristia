@@ -61,4 +61,9 @@ return [
   'export_include_neutrals'  => 'Incluir escala completa de Neutrales Tintados (50–950)',
   'gradients_multiseed_title' => 'Gradientes Multi-Semilla',
   'neutrals_anchored_s1'     => 'Anclado a Semilla 1 (Primario)',
+  'vmenu_global_controls'    => 'Controles globales',
+  'vmenu_active_palette'     => 'Paleta activa',
+  'phone_desktop_notice_title' => 'Vista simplificada móvil',
+  'phone_desktop_notice_palettes' => 'En modo escritorio o tablet puedes acceder a las opciones avanzadas: rueda cromática SVG, tiras interactivas, UI Mockup, matriz WCAG y daltonismo, controles globales, exportación y sistema extendido.',
+  'phone_desktop_notice_multiseed' => 'En modo tablet o escritorio puedes acceder a las opciones avanzadas: tiras interactivas, UI Mockup, matriz WCAG y daltonismo, colores de texto, escalas 50–950, controles globales, exportación y sistema extendido.',
 ];

@@ -6,7 +6,7 @@
  */
 $showProTools = !empty($showProTools);
 ?>
-<section class="controls-panel controls-utility-strip back1 border4 br14 mt18 pt12 pb12 pl20 pr20 pl-sml-14 pr-sml-14">
+<section class="controls-panel controls-utility-strip no-phone-css back1 border4 br14 pt12 pb12 pl20 pr20 pl-sml-14 pr-sml-14">
   <!-- Top bar: Studio badge and workspace modal actions -->
   <div class="controls-top-bar w100 flex-row center-between wrap gap12">
     <div class="controls-top-intro no-phone flex-row center-start gap8">

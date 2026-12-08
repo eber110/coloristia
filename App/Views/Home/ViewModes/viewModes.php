@@ -8,8 +8,8 @@
  */
 $isPro = !empty($isPremium) && (($activeMode ?? "standard") === "premium");
 ?>
-<div id="viewModesContainer" style="display: none;">
-  <!-- Vista 2: Tiras Verticales Full-Height (Estándar + Premium) -->
+<div id="viewModesContainer" class="no-phone-css" style="display: none;">
+  <!-- Vista: Tiras Verticales Full-Height (Estándar + Premium) -->
   <div id="viewPanelStrips" style="display: none;">
     <div class="flex-row center-between wrap gap10 mb14">
       <span class="view-mode-hint textc">Arrastra para reordenar las tiras o usa el pin para fijar tonos al regenerar.</span>
@@ -17,23 +17,7 @@ $isPro = !empty($isPremium) && (($activeMode ?? "standard") === "premium");
     <div id="stripsViewContainer"></div>
   </div>
 
-  <!-- Vista 3: Rueda Cromática SVG Interactiva (Premium) -->
-  <div id="viewPanelWheel" style="display: none;">
-    <div class="wheel-studio-layout">
-      <div class="wheel-svg-wrap">
-        <svg id="colorWheelSvg" viewBox="0 0 320 320" width="320" height="320" class="color-wheel-svg" role="img" aria-label="Rueda cromática interactiva"></svg>
-      </div>
-      <div class="wheel-angles-panel flex-column gap12 wpx-min240">
-        <h3 class="wheel-studio-title bold800 texto m0">Geometría Cromática en Vivo</h3>
-        <p class="view-mode-hint textc m0">
-          Arrastra sobre la rueda para rotar el matiz base en tiempo real y observar los ángulos de la armonía seleccionada.
-        </p>
-        <div id="wheelAnglesInfo" class="wheel-angles-grid"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Vista 4: Live UI Mockup Claro/Oscuro (Premium) -->
+  <!-- Vista: Live UI Mockup Claro/Oscuro (Premium) -->
   <div id="viewPanelMockup" style="display: none;">
     <div class="flex-row center-between wrap gap10 mb14">
       <span class="view-mode-hint textc">Simulación en vivo de interfaz SaaS con jerarquía de marca, neutrales y semánticos.</span>
@@ -42,7 +26,7 @@ $isPro = !empty($isPremium) && (($activeMode ?? "standard") === "premium");
     <div id="uiMockupCanvas" class="ui-mockup-canvas" data-mockup-theme="light"></div>
   </div>
 
-  <!-- Vista 5: Matriz WCAG N×N + Simulador de Daltonismo (Premium) -->
+  <!-- Vista: Matriz WCAG N×N + Simulador de Daltonismo (Premium) -->
   <div id="viewPanelMatrix" style="display: none;">
     <div class="flex-row center-between wrap gap12 mb14">
       <div>

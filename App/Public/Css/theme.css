@@ -19,6 +19,7 @@ html.js-loading .coloristia-wrapper {
 
 .coloristia-wrapper {
   min-height: 100vh;
+  overflow-x: clip;
   transition: opacity 0.16s ease, background-color 0.35s ease;
 }
 
@@ -3167,4 +3168,586 @@ html.js-loading .coloristia-wrapper {
   border-radius: 50%;
   border: 1px solid var(--back-color4);
   flex-shrink: 0;
+}
+
+/* ==============================================================
+   LAYOUT PANTALLA COMPLETA (container-xl) + MENÚ LATERAL PALETAS
+   ============================================================== */
+.studio-shell {
+  display: grid;
+  grid-template-columns: 332px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.studio-sidebar,
+.studio-canvas {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.sidebar-palette-dock,
+.palettes-wheel-card {
+  box-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.4);
+  box-sizing: border-box;
+  max-width: 100%;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+/* Switcher compacto dentro del menú lateral (Estudio de Paletas) */
+[data-workspace="palettes"] .workspace-switcher-bar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px;
+}
+
+[data-workspace="palettes"] .workspace-switcher-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+
+[data-workspace="palettes"] .workspace-tab-btn {
+  padding: 9px 10px;
+  min-width: 0;
+}
+
+[data-workspace="palettes"] .workspace-tab-title {
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+[data-workspace="palettes"] .workspace-tab-sub {
+  font-size: 11.5px;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+[data-workspace="palettes"] .workspace-switcher-meta {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+[data-workspace="palettes"] .workspace-context-badge {
+  width: 100%;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+/* Controles globales armonizados dentro del menú lateral */
+[data-workspace="palettes"] .seed-controls-dock .select-control {
+  font-size: 15px;
+  height: 40px;
+  padding: 0 10px;
+}
+
+[data-workspace="palettes"] .seed-controls-dock .control-label {
+  font-size: 13.5px;
+}
+
+[data-workspace="palettes"] .seed-controls-dock .icon-btn {
+  width: 40px;
+  height: 40px;
+}
+
+/* Paleta seleccionada siempre visible en el menú lateral (solo 1 paleta activa) */
+.sidebar-active-palette-grid {
+  display: flex !important;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+}
+
+.sidebar-active-palette-grid .harmony-column {
+  display: none !important;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sidebar-active-palette-grid .harmony-column.is-harmony-selected {
+  display: flex !important;
+  border: none;
+  box-shadow: none;
+}
+
+.sidebar-active-palette-grid .harmony-column .harmony-title {
+  font-size: 14px;
+  text-align: left;
+  margin-bottom: 8px !important;
+  color: var(--text-secondary);
+}
+
+.sidebar-active-palette-grid .harmony-column.is-harmony-selected .harmony-column-title::after {
+  content: "";
+}
+
+.sidebar-active-palette-grid .color-card {
+  height: 44px;
+  padding: 0 12px;
+}
+
+.sidebar-active-palette-grid .color-card .color-value {
+  font-size: 15px;
+}
+
+.sidebar-active-palette-grid .color-card .copy-hint,
+.sidebar-active-palette-grid .color-card .card-wcag-badge {
+  font-size: 13px;
+}
+
+/* Fila superior derecha en Estudio de Paletas: Semilla compacta + Rueda SVG siempre visible */
+.studio-hero-wheel-row {
+  display: grid;
+  grid-template-columns: minmax(270px, 340px) minmax(0, 1fr);
+  align-items: stretch;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.studio-hero-wheel-row:not(:has(#palettesWheelCard:not(.hidden))) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.palettes-wheel-card .wheel-studio-layout {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: nowrap;
+  height: 100%;
+}
+
+.palettes-wheel-card .color-wheel-svg {
+  width: 226px;
+  height: 226px;
+  flex-shrink: 0;
+}
+
+.palettes-wheel-card .wheel-angle-chip {
+  padding: 6px 11px;
+  font-size: 14px;
+}
+
+.palettes-wheel-card .wheel-angle-deg {
+  font-size: 13px;
+}
+
+/* En Estudio de Paletas, Colores de Texto y Fondo del Sistema SIEMPRE visible (no colapsado en accordion) */
+[data-workspace="palettes"] #paletteTextColorsCard .accordion-header {
+  cursor: default;
+  pointer-events: none;
+}
+
+[data-workspace="palettes"] #paletteTextColorsCard .accordion-header:hover {
+  background-color: transparent;
+}
+
+[data-workspace="palettes"] #paletteTextColorsCard .palette-text-chevron-wrapper {
+  display: none;
+}
+
+[data-workspace="palettes"] #paletteTextColorsCard .accordion-content {
+  display: flex !important;
+}
+
+/* Armonización de Save Project Bar para evitar inputs estirados en container-xl */
+.harmonies-header .save-project-bar {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+}
+
+.harmonies-header .save-project-bar .input-control {
+  flex: 0 1 200px;
+  max-width: 215px;
+  height: 40px;
+  font-size: 15px;
+}
+
+.harmonies-header .save-project-bar .tags-input,
+.harmonies-header .save-project-bar .ui-tags-box {
+  flex: 0 1 175px;
+  max-width: 195px;
+  min-width: 130px;
+}
+
+.harmonies-header .save-project-bar .btn-primary {
+  height: 40px;
+  font-size: 15px;
+  padding: 0 18px;
+}
+
+/* ==============================================================
+   VERTICAL MENU (TABLET - verticalMenu.js) & PHONE NOTICE
+   ============================================================== */
+.studio-vmenu-item,
+.studio-vmenu-content {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.studio-vmenu-header {
+  user-select: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.studio-vmenu-header:hover {
+  background-color: var(--back-color2, #181c28);
+}
+
+.studio-vmenu-chevron svg {
+  transition: transform 0.22s ease;
+}
+
+.vertical-menu-item.open .studio-vmenu-chevron svg {
+  transform: rotate(180deg);
+}
+
+.phone-desktop-notice {
+  box-sizing: border-box;
+  line-height: 1.45;
+}
+
+.phone-notice-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+/* En Escritorio (>= 993px): sidebar sticky siempre expandido (sidebar.js) */
+@media (min-width: 993px) {
+  [data-workspace="palettes"] .studio-vmenu-content,
+  [data-workspace="palettes"] .studio-vmenu-content.hidden {
+    display: block !important;
+  }
+
+  [data-workspace="multi-seed"] .studio-vmenu-item,
+  [data-workspace="multi-seed"] .studio-vmenu-content,
+  [data-workspace="multi-seed"] .studio-vmenu-content.hidden {
+    display: contents !important;
+  }
+
+  [data-workspace="multi-seed"] #tabletVMenuPaletteItem {
+    display: none !important;
+  }
+}
+
+/* ==============================================================
+   ESTUDIO MULTI-SEMILLA A PANTALLA COMPLETA (container-xl)
+   ============================================================== */
+[data-workspace="multi-seed"] .studio-shell {
+  grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+[data-workspace="multi-seed"] .studio-sidebar,
+[data-workspace="multi-seed"] .studio-canvas,
+[data-workspace="multi-seed"] .studio-hero-wheel-row {
+  display: contents;
+}
+
+[data-workspace="multi-seed"] #workspaceSwitcherBar {
+  grid-column: 1 / -1;
+  order: 1;
+}
+
+[data-workspace="multi-seed"] .controls-utility-strip {
+  grid-column: 1 / -1;
+  order: 2;
+}
+
+[data-workspace="multi-seed"] .seed-controls-dock {
+  grid-column: 1 / 2;
+  order: 3;
+}
+
+[data-workspace="multi-seed"] .hero-seed-container {
+  grid-column: 2 / 3;
+  order: 4;
+}
+
+[data-workspace="multi-seed"] #harmoniesSection {
+  grid-column: 1 / -1;
+  order: 5;
+}
+
+[data-workspace="multi-seed"] #extendedPalettesSection {
+  grid-column: 1 / -1;
+  order: 6;
+}
+
+[data-workspace="multi-seed"] #sidebarPaletteDock,
+[data-workspace="multi-seed"] #palettesWheelCard,
+[data-workspace="multi-seed"] #tabletVMenuPaletteItem {
+  display: none !important;
+}
+
+/* ==============================================================
+   RESPONSIVO: TABLET (577px–992px -> verticalMenu.js + 1 paleta)
+   ============================================================== */
+@media (max-width: 1180px) {
+  .studio-shell {
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .studio-hero-wheel-row {
+    grid-template-columns: minmax(230px, 280px) minmax(0, 1fr);
+  }
+
+  .palettes-wheel-card .wheel-studio-layout {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 992px) and (min-width: 577px) {
+  .studio-shell,
+  [data-workspace="multi-seed"] .studio-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* Menú vertical nativo (verticalMenu.js) agrupando selector de estudio, controles y paleta activa */
+  .studio-sidebar,
+  [data-workspace="multi-seed"] .studio-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    position: static !important;
+    top: auto !important;
+    height: auto !important;
+  }
+
+  .studio-canvas,
+  [data-workspace="multi-seed"] .studio-canvas {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+  }
+
+  [data-workspace="palettes"] .workspace-switcher-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  [data-workspace="palettes"] .workspace-switcher-tabs {
+    width: auto;
+    flex: 1 1 auto;
+  }
+
+  [data-workspace="palettes"] .workspace-switcher-meta,
+  [data-workspace="palettes"] .workspace-context-badge {
+    width: auto;
+  }
+
+  /* Unión fluida entre cabecera y contenido desplegable de verticalMenu.js */
+  .studio-vmenu-item.open > .studio-vmenu-header {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    background-color: var(--back-color2, #181c28);
+  }
+
+  .studio-vmenu-content > .seed-controls-dock,
+  .studio-vmenu-content > .sidebar-palette-dock {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    border-top: none;
+    box-shadow: none;
+  }
+
+  .studio-vmenu-content > .sidebar-palette-dock .sidebar-palette-header {
+    padding-bottom: 10px;
+  }
+
+  /* En Tablet: 1 sola paleta activa bien acomodada en 2 columnas compactas */
+  .sidebar-active-palette-grid .cards-stack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .studio-hero-wheel-row,
+  [data-workspace="multi-seed"] .studio-hero-wheel-row {
+    display: grid;
+    grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  [data-workspace="multi-seed"] .studio-hero-wheel-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) and (min-width: 577px) {
+  .studio-hero-wheel-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .palettes-wheel-card .wheel-studio-layout {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .palettes-wheel-card .wheel-angles-grid {
+    justify-content: center;
+  }
+}
+
+/* ==============================================================
+   RESPONSIVO: TELÉFONO (<= 576px) — MODO ENFOCADO Y LIMPIO
+   - Paletas: Seed + Texto/Fondo del Sistema + Select y 1 Paleta + Aviso Escritorio
+   - Multi-Semilla: Seeds + UI 60-30-10 / Puente / Armonización Cruzada + Aviso Escritorio
+   ============================================================== */
+@media (max-width: 576px) {
+  .studio-shell,
+  [data-workspace="multi-seed"] .studio-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .studio-sidebar,
+  [data-workspace="multi-seed"] .studio-sidebar,
+  .studio-canvas,
+  [data-workspace="multi-seed"] .studio-canvas,
+  .studio-hero-wheel-row,
+  [data-workspace="multi-seed"] .studio-hero-wheel-row,
+  [data-workspace="palettes"] .studio-vmenu-palette,
+  [data-workspace="palettes"] .studio-vmenu-palette > .studio-vmenu-content,
+  [data-workspace="palettes"] .studio-vmenu-palette > .studio-vmenu-content.hidden {
+    display: contents !important;
+  }
+
+  /* 1. Selector de estudio compacto */
+  #workspaceSwitcherBar {
+    order: 1;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px;
+    gap: 0;
+  }
+
+  [data-workspace="palettes"] .workspace-switcher-tabs,
+  [data-workspace="multi-seed"] .workspace-switcher-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+
+  .workspace-tab-btn {
+    padding: 9px 8px;
+    text-align: center;
+    align-items: center;
+  }
+
+  .workspace-tab-title {
+    font-size: 13.5px;
+  }
+
+  .workspace-tab-sub,
+  .workspace-switcher-meta {
+    display: none !important;
+  }
+
+  /* 2. Semilla(s) de color */
+  .hero-seed-container,
+  [data-workspace="multi-seed"] .hero-seed-container {
+    order: 2;
+  }
+
+  /* 3. Estudio de Paletas: Texto del sistema (#paletteTextColorsCard) -> Paleta activa con select */
+  [data-workspace="palettes"] #harmoniesSection {
+    order: 3;
+    background: transparent;
+    border: none;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  [data-workspace="palettes"] #harmoniesSection > .harmonies-header {
+    display: none !important;
+  }
+
+  [data-workspace="palettes"] #paletteTextColorsCard {
+    margin-bottom: 0;
+  }
+
+  [data-workspace="palettes"] #paletteTextColorsCard .palette-text-card-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+  }
+
+  [data-workspace="palettes"] #sidebarPaletteDock {
+    order: 4;
+  }
+
+  .sidebar-active-palette-grid .cards-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* 3. Estudio Multi-Semilla: SOLO selector de estrategia + UI 60-30-10 / Puente / Armonización Cruzada */
+  [data-workspace="multi-seed"] #harmoniesSection {
+    order: 3;
+    padding: 14px;
+  }
+
+  [data-workspace="multi-seed"] #harmoniesSection > .harmonies-header {
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+  }
+
+  [data-workspace="multi-seed"] .harmonies-title {
+    display: none !important;
+  }
+
+  [data-workspace="multi-seed"] .harmonies-title-group,
+  [data-workspace="multi-seed"] #multiSeedActiveStrategyWrap {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  [data-workspace="multi-seed"] #activeMultiStrategySelect {
+    width: 100%;
+  }
+
+  [data-workspace="multi-seed"] #multiSeedComposerPanel {
+    margin-bottom: 0;
+    padding: 12px;
+  }
+
+  [data-workspace="multi-seed"] #paletteTextColorsCard {
+    display: none !important;
+  }
+
+  /* Aviso de opciones avanzadas en escritorio/tablet */
+  #phoneDesktopNotice {
+    order: 5;
+  }
+
+  [data-workspace="multi-seed"] #phoneDesktopNotice {
+    order: 4;
+  }
 }

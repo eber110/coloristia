@@ -165,3 +165,9 @@
 [2026-12-08 17:05:53] INTRUSION DETECTED | IP: 127.0.0.1 | Method: POST | URI: /autenticacion/registro | Reason: Fallo de verificación CSRF en POST /autenticacion/registro | UserAgent: unknown
 [2026-12-08 17:05:53] INTRUSION DETECTED | IP: 127.0.0.1 | Method: POST | URI: /autenticacion/registro | Reason: HTTP Error 403 (global.errors.403_csrf) | UserAgent: unknown
 [2026-12-08 17:05:53] INTRUSION DETECTED | IP: 127.0.0.1 | Method: GET | URI: /autenticacion/salir | Reason: HTTP Error 405 (Método no permitido) | UserAgent: unknown
+[2026-12-08 18:18:16] INTRUSION DETECTED | IP: 127.0.0.1 | Method: POST | URI: /autenticacion/registro | Reason: Fallo de verificación CSRF en POST /autenticacion/registro | UserAgent: unknown
+[2026-12-08 18:18:16] INTRUSION DETECTED | IP: 127.0.0.1 | Method: POST | URI: /autenticacion/registro | Reason: HTTP Error 403 (global.errors.403_csrf) | UserAgent: unknown
+[2026-12-08 18:18:16] INTRUSION DETECTED | IP: 127.0.0.1 | Method: GET | URI: /autenticacion/salir | Reason: HTTP Error 405 (Método no permitido) | UserAgent: unknown
+[2026-12-08 18:37:17] INTRUSION DETECTED | IP: 127.0.0.1 | Method: POST | URI: /autenticacion/registro | Reason: Fallo de verificación CSRF en POST /autenticacion/registro | UserAgent: unknown
+[2026-12-08 18:37:17] INTRUSION DETECTED | IP: 127.0.0.1 | Method: POST | URI: /autenticacion/registro | Reason: HTTP Error 403 (global.errors.403_csrf) | UserAgent: unknown
+[2026-12-08 18:37:17] INTRUSION DETECTED | IP: 127.0.0.1 | Method: GET | URI: /autenticacion/salir | Reason: HTTP Error 405 (Método no permitido) | UserAgent: unknown

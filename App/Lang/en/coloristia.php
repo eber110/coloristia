@@ -61,4 +61,9 @@ return [
   'export_include_neutrals'  => 'Include full Tinted Neutrals scale (50–950)',
   'gradients_multiseed_title' => 'Multi-Seed Gradients',
   'neutrals_anchored_s1'     => 'Anchored to Seed 1 (Primary)',
+  'vmenu_global_controls'    => 'Global controls',
+  'vmenu_active_palette'     => 'Active palette',
+  'phone_desktop_notice_title' => 'Simplified mobile view',
+  'phone_desktop_notice_palettes' => 'Open Coloristia on desktop or tablet to access advanced tools: SVG color wheel, interactive strips, UI Mockup, WCAG & vision matrix, global controls, export, and extended design system.',
+  'phone_desktop_notice_multiseed' => 'Open Coloristia on tablet or desktop to access advanced tools: interactive strips, UI Mockup, WCAG & vision matrix, system text colors, 50–950 role scales, global controls, export, and extended system.',
 ];

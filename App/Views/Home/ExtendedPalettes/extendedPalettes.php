@@ -13,7 +13,7 @@ if (!$canShowExtended) {
   return;
 }
 ?>
-<section id="extendedPalettesSection" class="extended-palettes-section back1 border4 br14 p24 p-sml-16 mt24">
+<section id="extendedPalettesSection" class="extended-palettes-section no-phone-css back1 border4 br14 p22 p-sml-16 w100">
   <div class="extended-palettes-header flex-row center-between wrap gap10 pb16 border-b-4">
     <div class="extended-title-wrap flex-row center-start gap10">
       <h2 class="harmonies-title x24 bold800 texto m0"><?= e(__('coloristia.extended_title')) ?></h2>

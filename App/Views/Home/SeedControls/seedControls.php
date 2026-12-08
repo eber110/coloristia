@@ -13,8 +13,8 @@ $isProActive = !empty($isPremium) && (($activeMode ?? "standard") === "premium")
 $showEngineControl = !empty($showPremiumUi);
 $maxVar = $isProActive ? 20 : 15;
 ?>
-<aside class="seed-controls-dock back1 border4 br14 p20 p-sml-16 flex-column between-stretch gap18" aria-label="Controles globales de color">
-  <div class="seed-dock-header flex-row center-between gap8 pb12 border-b-4">
+<section class="seed-controls-dock back1 border4 br14 p18 p-sml-16 flex-column between-stretch gap14" aria-label="Controles globales de color">
+  <div class="seed-dock-header no-tablet-css flex-row center-between gap8 pb12 border-b-4">
     <div class="controls-top-intro flex-row center-start gap8">
       <span class="studio-kicker-dot back6" aria-hidden="true"></span>
       <span class="seed-dock-title x18 bold800 texto">Controles globales</span>
@@ -99,4 +99,4 @@ $maxVar = $isProActive ? 20 : 15;
       <span>Borrar colores</span>
     </button>
   </div>
-</aside>
+</section>

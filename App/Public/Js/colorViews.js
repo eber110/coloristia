@@ -36,8 +36,8 @@ export async function setViewMode(viewMode) {
       targetView = "composer";
     }
   } else {
-    if (targetView === "composer") {
-      targetView = "columns";
+    if (targetView === "composer" || targetView === "columns" || targetView === "wheel") {
+      targetView = "strips";
     }
   }
 
@@ -1001,23 +1001,25 @@ function renderWcagMatrixAndVisionView(system) {
  */
 export function renderActiveViewMode(harmonyData) {
   const isMulti = state.activeWorkspace === "multi-seed";
-  let activeView = isMulti ? (state.multi.viewMode || "composer") : (state.single.viewMode || "columns");
+  let activeView = isMulti ? (state.multi.viewMode || "composer") : (state.single.viewMode || "strips");
 
   if (isMulti && (activeView === "columns" || activeView === "wheel")) {
     activeView = "composer";
     state.multi.viewMode = "composer";
-  } else if (!isMulti && activeView === "composer") {
-    activeView = "columns";
-    state.single.viewMode = "columns";
+  } else if (!isMulti && (activeView === "composer" || activeView === "columns" || activeView === "wheel")) {
+    activeView = "strips";
+    state.single.viewMode = "strips";
   }
   state.viewMode = activeView;
 
-  const isColumnsView = !isMulti && activeView === "columns";
+  // En Estudio de Paletas la rueda cromática SVG se mantiene siempre visible y sincronizada
+  if (!isMulti && (isPremiumMode() || can("palette.view.wheel"))) {
+    renderColorWheelView(harmonyData);
+  }
+
   const isComposerView = isMulti && activeView === "composer";
   const harmoniesGrid = document.getElementById("harmoniesGrid");
   const viewModesRoot = document.getElementById("viewModesContainer");
-  const filterGroup = document.getElementById("paletteFilterGroup");
-  const mobileHarmonyBar = document.getElementById("mobileHarmonyBar");
 
   document.querySelectorAll("[data-view-mode]").forEach((btn) => {
     const isActive = btn.dataset.viewMode === activeView;
@@ -1028,33 +1030,20 @@ export function renderActiveViewMode(harmonyData) {
     btn.classList.toggle("textc", !isActive);
   });
 
-  if (filterGroup) {
-    filterGroup.hidden = !isColumnsView;
-    filterGroup.classList.toggle("is-view-hidden", !isColumnsView);
-    filterGroup.style.display = isColumnsView ? "" : "none";
-  }
-
-  if (mobileHarmonyBar) {
-    mobileHarmonyBar.hidden = !isColumnsView;
-    mobileHarmonyBar.classList.toggle("is-view-hidden", !isColumnsView);
-    mobileHarmonyBar.style.display = isColumnsView ? "" : "none";
-  }
-
+  // En Estudio de Paletas la paleta seleccionada vive siempre visible en el menú lateral
   if (harmoniesGrid) {
-    harmoniesGrid.hidden = !isColumnsView;
-    harmoniesGrid.classList.toggle("is-view-hidden", !isColumnsView);
-    harmoniesGrid.style.display = isColumnsView ? "" : "none";
+    harmoniesGrid.hidden = isMulti;
+    harmoniesGrid.classList.toggle("is-view-hidden", isMulti);
+    harmoniesGrid.style.display = isMulti ? "none" : "";
   }
 
   if (!viewModesRoot) return;
-  const hideSubPanels = isColumnsView || isComposerView;
-  viewModesRoot.style.display = hideSubPanels ? "none" : "block";
+  viewModesRoot.style.display = isComposerView ? "none" : "block";
 
-  if (hideSubPanels) return;
+  if (isComposerView) return;
 
   const panels = {
     strips: "viewPanelStrips",
-    wheel: "viewPanelWheel",
     mockup: "viewPanelMockup",
     matrix: "viewPanelMatrix"
   };
@@ -1066,7 +1055,6 @@ export function renderActiveViewMode(harmonyData) {
 
   const system = getActiveColorSystem(harmonyData);
   if (activeView === "strips") renderStripsView(system);
-  else if (activeView === "wheel" && !isMulti) renderColorWheelView(harmonyData);
   else if (activeView === "mockup") renderUiMockupView(system);
   else if (activeView === "matrix") renderWcagMatrixAndVisionView(system);
 }

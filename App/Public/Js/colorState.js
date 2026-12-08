@@ -34,7 +34,7 @@ export const state = {
   // Roles, capacidades y modo (inyectados desde el servidor)
   mode: "standard",
   colorEngine: "hsv",
-  viewMode: "columns",
+  viewMode: "strips",
   visionFilter: "none",
   roleName: "guest",
   roles: ["guest"],
@@ -49,7 +49,7 @@ export const state = {
     hex: "#C42127",
     activeHarmony: "monochromatic",
     selectedHarmonyFilter: "primary",
-    viewMode: "columns",
+    viewMode: "strips",
     lockedSwatches: {}
   },
   multi: {
@@ -257,14 +257,13 @@ export function ensureMultiSeedsMinimum(fallbackHex = "#C42127") {
 export function getAllowedViewsForWorkspace(workspace = state.activeWorkspace) {
   if (workspace === "multi-seed") {
     const base = ["composer", "strips"];
-    if (isPremiumMode() || can("view.mockup")) base.push("mockup");
-    if (isPremiumMode() || can("view.wcag_matrix")) base.push("matrix");
+    if (isPremiumMode() || can("palette.view.mockup") || can("view.mockup")) base.push("mockup");
+    if (isPremiumMode() || can("palette.view.matrix") || can("view.wcag_matrix")) base.push("matrix");
     return base;
   }
-  const base = ["columns", "strips"];
-  if (isPremiumMode() || can("view.wheel")) base.push("wheel");
-  if (isPremiumMode() || can("view.mockup")) base.push("mockup");
-  if (isPremiumMode() || can("view.wcag_matrix")) base.push("matrix");
+  const base = ["strips"];
+  if (isPremiumMode() || can("palette.view.mockup") || can("view.mockup")) base.push("mockup");
+  if (isPremiumMode() || can("palette.view.matrix") || can("view.wcag_matrix")) base.push("matrix");
   return base;
 }
 
@@ -290,7 +289,7 @@ export function syncWorkspaceMirrors() {
     state.activeWorkspace = "palettes";
     const allowed = getAllowedViewsForWorkspace("palettes");
     if (!allowed.includes(state.single.viewMode)) {
-      state.single.viewMode = "columns";
+      state.single.viewMode = "strips";
     }
     state.single.hex = normalizeHex6(state.single.hex) || "#C42127";
     state.currentColor = state.single.hex;
@@ -329,7 +328,7 @@ export function hydrateCapabilitiesFromDom() {
   state.colorSystem = wrapperEl.dataset.colorSystem || "hex";
   state.mode = wrapperEl.dataset.mode || "standard";
   state.colorEngine = wrapperEl.dataset.engine || "hsv";
-  state.viewMode = wrapperEl.dataset.view || "columns";
+  state.viewMode = wrapperEl.dataset.view || "strips";
   state.isPremium = wrapperEl.dataset.isPremium === "1" || wrapperEl.dataset.isPremium === "true";
   state.isAdmin = wrapperEl.dataset.isAdmin === "1" || wrapperEl.dataset.isAdmin === "true";
   state.premiumEnabled = wrapperEl.dataset.premiumEnabled === "1" || wrapperEl.dataset.premiumEnabled === "true";
@@ -351,7 +350,7 @@ export function hydrateCapabilitiesFromDom() {
   if (!isPremiumMode()) {
     state.mode = "standard";
     if (!can("engine.oklch")) state.colorEngine = "hsv";
-    if (!["columns", "strips"].includes(state.single.viewMode)) state.single.viewMode = "columns";
+    if (!["strips"].includes(state.single.viewMode)) state.single.viewMode = "strips";
     if (!["composer", "strips"].includes(state.multi.viewMode)) state.multi.viewMode = "composer";
   }
 

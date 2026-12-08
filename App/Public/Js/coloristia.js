@@ -41,13 +41,33 @@ function applySwatchShadow(el, hex, isActive) {
 }
 
 /**
+ * Determina si el viewport actual corresponde a teléfono (<= 576px).
+ *
+ * @returns {boolean}
+ */
+function isPhoneViewport() {
+  if (typeof window === "undefined") return false;
+  if (typeof window.matchMedia === "function") {
+    return window.matchMedia("(max-width: 576px)").matches;
+  }
+  return window.innerWidth <= 576;
+}
+
+/**
  * Sincroniza todos los elementos de interfaz del conmutador de estudios (Estudio de Paletas vs Estudio Multi-Semilla).
  */
 export function syncWorkspaceUiShell() {
   const isMulti = state.activeWorkspace === "multi-seed";
   const wrapper = document.getElementById("coloristiaWrapper");
+  const prevWorkspace = wrapper ? wrapper.dataset.workspace : null;
   if (wrapper) {
     wrapper.dataset.workspace = state.activeWorkspace;
+  }
+
+  // En teléfono Multi-Semilla solo muestra Compositor (UI 60-30-10, Puente Perceptual y Armonización Cruzada)
+  if (isMulti && isPhoneViewport() && state.multi.viewMode !== "composer") {
+    state.multi.viewMode = "composer";
+    syncWorkspaceMirrors();
   }
 
   const tabPalettes = document.getElementById("workspaceTabPalettes");
@@ -123,14 +143,78 @@ export function syncWorkspaceUiShell() {
     tab.classList.toggle("hidden", !show);
   });
 
-  // Visibilidad de la columna de armonías y barra de filtros (exclusivas de Estudio de Paletas)
+  // Panel lateral de paleta activa (siempre visible en Estudio de Paletas, oculto en Multi-Semilla)
+  const sidebarDock = document.getElementById("sidebarPaletteDock");
+  if (sidebarDock) sidebarDock.classList.toggle("hidden", isMulti);
+
+  const tabletPaletteItem = document.getElementById("tabletVMenuPaletteItem");
+  if (tabletPaletteItem) tabletPaletteItem.classList.toggle("hidden", isMulti);
+
   const harmoniesGrid = document.getElementById("harmoniesGrid");
-  const filterGroup = document.getElementById("paletteFilterGroup");
-  const mobileBar = document.getElementById("mobileHarmonyBar");
-  const showColumns = !isMulti && state.single.viewMode === "columns";
-  if (harmoniesGrid) harmoniesGrid.classList.toggle("is-view-hidden", !showColumns);
-  if (filterGroup) filterGroup.classList.toggle("is-view-hidden", !showColumns);
-  if (mobileBar) mobileBar.classList.toggle("is-view-hidden", !showColumns);
+  if (harmoniesGrid) harmoniesGrid.classList.toggle("is-view-hidden", isMulti);
+
+  const countBadge = document.getElementById("sidebarPaletteCountBadge");
+  if (countBadge) {
+    countBadge.textContent = `${state.variations} tonos`;
+  }
+
+  // Resúmenes dinámicos de cabeceras del menú vertical en tablet (verticalMenu.js)
+  const vmenuControlsSummary = document.getElementById("tabletVMenuControlsSummary");
+  if (vmenuControlsSummary) {
+    const sysLabel = String(state.colorSystem || "hex").toUpperCase();
+    vmenuControlsSummary.textContent = `${sysLabel} · ${state.variations}`;
+  }
+
+  const vmenuHarmonyBadge = document.getElementById("tabletVMenuHarmonyBadge");
+  if (vmenuHarmonyBadge) {
+    const ruleName = HARMONY_RULES[state.single.activeHarmony]?.name || "Monocromática";
+    vmenuHarmonyBadge.textContent = `${ruleName} · ${state.variations}`;
+  }
+
+  // Aviso de opciones avanzadas en escritorio (solo visible en teléfono)
+  const phoneNoticeText = document.getElementById("phoneDesktopNoticeText");
+  if (phoneNoticeText) {
+    const nextMsg = isMulti
+      ? (phoneNoticeText.dataset.multiseedMsg || phoneNoticeText.textContent)
+      : (phoneNoticeText.dataset.palettesMsg || phoneNoticeText.textContent);
+    if (nextMsg) phoneNoticeText.textContent = nextMsg;
+  }
+
+  // Limpieza y recalibración del sidebar sticky (sidebar.js) al alternar estudio
+  const studioSidebar = document.getElementById("studioSidebar");
+  if (studioSidebar) {
+    if (isMulti) {
+      studioSidebar.style.removeProperty("position");
+      studioSidebar.style.removeProperty("top");
+      studioSidebar.style.removeProperty("height");
+    } else if (prevWorkspace !== "palettes" && typeof window !== "undefined") {
+      window.requestAnimationFrame(() => {
+        if (window.__fmeSidebarController && typeof window.__fmeSidebarController.refresh === "function") {
+          window.__fmeSidebarController.refresh();
+        }
+        window.dispatchEvent(new Event("resize"));
+      });
+    }
+  }
+
+  // Rueda SVG (siempre visible en Estudio de Paletas, oculta en Multi-Semilla)
+  const wheelCard = document.getElementById("palettesWheelCard");
+  if (wheelCard) wheelCard.classList.toggle("hidden", isMulti);
+
+  // Colores de Texto y Fondo: SIEMPRE visible en Estudio de Paletas; acordeón colapsable en Multi-Semilla
+  const textCard = document.getElementById("paletteTextColorsCard");
+  const textCollapse = document.getElementById("paletteTextAccordionCollapse");
+  if (textCard && textCollapse) {
+    const item = textCard.querySelector(".accordion-item");
+    if (!isMulti) {
+      textCollapse.classList.remove("hidden");
+      if (item) item.classList.add("active");
+    } else if (textCard.dataset.lastWorkspace !== "multi-seed") {
+      textCollapse.classList.add("hidden");
+      if (item) item.classList.remove("active");
+    }
+    textCard.dataset.lastWorkspace = state.activeWorkspace;
+  }
 }
 
 /**
@@ -211,7 +295,7 @@ export function exploreSeedInPalettes() {
   if (focused && normalizeHex6(focused.hex)) {
     state.single.hex = normalizeHex6(focused.hex);
   }
-  state.single.viewMode = "columns";
+  state.single.viewMode = "strips";
   setActiveWorkspace("palettes");
 }
 
@@ -463,10 +547,6 @@ export function renderHarmonies(options = {}) {
   const extraKeys = ["analogousExtended", "analogousAccented", "tetradRectangular", "tetradSquare", "pentagon", "hexagon", "goldenRatio"];
   const allKeys = [...primaryKeys, ...extraKeys];
 
-  const targetKeys = state.selectedHarmonyFilter === "extra"
-    ? extraKeys
-    : (state.selectedHarmonyFilter === "all" ? allKeys : primaryKeys);
-
   const container = document.getElementById("harmoniesGrid");
   if (container) {
     const isInitial = options.isInitial || state.isInitialRender;
@@ -486,12 +566,10 @@ export function renderHarmonies(options = {}) {
         if (!item) return;
 
         const isColumnDisabled = isPureBlackOrWhite && key !== "monochromatic";
-        const isDesktopVisible = targetKeys.includes(key);
-        const isMobileVisible = key === state.mobileSelectedHarmony;
         const isSelectedCol = key === state.single.activeHarmony;
 
         const column = document.createElement("div");
-        column.className = `harmony-column back2 border4 border4-hover br14 pt16 pb16 pl12 pr12 flex-column gap12 ${isColumnDisabled ? "harmony-column-disabled" : ""} ${!isDesktopVisible ? "desktop-hidden" : ""} ${isMobileVisible ? "is-mobile-visible" : ""} ${isSelectedCol ? "is-harmony-selected" : ""}`;
+        column.className = `harmony-column flex-column gap10 ${isColumnDisabled ? "harmony-column-disabled" : ""} ${!isSelectedCol ? "desktop-hidden" : ""} ${isSelectedCol ? "is-mobile-visible is-harmony-selected" : ""}`;
         column.dataset.harmonyKey = key;
 
         const title = document.createElement("h3");
@@ -524,11 +602,9 @@ export function renderHarmonies(options = {}) {
         const isColumnDisabled = isPureBlackOrWhite && key !== "monochromatic";
         column.classList.toggle("harmony-column-disabled", isColumnDisabled);
 
-        const isDesktopVisible = targetKeys.includes(key);
-        const isMobileVisible = key === state.mobileSelectedHarmony;
         const isSelectedCol = key === state.single.activeHarmony;
-        column.classList.toggle("desktop-hidden", !isDesktopVisible);
-        column.classList.toggle("is-mobile-visible", isMobileVisible);
+        column.classList.toggle("desktop-hidden", !isSelectedCol);
+        column.classList.toggle("is-mobile-visible", isSelectedCol);
         column.classList.toggle("is-harmony-selected", isSelectedCol);
 
         const title = column.querySelector(".harmony-title");
@@ -2142,10 +2218,38 @@ export function initColoristia() {
   if (!window.__fmeAccordionBound && typeof accordion === "function") {
     try { accordion(); } catch (_) {}
   }
+  if (!window.__fmeVerticalMenuBound && typeof verticalMenu === "function") {
+    try { verticalMenu(); } catch (_) {}
+  }
+  if (!window.__fmeSidebarBound && typeof sidebar === "function") {
+    try { sidebar(); } catch (_) {}
+  }
+
+  // En cambios de tamaño hacia teléfono, asegurar Compositor visible en Estudio Multi-Semilla
+  if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+    const phoneMq = window.matchMedia("(max-width: 576px)");
+    const onPhoneViewportChange = (ev) => {
+      if (ev.matches && state.activeWorkspace === "multi-seed" && state.multi.viewMode !== "composer") {
+        state.multi.viewMode = "composer";
+        syncWorkspaceMirrors();
+        renderHarmonies({ skipHistory: true });
+      }
+    };
+    if (typeof phoneMq.addEventListener === "function") {
+      phoneMq.addEventListener("change", onPhoneViewportChange);
+    } else if (typeof phoneMq.addListener === "function") {
+      phoneMq.addListener(onPhoneViewportChange);
+    }
+  }
 
   syncWorkspaceUiShell();
   renderHarmonies({ isInitial: true });
   document.documentElement.classList.remove("js-loading");
+  if (typeof window !== "undefined") {
+    window.requestAnimationFrame(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+  }
 }
 
 /**
