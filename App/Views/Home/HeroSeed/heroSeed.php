@@ -15,6 +15,19 @@
     </div>
   </div>
 
+  <!-- Acción puente contextual entre Estudio de Paletas y Estudio Multi-Semilla -->
+  <div id="workspaceBridgeActionBar" class="workspace-bridge-bar mt14 flex-row center-center">
+    <button
+      type="button"
+      id="workspaceBridgeBtn"
+      class="workspace-bridge-btn back2 border4 border4-hover texto br8 pl14 pr14 pt8 pb8 x14 bold600 flex-row center-center gap8 pointer"
+      title="Transferir color o armonía al otro estudio"
+    >
+      <span id="workspaceBridgeBtnLabel"><?= e(__('coloristia.bridge_to_multiseed')) ?></span>
+      <span aria-hidden="true">→</span>
+    </button>
+  </div>
+
   <!-- In-app Custom Coloristia Color Picker Popover (2D S/V Box + HSV + OKLCH + Pegado Directo) -->
   <div id="coloristiaPickerPopover" class="custom-picker-popover back1 border4" style="display: none;" role="dialog" aria-label="Selector de color personalizado">
     <!-- Cuadro 2D Saturación / Brillo -->

@@ -78,20 +78,41 @@ export async function loadCuratedGallery(category = "all") {
         }
 
         const maxAllowed = (typeof getMaxCombinerSeedsAllowed === "function") ? getMaxCombinerSeedsAllowed() : getMaxSeedsLimit();
-        state.seeds = seeds.slice(0, maxAllowed).map((s, idx) => ({
-          id: `curated-${item.id}-${idx}`,
-          hex: normalizeHex6(s.hex) || "#C42127",
-          name: idx === 0 ? "Primario" : (idx === 1 ? "Secundario" : `Acento ${idx - 1}`),
-          role: s.role || (idx === 0 ? "primary" : (idx === 1 ? "secondary" : "accent")),
-          locked: false
-        }));
-        state.activeSeedIndex = 0;
-        state.currentColor = state.seeds[0].hex;
-        state.defaultColor = state.seeds[0].hex;
-        state.combineMode = resolveAutoCombineMode(state.seeds.length);
-        syncPickerFromColor(state.currentColor);
-        renderHarmonies();
+        const normalizedList = seeds.slice(0, maxAllowed).map((s) => normalizeHex6(s.hex) || "#C42127");
         closeModal("curatedGalleryModal");
+
+        if (normalizedList.length >= 2) {
+          state.multi.seeds = normalizedList.map((hex, idx) => {
+            const meta = getSeedRoleMeta(idx);
+            return {
+              id: `curated-${item.id}-${idx}`,
+              hex,
+              name: meta.name,
+              role: meta.role,
+              locked: false
+            };
+          });
+          state.multi.activeSeedIndex = 0;
+          state.multi.activeStrategy = state.multi.seeds.length >= 3 ? "roles" : "bridge";
+          state.multi.viewMode = "composer";
+          if (typeof setActiveWorkspace === "function") {
+            setActiveWorkspace("multi-seed");
+          } else {
+            syncWorkspaceMirrors();
+            syncPickerFromColor(state.currentColor);
+            renderHarmonies();
+          }
+        } else {
+          state.single.hex = normalizedList[0] || "#C42127";
+          state.single.viewMode = "columns";
+          if (typeof setActiveWorkspace === "function") {
+            setActiveWorkspace("palettes");
+          } else {
+            syncWorkspaceMirrors();
+            syncPickerFromColor(state.currentColor);
+            renderHarmonies();
+          }
+        }
       });
 
       grid.appendChild(card);

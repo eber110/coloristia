@@ -48,6 +48,7 @@ $isProModeFlag = $isPremiumFlag && $modeAttr === "premium";
   data-mode="<?= e($modeAttr) ?>"
   data-engine="<?= e($engineAttr) ?>"
   data-view="<?= e($viewAttr) ?>"
+  data-workspace="palettes"
   data-is-premium="<?= $isPremiumFlag ? '1' : '0' ?>"
   data-is-admin="<?= $isAdminFlag ? '1' : '0' ?>"
   data-premium-enabled="<?= $premiumEnabledFlag ? '1' : '0' ?>"
@@ -68,6 +69,10 @@ $isProModeFlag = $isPremiumFlag && $modeAttr === "premium";
         "showPremiumUi" => $showPremiumUiFlag,
         "activeMode"    => $modeAttr,
         "roleName"      => $roleName ?? "guest",
+      ]);
+      _part("Home.workspaceSwitcher", [
+        "isPremium"  => $isPremiumFlag,
+        "activeMode" => $modeAttr,
       ]);
       _part("Home.controlsBar", ["showProTools" => $isProModeFlag]);
     ?>

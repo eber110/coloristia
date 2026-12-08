@@ -1103,3 +1103,226 @@ export function generateHarmonicGradients(seedHex, harmonyColors = [], engine = 
     }
   ];
 }
+
+/**
+ * Calcula los tokens de superficie y tipografía (body, surface, textPrimary, textSecondary)
+ * para modo claro y oscuro, garantizando contraste WCAG sobre el color ancla del sistema.
+ *
+ * @param {string} anchorHex Color ancla del sistema (semilla única o Semilla 1 en Multi-Semilla).
+ * @param {Array<Object>} [paletteColors=[]] Colores de la variante activa.
+ * @returns {{light: Object, dark: Object}}
+ */
+export function computeSystemSurfaceAndTextTokens(anchorHex, paletteColors = []) {
+  const safeAnchor = normalizeHex6(anchorHex) || (paletteColors[0]?.hex) || "#C42127";
+  const neutrals = generateTintedNeutrals(safeAnchor);
+  const byToken = {};
+  neutrals.forEach((n) => {
+    byToken[String(n.token)] = n;
+  });
+
+  const pickBestText = (bodyObj, candidates, minRatio) => {
+    for (const cand of candidates) {
+      if (!cand) continue;
+      const contrast = getContrastBetween(cand, bodyObj);
+      if (contrast.ratio >= minRatio) {
+        return { color: cand, contrast };
+      }
+    }
+    const fallback = candidates[candidates.length - 1] || bodyObj;
+    return { color: fallback, contrast: getContrastBetween(fallback, bodyObj) };
+  };
+
+  const pureWhite = buildColorObject(255, 255, 255, 0, 0);
+  const deepInk = buildColorObject(18, 18, 22, 0, 0);
+
+  // Modo Claro: body claro tintado (50), surface blanco puro, texto primario 950/ink, secundario 600/700
+  const lightBody = byToken["50"] || pureWhite;
+  const lightSurface = pureWhite;
+  const lightPrimaryPick = pickBestText(lightBody, [byToken["950"], byToken["900"], deepInk], 7.0);
+  const lightSecondaryPick = pickBestText(lightBody, [byToken["600"], byToken["700"], byToken["800"], deepInk], 4.5);
+
+  // Modo Oscuro: body profundo tintado (950), surface 900, texto primario 50/blanco, secundario 300/200
+  const darkBody = byToken["950"] || deepInk;
+  const darkSurface = byToken["900"] || byToken["800"] || deepInk;
+  const darkPrimaryPick = pickBestText(darkBody, [byToken["50"], pureWhite], 7.0);
+  const darkSecondaryPick = pickBestText(darkBody, [byToken["300"], byToken["200"], byToken["100"], pureWhite], 4.5);
+
+  return {
+    light: {
+      body: lightBody.hex,
+      surface: lightSurface.hex,
+      textPrimary: lightPrimaryPick.color.hex,
+      textSecondary: lightSecondaryPick.color.hex,
+      ratios: {
+        primaryOnBody: lightPrimaryPick.contrast,
+        secondaryOnBody: lightSecondaryPick.contrast
+      }
+    },
+    dark: {
+      body: darkBody.hex,
+      surface: darkSurface.hex,
+      textPrimary: darkPrimaryPick.color.hex,
+      textSecondary: darkSecondaryPick.color.hex,
+      ratios: {
+        primaryOnBody: darkPrimaryPick.contrast,
+        secondaryOnBody: darkSecondaryPick.contrast
+      }
+    }
+  };
+}
+
+/**
+ * Genera gradientes CSS interpolando directamente las semillas combinadas del Estudio Multi-Semilla.
+ *
+ * @param {Array<{hex: string, name?: string}>} seeds Semillas activas (2 a 6).
+ * @param {string} [engine='oklch'] Motor cromático ('hsv' | 'oklch').
+ * @returns {Array<{id: string, title: string, css: string, textColor: string}>}
+ */
+export function generateMultiSeedGradients(seeds = [], engine = "oklch") {
+  const validHexes = (Array.isArray(seeds) ? seeds : [])
+    .map((s) => normalizeHex6(typeof s === "string" ? s : s?.hex))
+    .filter(Boolean);
+
+  const s1 = validHexes[0] || "#C42127";
+  const s2 = validHexes[1] || s1;
+  const s3 = validHexes[2] || s2;
+  const space = engine === "oklch" ? " in oklch" : "";
+
+  const computeTextColor = (stops) => {
+    const rgbs = stops.map((h) => hexToRgb(h)).filter(Boolean);
+    if (!rgbs.length) return "#FFFFFF";
+    const avgR = Math.round(rgbs.reduce((sum, c) => sum + c.r, 0) / rgbs.length);
+    const avgG = Math.round(rgbs.reduce((sum, c) => sum + c.g, 0) / rgbs.length);
+    const avgB = Math.round(rgbs.reduce((sum, c) => sum + c.b, 0) / rgbs.length);
+    return getAccessibleTextColor(avgR, avgG, avgB);
+  };
+
+  const fullStops = validHexes.length >= 2
+    ? validHexes.map((hex, i) => `${hex} ${Math.round((i / (validHexes.length - 1)) * 100)}%`).join(", ")
+    : `${s1} 0%, ${s2} 100%`;
+
+  return [
+    {
+      id: "multiseed-flow",
+      title: "Flujo Multi-Semilla (135°)",
+      css: `linear-gradient(135deg${space}, ${fullStops})`,
+      textColor: computeTextColor(validHexes.length ? validHexes : [s1, s2])
+    },
+    {
+      id: "multiseed-horizon",
+      title: "Horizonte de Marca (90°)",
+      css: `linear-gradient(90deg${space}, ${s1} 0%, ${s2} 55%, ${s3} 100%)`,
+      textColor: computeTextColor([s1, s2, s3])
+    },
+    {
+      id: "multiseed-aura",
+      title: "Aura Combinada Radial",
+      css: `radial-gradient(circle at 25% 22%, ${s3} 0%, ${s2} 48%, ${s1} 100%)`,
+      textColor: computeTextColor([s3, s2, s1])
+    }
+  ];
+}
+
+/**
+ * Genera una escala completa 50–950 (11 pasos) para un color rol (Primario, Secundario, Acento...).
+ *
+ * @param {string} seedHex Color HEX del rol.
+ * @param {string} [engine='oklch'] Motor cromático ('hsv' | 'oklch').
+ * @returns {Array<Object>}
+ */
+export function generateSeedRoleScale(seedHex, engine = "oklch") {
+  const safeHex = normalizeHex6(seedHex) || "#C42127";
+  const rgb = hexToRgb(safeHex) || { r: 196, g: 33, b: 39 };
+  const lch = rgbToOklch(rgb.r, rgb.g, rgb.b);
+  const hsv = rgbToHsvNorm(rgb.r, rgb.g, rgb.b);
+  const isAchromatic = lch.C < 0.015;
+
+  const steps = [
+    { token: "50",  L: 0.965, cMult: 0.22, v: 0.98, sMult: 0.14 },
+    { token: "100", L: 0.920, cMult: 0.36, v: 0.95, sMult: 0.28 },
+    { token: "200", L: 0.845, cMult: 0.56, v: 0.90, sMult: 0.48 },
+    { token: "300", L: 0.745, cMult: 0.78, v: 0.84, sMult: 0.70 },
+    { token: "400", L: 0.640, cMult: 0.94, v: 0.76, sMult: 0.88 },
+    { token: "500", L: Math.max(0.42, Math.min(0.68, lch.L)), cMult: 1.00, v: Math.max(0.45, Math.min(0.88, hsv.v)), sMult: 1.00 },
+    { token: "600", L: 0.465, cMult: 0.96, v: 0.62, sMult: 1.00 },
+    { token: "700", L: 0.380, cMult: 0.86, v: 0.50, sMult: 0.96 },
+    { token: "800", L: 0.295, cMult: 0.72, v: 0.38, sMult: 0.90 },
+    { token: "900", L: 0.220, cMult: 0.56, v: 0.26, sMult: 0.82 },
+    { token: "950", L: 0.155, cMult: 0.42, v: 0.16, sMult: 0.74 }
+  ];
+
+  return steps.map((step, idx) => {
+    let outRgb;
+    if (step.token === "500") {
+      outRgb = rgb;
+    } else if (engine === "oklch") {
+      const targetC = isAchromatic ? 0 : Math.min(0.32, lch.C * step.cMult);
+      outRgb = oklchToRgb(step.L, targetC, lch.h);
+    } else {
+      const targetS = isAchromatic ? 0 : Math.min(1, hsv.s * step.sMult);
+      outRgb = hsvNormToRgb(hsv.h, targetS, step.v);
+    }
+    const obj = buildColorObject(outRgb.r, outRgb.g, outRgb.b, 0, idx);
+    obj.token = step.token;
+    return obj;
+  });
+}
+
+/**
+ * Extrae de 2 a `maxCount` colores ancla reales a partir de una armonía de Estudio de Paletas.
+ * Usado por el puente hacia Estudio Multi-Semilla y por el UI Mockup en Estudio de Paletas.
+ *
+ * @param {string} seedHex Color semilla base.
+ * @param {string} [harmonyKey='triad'] Regla de armonía activa.
+ * @param {string} [engine='hsv'] Motor cromático ('hsv' | 'oklch').
+ * @param {number} [maxCount=3] Cantidad máxima de anclas a devolver (2 a 6).
+ * @returns {Array<string>} Lista de HEX ancla (el índice 0 es siempre `seedHex`).
+ */
+export function extractHarmonyAnchorHexes(seedHex, harmonyKey = "triad", engine = "hsv", maxCount = 3) {
+  const safeHex = normalizeHex6(seedHex) || "#C42127";
+  const limit = Math.max(2, Math.min(6, Number(maxCount) || 3));
+  const rgb = hexToRgb(safeHex) || { r: 196, g: 33, b: 39 };
+  const lch = rgbToOklch(rgb.r, rgb.g, rgb.b);
+  const hsv = rgbToHsvNorm(rgb.r, rgb.g, rgb.b);
+  const rule = HARMONY_RULES[harmonyKey] || HARMONY_RULES.monochromatic;
+
+  // Monocromática: 1 solo matiz, generamos 3 escalones armónicos de luminosidad/croma
+  if (rule.id === "monochromatic") {
+    const anchors = [safeHex];
+    const targetLight = lch.L > 0.55 ? Math.max(0.24, lch.L - 0.24) : Math.min(0.84, lch.L + 0.24);
+    const targetAccent = lch.L > 0.55 ? Math.min(0.88, lch.L + 0.16) : Math.max(0.22, lch.L - 0.16);
+    anchors.push(oklchToHex(targetLight, lch.C * 0.85, lch.h));
+    if (limit >= 3) {
+      anchors.push(oklchToHex(targetAccent, Math.max(0.06, lch.C * 0.65), normHue(lch.h + 4)));
+    }
+    return anchors.slice(0, limit);
+  }
+
+  let shifts = [];
+  if (rule.dynamic) {
+    for (let i = 0; i < limit; i++) {
+      shifts.push(normHue(i * 137.508));
+    }
+  } else {
+    shifts = rule.shifts.slice(0, limit);
+  }
+
+  const anchors = [];
+  shifts.forEach((shift, idx) => {
+    if (idx === 0) {
+      anchors.push(safeHex);
+      return;
+    }
+    if (engine === "oklch") {
+      const targetC = lch.C < 0.02 ? 0.12 : lch.C;
+      anchors.push(oklchToHex(lch.L, targetC, normHue(lch.h + shift)));
+    } else {
+      const targetS = hsv.s < 0.05 ? 0.65 : hsv.s;
+      const targetV = hsv.v < 0.15 ? 0.72 : hsv.v;
+      const out = hsvNormToRgb(normHue(hsv.h + shift), targetS, targetV);
+      anchors.push(rgbToHex(out.r, out.g, out.b));
+    }
+  });
+
+  return anchors;
+}

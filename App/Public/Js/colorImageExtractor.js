@@ -359,9 +359,14 @@ export function initImageExtractorControls() {
     applySingleBtn.addEventListener("click", () => {
       const chosen = extractorState.swatches[extractorState.activeIndex] || extractorState.swatches[0];
       if (!chosen) return;
-      state.activeSeedIndex = 0;
-      setSeedColor(chosen.hex, true);
+      state.single.hex = normalizeHex6(chosen.hex) || chosen.hex;
+      state.single.viewMode = "columns";
       closeModal("imageExtractorModal");
+      if (typeof setActiveWorkspace === "function") {
+        setActiveWorkspace("palettes");
+      } else {
+        setSeedColor(chosen.hex, true);
+      }
     });
   }
 
@@ -375,19 +380,28 @@ export function initImageExtractorControls() {
       const picked = extractorState.swatches.slice(0, limit);
       if (picked.length === 0) return;
 
-      state.seeds = picked.map((sw, idx) => ({
-        id: `img-seed-${idx + 1}`,
-        hex: sw.hex,
-        name: idx === 0 ? "Primario" : (idx === 1 ? "Secundario" : "Acento"),
-        role: idx === 0 ? "primary" : (idx === 1 ? "secondary" : "accent"),
-        locked: false
-      }));
-      state.activeSeedIndex = 0;
-      state.currentColor = state.seeds[0].hex;
-      state.combineMode = resolveAutoCombineMode(state.seeds.length);
-      syncPickerFromColor(state.currentColor);
-      renderHarmonies();
+      state.multi.seeds = picked.map((sw, idx) => {
+        const meta = getSeedRoleMeta(idx);
+        return {
+          id: `img-seed-${idx + 1}`,
+          hex: normalizeHex6(sw.hex) || sw.hex,
+          name: meta.name,
+          role: meta.role,
+          locked: false
+        };
+      });
+      ensureMultiSeedsMinimum(state.multi.seeds[0]?.hex);
+      state.multi.activeSeedIndex = 0;
+      state.multi.activeStrategy = state.multi.seeds.length >= 3 ? "roles" : "bridge";
+      state.multi.viewMode = "composer";
       closeModal("imageExtractorModal");
+      if (typeof setActiveWorkspace === "function") {
+        setActiveWorkspace("multi-seed");
+      } else {
+        syncWorkspaceMirrors();
+        syncPickerFromColor(state.currentColor);
+        renderHarmonies();
+      }
     });
   }
 }

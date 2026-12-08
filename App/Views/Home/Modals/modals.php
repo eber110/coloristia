@@ -135,7 +135,10 @@ $showProModalUi = !empty($showPremiumUi);
   <button type="button" class="modal-overlay-close" data-close-modal="exportModal" aria-label="Cerrar">&times;</button>
   <div class="modal-card modal-card-export back1 border4 br14">
     <div class="modal-card-head border-b-4 flex-row center-between pt18 pb18 pl22 pr22">
-      <h3 id="exportModalTitle" class="modal-card-title x24 bold800 texto m0">Exportar Paleta de Color</h3>
+      <div class="flex-row center-start wrap gap10">
+        <h3 id="exportModalTitle" class="modal-card-title x24 bold800 texto m0">Exportar Paleta de Color</h3>
+        <span id="exportWorkspaceBadge" class="workspace-context-badge back2 border4 br8 pl10 pr10 pt4 pb4 textc x14 font-mono"><?= e(__('coloristia.studio_palettes')) ?></span>
+      </div>
       <button type="button" class="modal-close-btn textc back-none border-none pointer x24" data-close-modal="exportModal" aria-label="Cerrar">&times;</button>
     </div>
     <div class="modal-card-body">
@@ -181,6 +184,28 @@ $showProModalUi = !empty($showPremiumUi);
               <option value="goldenRatio">Proporción Áurea</option>
             </optgroup>
           </select>
+        </div>
+      </div>
+
+      <!-- Acordeón nativo del framework (colapsado por defecto) para opciones opcionales Multi-Semilla -->
+      <div id="exportAdvancedOptionsAccordion" class="accordion studio-native-accordion mb14 hidden">
+        <div class="accordion-item back2 border4 br10 overflow-hidden">
+          <div class="accordion-header p12 flex-row center-between gap10">
+            <span class="bold600 texto x14"><?= e(__('coloristia.export_advanced_options')) ?></span>
+            <span class="studio-accordion-chevron back3 textc br8 flex-row center-center">
+              <?= svg("angle-d", "palette-text-chevron-svg") ?>
+            </span>
+          </div>
+          <div class="accordion-content hidden p12 border-t-4 flex-column gap10">
+            <label class="flex-row center-start gap10 pointer texto x14">
+              <input type="checkbox" id="exportIncludeRoleScales" class="pointer">
+              <span><?= e(__('coloristia.export_include_roles')) ?></span>
+            </label>
+            <label class="flex-row center-start gap10 pointer texto x14">
+              <input type="checkbox" id="exportIncludeNeutrals" class="pointer">
+              <span><?= e(__('coloristia.export_include_neutrals')) ?></span>
+            </label>
+          </div>
         </div>
       </div>
 

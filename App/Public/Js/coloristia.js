@@ -41,7 +41,182 @@ function applySwatchShadow(el, hex, isActive) {
 }
 
 /**
- * Renderiza el panel central de semillas (color base + paletas cargadas).
+ * Sincroniza todos los elementos de interfaz del conmutador de estudios (Estudio de Paletas vs Estudio Multi-Semilla).
+ */
+export function syncWorkspaceUiShell() {
+  const isMulti = state.activeWorkspace === "multi-seed";
+  const wrapper = document.getElementById("coloristiaWrapper");
+  if (wrapper) {
+    wrapper.dataset.workspace = state.activeWorkspace;
+  }
+
+  const tabPalettes = document.getElementById("workspaceTabPalettes");
+  const tabMulti = document.getElementById("workspaceTabMultiSeed");
+  if (tabPalettes) {
+    tabPalettes.classList.toggle("is-active", !isMulti);
+    tabPalettes.setAttribute("aria-selected", !isMulti ? "true" : "false");
+  }
+  if (tabMulti) {
+    tabMulti.classList.toggle("is-active", isMulti);
+    tabMulti.setAttribute("aria-selected", isMulti ? "true" : "false");
+  }
+
+  const contextBadge = document.getElementById("workspaceContextBadge");
+  if (contextBadge) {
+    if (isMulti) {
+      const strategyLabels = {
+        roles: "UI 60–30–10",
+        bridge: "Puente OKLCH",
+        cross: "Armonización Cruzada"
+      };
+      contextBadge.textContent = `${state.multi.seeds.length} semillas · ${strategyLabels[state.multi.activeStrategy] || "UI 60–30–10"}`;
+    } else {
+      const ruleName = HARMONY_RULES[state.single.activeHarmony]?.name || "Monocromática";
+      contextBadge.textContent = `1 semilla · ${ruleName}`;
+    }
+  }
+
+  const sectionTitle = document.getElementById("harmoniesSectionTitleText");
+  if (sectionTitle) {
+    sectionTitle.textContent = isMulti ? "Estudio Multi-Semilla" : "Estudio de Paletas";
+  }
+
+  const palettesWrap = document.getElementById("palettesActiveHarmonyWrap");
+  const multiWrap = document.getElementById("multiSeedActiveStrategyWrap");
+  if (palettesWrap) palettesWrap.classList.toggle("hidden", isMulti);
+  if (multiWrap) multiWrap.classList.toggle("hidden", !isMulti);
+
+  const activeHarmonySelect = document.getElementById("activeHarmonySelect");
+  if (activeHarmonySelect && document.activeElement !== activeHarmonySelect) {
+    activeHarmonySelect.value = state.single.activeHarmony;
+  }
+
+  const activeStrategySelect = document.getElementById("activeMultiStrategySelect");
+  if (activeStrategySelect) {
+    const crossOpt = activeStrategySelect.querySelector('option[value="cross"]');
+    if (crossOpt) {
+      crossOpt.textContent = can("seeds.multi.pro")
+        ? "Armonización Cruzada"
+        : "Armonización Cruzada (Pro)";
+    }
+    if (document.activeElement !== activeStrategySelect) {
+      activeStrategySelect.value = state.multi.activeStrategy;
+    }
+  }
+
+  const bridgeLabel = document.getElementById("workspaceBridgeBtnLabel");
+  if (bridgeLabel) {
+    bridgeLabel.textContent = isMulti
+      ? "Explorar armonías de esta semilla"
+      : "Llevar armonía a Multi-Semilla";
+  }
+
+  const textHarmonyToolbar = document.getElementById("paletteTextHarmonyToolbar");
+  if (textHarmonyToolbar) {
+    textHarmonyToolbar.classList.toggle("hidden", isMulti);
+  }
+
+  // Visibilidad de pestañas según estudio
+  document.querySelectorAll("#viewModesSwitcher [data-studio-scope]").forEach((tab) => {
+    const scope = tab.dataset.studioScope;
+    const show = scope === "both" || (isMulti ? scope === "multi" : scope === "palettes");
+    tab.classList.toggle("hidden", !show);
+  });
+
+  // Visibilidad de la columna de armonías y barra de filtros (exclusivas de Estudio de Paletas)
+  const harmoniesGrid = document.getElementById("harmoniesGrid");
+  const filterGroup = document.getElementById("paletteFilterGroup");
+  const mobileBar = document.getElementById("mobileHarmonyBar");
+  const showColumns = !isMulti && state.single.viewMode === "columns";
+  if (harmoniesGrid) harmoniesGrid.classList.toggle("is-view-hidden", !showColumns);
+  if (filterGroup) filterGroup.classList.toggle("is-view-hidden", !showColumns);
+  if (mobileBar) mobileBar.classList.toggle("is-view-hidden", !showColumns);
+}
+
+/**
+ * Conmuta el estudio activo a pantalla completa ('palettes' | 'multi-seed').
+ *
+ * @param {"palettes"|"multi-seed"} workspace Estudio destino.
+ * @param {Object} [options={}] Opciones (`skipHistory`).
+ */
+export function setActiveWorkspace(workspace, options = {}) {
+  const next = workspace === "multi-seed" ? "multi-seed" : "palettes";
+  closeColorPicker();
+  state.activeWorkspace = next;
+  syncWorkspaceMirrors();
+  syncWorkspaceUiShell();
+  syncPickerFromColor(state.currentColor);
+  renderHarmonies({ skipHistory: !!options.skipHistory });
+}
+
+/**
+ * Cambia la armonía activa en el Estudio de Paletas y sincroniza todos los selectores y vistas.
+ *
+ * @param {string} harmonyKey Clave de HARMONY_RULES.
+ * @param {Object} [options={}] Opciones (`skipHistory`).
+ */
+export function setActiveHarmonyKey(harmonyKey, options = {}) {
+  if (!HARMONY_RULES[harmonyKey]) return;
+  state.single.activeHarmony = harmonyKey;
+  state.activeHarmony = harmonyKey;
+  state.mobileSelectedHarmony = harmonyKey;
+
+  ["activeHarmonySelect", "textColorHarmonySelect", "mobileHarmonySelect"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el && el.value !== harmonyKey) el.value = harmonyKey;
+  });
+
+  syncWorkspaceUiShell();
+  renderHarmonies({ skipHistory: !!options.skipHistory });
+  updateMobileHarmonyVisibility();
+}
+
+/**
+ * Puente Paletas -> Multi-Semilla: extrae 2–3 colores reales de la armonía activa
+ * y abre el Estudio Multi-Semilla listo para trabajar.
+ */
+export function transferHarmonyToMultiSeed() {
+  const maxTransfer = Math.min(3, getMaxSeedsLimit());
+  const anchors = extractHarmonyAnchorHexes(
+    state.single.hex,
+    state.single.activeHarmony,
+    state.colorEngine,
+    maxTransfer
+  );
+
+  state.multi.seeds = anchors.map((hex, idx) => {
+    const meta = getSeedRoleMeta(idx);
+    return {
+      id: `seed-${meta.role}`,
+      hex,
+      name: meta.name,
+      role: meta.role,
+      locked: false
+    };
+  });
+  state.multi.activeSeedIndex = 0;
+  state.multi.activeStrategy = anchors.length >= 3 ? "roles" : "bridge";
+  state.multi.viewMode = "composer";
+
+  setActiveWorkspace("multi-seed");
+}
+
+/**
+ * Puente Multi-Semilla -> Paletas: toma la semilla focalizada en Multi-Semilla
+ * y la abre en el Estudio de Paletas para explorar sus 12 armonías y rueda SVG.
+ */
+export function exploreSeedInPalettes() {
+  ensureMultiSeedsMinimum(state.single.hex);
+  const focused = state.multi.seeds[state.multi.activeSeedIndex] || state.multi.seeds[0];
+  if (focused && normalizeHex6(focused.hex)) {
+    state.single.hex = normalizeHex6(focused.hex);
+  }
+  state.single.viewMode = "columns";
+  setActiveWorkspace("palettes");
+}
+
+/**
+ * Renderiza el panel central de semillas (aislado por estudio).
  *
  * @param {Object} [options={}] Opciones de renderizado.
  */
@@ -52,13 +227,17 @@ export function renderHeroSeed(options = {}) {
   const quickColorCircle = document.getElementById("quickColorCircle");
   const clearPinnedBtn = document.getElementById("clearPinnedBtn");
 
-  const activeHex = state.currentColor || state.defaultColor;
+  const activeHex = state.currentColor || state.single.hex || state.defaultColor;
   const rgb = hexToRgb(activeHex) || { r: 196, g: 33, b: 39 };
   const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
   const isPureBlackOrWhite = hsl.l <= 2 || hsl.l >= 98;
 
   if (baseColorLabel) {
-    baseColorLabel.textContent = isPureBlackOrWhite ? `${activeHex} (Neutro)` : activeHex;
+    if (state.activeWorkspace === "multi-seed") {
+      baseColorLabel.textContent = `${state.multi.seeds.length} semillas · ${state.multi.seeds[0]?.hex || activeHex}`;
+    } else {
+      baseColorLabel.textContent = isPureBlackOrWhite ? `${activeHex} (Neutro)` : activeHex;
+    }
   }
   if (quickColorTrigger) {
     quickColorTrigger.style.backgroundColor = activeHex;
@@ -68,98 +247,16 @@ export function renderHeroSeed(options = {}) {
     quickColorCircle.style.backgroundColor = activeHex;
   }
 
-  const userPalettes = (state.userPalettes || []).slice(0, MAX_USER_PALETTES);
-
-  if (typeof state.activeSlot === "number" && (state.activeSlot < 0 || state.activeSlot >= userPalettes.length)) {
-    state.activeSlot = "default";
-    state.currentColor = state.defaultColor;
-  }
-
   if (clearPinnedBtn) {
-    clearPinnedBtn.classList.toggle("hidden", userPalettes.length === 0);
+    clearPinnedBtn.classList.add("hidden");
   }
 
   if (!seedsTrack || options.skipTrackRebuild) return;
 
-  // Renderizador unificado de esferas de semilla (sin envoltorios cuadrados ni etiquetas de rol)
-  if (typeof renderMultiSeedTrack === "function") {
-    renderMultiSeedTrack(seedsTrack);
+  if (typeof renderHeroTrackForWorkspace === "function") {
+    renderHeroTrackForWorkspace(seedsTrack);
     return;
   }
-
-  let leftCount = 0;
-  if (userPalettes.length === 1 || userPalettes.length === 2) leftCount = 1;
-  else if (userPalettes.length >= 3) leftCount = 2;
-
-  const leftList = userPalettes.slice(0, leftCount).map((p, i) => ({ ...p, originalIndex: i }));
-  const rightList = userPalettes.slice(leftCount).map((p, i) => ({ ...p, originalIndex: leftCount + i }));
-
-  const defaultItem = {
-    isDefault: true,
-    hex: state.defaultColor,
-    name: "Color base"
-  };
-
-  const fullList = [
-    ...leftList.map((p) => ({ ...p, isDefault: false })),
-    defaultItem,
-    ...rightList.map((p) => ({ ...p, isDefault: false }))
-  ];
-
-  seedsTrack.innerHTML = fullList.map((item) => {
-    if (item.isDefault) {
-      const isDefaultActive = state.activeSlot === "default";
-      return `
-        <div id="heroDefaultSeedItem" class="hero-seed-item">
-          ${!isDefaultActive ? `<button type="button" class="pill-go-to-palette" data-action="activate-default" title="Ir al color base">Color base</button>` : ""}
-          <button type="button"
-                  id="heroColorSwatch"
-                  class="hero-color-circle ${isDefaultActive ? "hero-circle-active" : ""}"
-                  data-action="circle-default"
-                  data-hex="${state.defaultColor}"
-                  style="background-color: ${state.defaultColor}; border: none; cursor: pointer;"
-                  title="Haz clic para seleccionar o usar el color base"
-                  aria-label="Abrir selector para color base ${state.defaultColor}">
-          </button>
-          <div class="hero-seed-label-wrap">
-            <button type="button" id="heroColorLabel" class="hero-seed-hex-btn font-mono" data-action="activate-default" title="Haz clic para seleccionar o usar el color base">${state.defaultColor}</button>
-            <div class="hero-seed-underline"></div>
-          </div>
-        </div>
-      `;
-    }
-
-    const isPalActive = state.activeSlot === item.originalIndex;
-    return `
-      <div class="hero-seed-item" data-index="${item.originalIndex}">
-        ${!isPalActive ? `<button type="button" class="pill-go-to-palette" data-action="activate-user" data-index="${item.originalIndex}" title="Ir a esta paleta">Ir a la paleta</button>` : ""}
-        <div class="hero-color-circle hero-loaded-circle ${isPalActive ? "hero-circle-active" : ""}"
-             data-action="circle-user"
-             data-index="${item.originalIndex}"
-             data-hex="${item.hex}"
-             style="background-color: ${item.hex};"
-             title="${escapeHtml(item.name || item.hex)}. Haz clic para usarla.">
-          <div class="hero-loaded-actions flex-row center-center gap8">
-            <button type="button" class="hero-loaded-action-btn hero-loaded-dismiss-btn" data-action="dismiss-user" data-index="${item.originalIndex}" title="Quitar del panel" aria-label="Cerrar">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-            </button>
-          </div>
-        </div>
-        <div class="hero-seed-label-wrap">
-          <button type="button" class="hero-seed-hex-btn font-mono texto" data-action="activate-user" data-index="${item.originalIndex}" title="${escapeHtml(item.name || item.hex)}">${item.hex}</button>
-          <div class="hero-seed-underline back5"></div>
-        </div>
-      </div>
-    `;
-  }).join("");
-
-  seedsTrack.querySelectorAll(".hero-color-circle").forEach((circle) => {
-    const hex = circle.dataset.hex;
-    const isAct = circle.classList.contains("hero-circle-active");
-    if (hex) {
-      applySwatchShadow(circle, hex, isAct);
-    }
-  });
 }
 
 /**
@@ -225,13 +322,24 @@ export function renderExtendedPalettes(harmonyData = null) {
   const neutralsGrid = document.getElementById("tintedNeutralsGrid");
   const semanticsGrid = document.getElementById("semanticColorsGrid");
   const gradientsGrid = document.getElementById("harmonicGradientsGrid");
+  const neutralsHint = document.getElementById("extendedNeutralsHint");
+  const gradientsTitle = document.getElementById("extendedGradientsTitle");
   if (!neutralsGrid && !semanticsGrid && !gradientsGrid) return;
 
-  const data = harmonyData || generateAllHarmonies(state.currentColor, state.variations, "family", state.colorEngine);
-  const seedHex = data.seed.hex;
+  const system = typeof getActiveColorSystem === "function"
+    ? getActiveColorSystem(harmonyData)
+    : null;
+  const isMulti = state.activeWorkspace === "multi-seed";
+  const anchorHex = system ? system.neutralsAnchorHex : (isMulti ? (state.multi.seeds[0]?.hex || state.single.hex) : state.single.hex);
+
+  if (neutralsHint) {
+    neutralsHint.textContent = isMulti
+      ? `Anclado a Semilla 1 (Primario) · ${anchorHex}`
+      : `Grises sutilmente armonizados con el matiz semilla ${anchorHex}`;
+  }
 
   if (neutralsGrid) {
-    const neutrals = generateTintedNeutrals(seedHex);
+    const neutrals = system ? system.neutrals : generateTintedNeutrals(anchorHex);
     neutralsGrid.innerHTML = "";
     neutrals.forEach((n) => {
       const formatted = formatColorValue(n, state.colorSystem);
@@ -254,7 +362,7 @@ export function renderExtendedPalettes(harmonyData = null) {
   }
 
   if (semanticsGrid) {
-    const semantics = generateSemanticColors(seedHex);
+    const semantics = system ? system.semantics : generateSemanticColors(anchorHex);
     semanticsGrid.innerHTML = "";
     semantics.forEach((s) => {
       const formatted = formatColorValue(s, state.colorSystem);
@@ -278,8 +386,13 @@ export function renderExtendedPalettes(harmonyData = null) {
   }
 
   if (gradientsGrid) {
-    const activeH = data.harmonies[state.activeHarmony] || data.harmonies.monochromatic;
-    const gradients = generateHarmonicGradients(seedHex, activeH?.colors || [], state.colorEngine);
+    if (gradientsTitle) {
+      gradientsTitle.textContent = isMulti ? "Gradientes Multi-Semilla" : "Gradientes Armónicos";
+    }
+    const gradients = isMulti
+      ? generateMultiSeedGradients(state.multi.seeds, state.colorEngine)
+      : generateHarmonicGradients(anchorHex, system?.colors || [], state.colorEngine);
+
     gradientsGrid.innerHTML = "";
     gradients.forEach((grad) => {
       const card = document.createElement("button");
@@ -309,9 +422,15 @@ export function renderExtendedPalettes(harmonyData = null) {
  * @param {Object} [options={}] Opciones de renderizado.
  */
 export function renderHarmonies(options = {}) {
-  const data = generateAllHarmonies(state.currentColor, state.variations, "family", state.colorEngine);
+  syncWorkspaceMirrors();
+  syncWorkspaceUiShell();
 
-  updateAmbientLighting(state.currentColor);
+  const ambientHex = state.activeWorkspace === "multi-seed"
+    ? (state.multi.seeds[0]?.hex || state.currentColor)
+    : state.single.hex;
+  const data = generateAllHarmonies(state.single.hex, state.variations, "family", state.colorEngine);
+
+  updateAmbientLighting(ambientHex);
 
   if (document.getElementById("exportModal")?.classList.contains("is-active")) {
     renderExportCode();
@@ -333,7 +452,9 @@ export function renderHarmonies(options = {}) {
 
   const projectNameInput = document.getElementById("projectNameInput");
   if (projectNameInput && (!projectNameInput.value || projectNameInput.dataset.auto === "true")) {
-    projectNameInput.value = `Paleta Base ${data.seed.hex}`;
+    projectNameInput.value = state.activeWorkspace === "multi-seed"
+      ? `Sistema Multi-Semilla ${state.multi.seeds[0]?.hex || state.currentColor}`
+      : `Paleta Base ${data.seed.hex}`;
     projectNameInput.dataset.auto = "true";
   }
 
@@ -367,13 +488,14 @@ export function renderHarmonies(options = {}) {
         const isColumnDisabled = isPureBlackOrWhite && key !== "monochromatic";
         const isDesktopVisible = targetKeys.includes(key);
         const isMobileVisible = key === state.mobileSelectedHarmony;
+        const isSelectedCol = key === state.single.activeHarmony;
 
         const column = document.createElement("div");
-        column.className = `harmony-column back2 border4 border4-hover br14 pt16 pb16 pl12 pr12 flex-column gap12 ${isColumnDisabled ? "harmony-column-disabled" : ""} ${!isDesktopVisible ? "desktop-hidden" : ""} ${isMobileVisible ? "is-mobile-visible" : ""}`;
+        column.className = `harmony-column back2 border4 border4-hover br14 pt16 pb16 pl12 pr12 flex-column gap12 ${isColumnDisabled ? "harmony-column-disabled" : ""} ${!isDesktopVisible ? "desktop-hidden" : ""} ${isMobileVisible ? "is-mobile-visible" : ""} ${isSelectedCol ? "is-harmony-selected" : ""}`;
         column.dataset.harmonyKey = key;
 
         const title = document.createElement("h3");
-        title.className = "harmony-title x18 bold600 texto text-center m0 mb10";
+        title.className = "harmony-title harmony-column-title x18 bold600 texto text-center m0 mb10 pointer";
         if (isColumnDisabled) {
           title.innerHTML = `${item.rule.name} <span class="badge-disabled">(Desactivada)</span>`;
         } else if (isPureBlackOrWhite && key === "monochromatic") {
@@ -404,12 +526,14 @@ export function renderHarmonies(options = {}) {
 
         const isDesktopVisible = targetKeys.includes(key);
         const isMobileVisible = key === state.mobileSelectedHarmony;
+        const isSelectedCol = key === state.single.activeHarmony;
         column.classList.toggle("desktop-hidden", !isDesktopVisible);
         column.classList.toggle("is-mobile-visible", isMobileVisible);
+        column.classList.toggle("is-harmony-selected", isSelectedCol);
 
         const title = column.querySelector(".harmony-title");
         if (title) {
-          title.className = "harmony-title x18 bold600 texto text-center m0 mb10";
+          title.className = "harmony-title harmony-column-title x18 bold600 texto text-center m0 mb10 pointer";
           if (isColumnDisabled) {
             title.innerHTML = `${item.rule.name} <span class="badge-disabled">(Desactivada)</span>`;
           } else if (isPureBlackOrWhite && key === "monochromatic") {
@@ -500,7 +624,8 @@ export function updateMobileHarmonyVisibility() {
 }
 
 /**
- * Renderiza la tarjeta de colores de texto y fondo armónicos (WCAG).
+ * Renderiza la tarjeta de Colores de Texto y Fondo del Sistema (body, text-primary, text-secondary + WCAG)
+ * para ambos estudios usando el contrato ActiveColorSystem (sincronizado 1:1 con el Exportador).
  *
  * @param {Object|null} [harmonyData=null] Datos precalculados.
  */
@@ -508,91 +633,133 @@ export function renderTextColorsCard(harmonyData = null) {
   const card = document.getElementById("paletteTextColorsCard");
   if (!card) return;
 
-  const data = harmonyData || generateAllHarmonies(state.currentColor, state.variations, "family", state.colorEngine);
-  const activeKey = state.activeHarmony || state.mobileSelectedHarmony || "monochromatic";
-  const harmonyItem = data.harmonies[activeKey] || data.harmonies.monochromatic;
-  if (!harmonyItem || !harmonyItem.colors || harmonyItem.colors.length === 0) return;
+  const system = typeof getActiveColorSystem === "function"
+    ? getActiveColorSystem(harmonyData)
+    : {
+        workspace: state.activeWorkspace,
+        name: HARMONY_RULES[state.single.activeHarmony]?.name || "Monocromática",
+        neutralsAnchorHex: state.single.hex,
+        surfaceText: computeSystemSurfaceAndTextTokens(state.single.hex, [])
+      };
 
-  const colors = harmonyItem.colors;
-  let darkest = colors[0];
-  let lightest = colors[0];
-
-  colors.forEach((c) => {
-    if (c.luminance < darkest.luminance) darkest = c;
-    if (c.luminance > lightest.luminance) lightest = c;
-  });
-
-  const harmonySelect = document.getElementById("textColorHarmonySelect");
-  if (harmonySelect && document.activeElement !== harmonySelect) {
-    harmonySelect.value = activeKey;
+  const isMulti = system.workspace === "multi-seed";
+  const subtitleEl = document.getElementById("paletteTextCardSubtitle");
+  if (subtitleEl) {
+    subtitleEl.textContent = isMulti
+      ? `Anclado a Semilla 1 (${system.neutralsAnchorHex}): tokens listos de body, texto primario y texto secundario (WCAG).`
+      : `Armonía ${system.name}: tokens listos de body, texto primario y texto secundario con verificación WCAG.`;
   }
 
-  const paletteRatio = (lightest.luminance + 0.05) / (darkest.luminance + 0.05);
-  const paletteLevel = paletteRatio >= 7 ? "AAA" : (paletteRatio >= 4.5 ? "AA" : "AA+");
-  const isPass = paletteRatio >= 4.5;
-  const ratioBadgeText = `${paletteRatio.toFixed(1)}:1 ${paletteLevel}`;
-  const ratioBadgeClass = `palette-text-ratio-badge ${isPass ? "is-wcag-pass" : "is-wcag-warn"}`;
+  const harmonySelect = document.getElementById("textColorHarmonySelect");
+  if (harmonySelect && !isMulti && document.activeElement !== harmonySelect) {
+    harmonySelect.value = state.single.activeHarmony;
+  }
 
-  const darkFormatted = formatColorValue(darkest, state.colorSystem);
+  const formatHexForSystem = (hex) => {
+    const rgb = hexToRgb(hex) || { r: 15, g: 23, b: 42 };
+    return formatColorValue(buildColorObject(rgb.r, rgb.g, rgb.b, 0, 0), state.colorSystem);
+  };
+
+  const { light, dark } = system.surfaceText;
+
+  // --- Superficie Clara ---
+  const lightBodyFmt = formatHexForSystem(light.body);
+  const lightPrimaryFmt = formatHexForSystem(light.textPrimary);
+  const lightSecondaryFmt = formatHexForSystem(light.textSecondary);
+  const lightRatioP = light.ratios.primaryOnBody;
+  const lightRatioS = light.ratios.secondaryOnBody;
+
   const darkValueEl = document.getElementById("darkTextColorValue");
   const darkDotEl = document.getElementById("darkTextDot");
+  const darkCopyBtn = document.getElementById("copyDarkTextBtn");
+  const lightBodyDot = document.getElementById("lightBodyDot");
+  const lightBodyVal = document.getElementById("lightBodyValue");
+  const copyLightBodyBtn = document.getElementById("copyLightBodyBtn");
+  const lightSecDot = document.getElementById("lightSecondaryTextDot");
+  const lightSecVal = document.getElementById("lightSecondaryTextValue");
+  const copyLightSecBtn = document.getElementById("copyLightSecondaryTextBtn");
+  const darkPreviewSurface = document.getElementById("darkTextPreviewSurface");
   const darkHeadingEl = document.getElementById("darkTextHeading");
   const darkBodyEl = document.getElementById("darkTextBody");
   const darkBadgeEl = document.getElementById("darkTextWcagBadge");
   const darkRatioLabel = document.getElementById("darkTextRatioLabel");
-  const darkCopyBtn = document.getElementById("copyDarkTextBtn");
-  const darkPreviewSurface = document.getElementById("darkTextPreviewSurface");
 
-  if (darkValueEl) darkValueEl.textContent = darkFormatted;
-  if (darkDotEl) darkDotEl.style.backgroundColor = darkest.hex;
-  if (darkCopyBtn) darkCopyBtn.dataset.color = darkFormatted;
+  if (darkValueEl) darkValueEl.textContent = lightPrimaryFmt;
+  if (darkDotEl) darkDotEl.style.backgroundColor = light.textPrimary;
+  if (darkCopyBtn) darkCopyBtn.dataset.color = lightPrimaryFmt;
+  if (lightBodyDot) lightBodyDot.style.backgroundColor = light.body;
+  if (lightBodyVal) lightBodyVal.textContent = lightBodyFmt;
+  if (copyLightBodyBtn) copyLightBodyBtn.dataset.color = lightBodyFmt;
+  if (lightSecDot) lightSecDot.style.backgroundColor = light.textSecondary;
+  if (lightSecVal) lightSecVal.textContent = lightSecondaryFmt;
+  if (copyLightSecBtn) copyLightSecBtn.dataset.color = lightSecondaryFmt;
+
   if (darkPreviewSurface) {
-    darkPreviewSurface.style.backgroundColor = lightest.hex;
+    darkPreviewSurface.style.backgroundColor = light.body;
     darkPreviewSurface.style.borderColor = "rgba(0, 0, 0, 0.14)";
   }
-  if (darkHeadingEl) darkHeadingEl.style.color = darkest.hex;
+  if (darkHeadingEl) darkHeadingEl.style.color = light.textPrimary;
   if (darkBodyEl) {
-    darkBodyEl.style.color = darkest.hex;
-    darkBodyEl.style.opacity = "0.92";
+    darkBodyEl.style.color = light.textSecondary;
+    darkBodyEl.style.opacity = "1";
   }
   if (darkBadgeEl) {
-    darkBadgeEl.textContent = ratioBadgeText;
-    darkBadgeEl.className = ratioBadgeClass;
+    darkBadgeEl.textContent = `P ${lightRatioP.ratio}:1 ${lightRatioP.level} · S ${lightRatioS.ratio}:1 ${lightRatioS.level}`;
+    darkBadgeEl.className = `palette-text-ratio-badge ${lightRatioP.ratio >= 4.5 && lightRatioS.ratio >= 4.5 ? "is-wcag-pass" : "is-wcag-warn"}`;
   }
   if (darkRatioLabel) {
-    darkRatioLabel.style.color = darkest.hex;
-    darkRatioLabel.style.opacity = "0.75";
+    darkRatioLabel.style.color = light.textSecondary;
+    darkRatioLabel.style.opacity = "0.9";
   }
 
-  const lightFormatted = formatColorValue(lightest, state.colorSystem);
+  // --- Superficie Oscura ---
+  const darkBodyFmt = formatHexForSystem(dark.body);
+  const darkPrimaryFmt = formatHexForSystem(dark.textPrimary);
+  const darkSecondaryFmt = formatHexForSystem(dark.textSecondary);
+  const darkRatioP = dark.ratios.primaryOnBody;
+  const darkRatioS = dark.ratios.secondaryOnBody;
+
   const lightValueEl = document.getElementById("lightTextColorValue");
   const lightDotEl = document.getElementById("lightTextDot");
+  const lightCopyBtn = document.getElementById("copyLightTextBtn");
+  const darkBodyDot = document.getElementById("darkBodyDot");
+  const darkBodyVal = document.getElementById("darkBodyValue");
+  const copyDarkBodyBtn = document.getElementById("copyDarkBodyBtn");
+  const darkSecDot = document.getElementById("darkSecondaryTextDot");
+  const darkSecVal = document.getElementById("darkSecondaryTextValue");
+  const copyDarkSecBtn = document.getElementById("copyDarkSecondaryTextBtn");
+  const lightPreviewSurface = document.getElementById("lightTextPreviewSurface");
   const lightHeadingEl = document.getElementById("lightTextHeading");
   const lightBodyEl = document.getElementById("lightTextBody");
   const lightBadgeEl = document.getElementById("lightTextWcagBadge");
   const lightRatioLabel = document.getElementById("lightTextRatioLabel");
-  const lightCopyBtn = document.getElementById("copyLightTextBtn");
-  const lightPreviewSurface = document.getElementById("lightTextPreviewSurface");
 
-  if (lightValueEl) lightValueEl.textContent = lightFormatted;
-  if (lightDotEl) lightDotEl.style.backgroundColor = lightest.hex;
-  if (lightCopyBtn) lightCopyBtn.dataset.color = lightFormatted;
+  if (lightValueEl) lightValueEl.textContent = darkPrimaryFmt;
+  if (lightDotEl) lightDotEl.style.backgroundColor = dark.textPrimary;
+  if (lightCopyBtn) lightCopyBtn.dataset.color = darkPrimaryFmt;
+  if (darkBodyDot) darkBodyDot.style.backgroundColor = dark.body;
+  if (darkBodyVal) darkBodyVal.textContent = darkBodyFmt;
+  if (copyDarkBodyBtn) copyDarkBodyBtn.dataset.color = darkBodyFmt;
+  if (darkSecDot) darkSecDot.style.backgroundColor = dark.textSecondary;
+  if (darkSecVal) darkSecVal.textContent = darkSecondaryFmt;
+  if (copyDarkSecBtn) copyDarkSecBtn.dataset.color = darkSecondaryFmt;
+
   if (lightPreviewSurface) {
-    lightPreviewSurface.style.backgroundColor = darkest.hex;
+    lightPreviewSurface.style.backgroundColor = dark.body;
     lightPreviewSurface.style.borderColor = "rgba(255, 255, 255, 0.14)";
   }
-  if (lightHeadingEl) lightHeadingEl.style.color = lightest.hex;
+  if (lightHeadingEl) lightHeadingEl.style.color = dark.textPrimary;
   if (lightBodyEl) {
-    lightBodyEl.style.color = lightest.hex;
-    lightBodyEl.style.opacity = "0.92";
+    lightBodyEl.style.color = dark.textSecondary;
+    lightBodyEl.style.opacity = "1";
   }
   if (lightBadgeEl) {
-    lightBadgeEl.textContent = ratioBadgeText;
-    lightBadgeEl.className = ratioBadgeClass;
+    lightBadgeEl.textContent = `P ${darkRatioP.ratio}:1 ${darkRatioP.level} · S ${darkRatioS.ratio}:1 ${darkRatioS.level}`;
+    lightBadgeEl.className = `palette-text-ratio-badge ${darkRatioP.ratio >= 4.5 && darkRatioS.ratio >= 4.5 ? "is-wcag-pass" : "is-wcag-warn"}`;
   }
   if (lightRatioLabel) {
-    lightRatioLabel.style.color = lightest.hex;
-    lightRatioLabel.style.opacity = "0.75";
+    lightRatioLabel.style.color = dark.textSecondary;
+    lightRatioLabel.style.opacity = "0.9";
   }
 }
 
@@ -607,18 +774,16 @@ export function setSeedColor(hex, syncPicker = true, options = {}) {
   const upper = normalizeHex6(hex);
   if (!upper) return;
 
-  state.currentColor = upper;
-
-  if (state.seeds[state.activeSeedIndex]) {
-    state.seeds[state.activeSeedIndex].hex = upper;
+  if (state.activeWorkspace === "multi-seed") {
+    ensureMultiSeedsMinimum(state.single.hex);
+    if (state.multi.seeds[state.multi.activeSeedIndex]) {
+      state.multi.seeds[state.multi.activeSeedIndex].hex = upper;
+    }
+  } else {
+    state.single.hex = upper;
   }
 
-  if (state.activeSlot === "default") {
-    state.defaultColor = upper;
-  } else if (typeof state.activeSlot === "number" && state.userPalettes[state.activeSlot]) {
-    state.userPalettes[state.activeSlot].hex = upper;
-    saveUserPalettesToStorage();
-  }
+  syncWorkspaceMirrors();
 
   if (syncPicker) {
     syncPickerFromColor(state.currentColor);
@@ -724,16 +889,18 @@ export function getRandomVibrantHex() {
 }
 
 /**
- * Genera una nueva semilla aleatoria respetando semillas bloqueadas.
+ * Genera nuevos colores aleatorios conscientes del estudio activo:
+ * - Estudio de Paletas: nueva semilla única.
+ * - Estudio Multi-Semilla: regenera todas las semillas no bloqueadas.
  */
 export function generateRandomColor() {
-  const hex = getRandomVibrantHex();
-  state.activeSlot = "default";
-  state.defaultColor = hex;
-  state.currentColor = hex;
-  if (state.seeds[0] && !state.seeds[0].locked) {
-    state.seeds[0].hex = hex;
+  if (state.activeWorkspace === "multi-seed" && typeof randomizeMultiSeeds === "function") {
+    randomizeMultiSeeds();
+    return;
   }
+  const hex = getRandomVibrantHex();
+  state.single.hex = hex;
+  syncWorkspaceMirrors();
   syncPickerFromColor(hex);
   renderHarmonies();
 }
@@ -805,17 +972,24 @@ export async function saveCurrentProject() {
     return;
   }
 
+  const isMulti = state.activeWorkspace === "multi-seed";
+  const saveSeeds = isMulti
+    ? state.multi.seeds
+    : [{ id: "seed-primary", hex: state.single.hex, name: "Primario", role: "primary", locked: false }];
+  const primaryHex = saveSeeds[0]?.hex || state.single.hex;
+  const combineMode = isMulti ? state.multi.activeStrategy : "single";
+
   const nameInput = document.getElementById("projectNameInput");
   const projectName = nameInput ? nameInput.value.trim() : "";
-  const finalName = projectName || `Paleta Base ${state.currentColor}`;
+  const finalName = projectName || (isMulti ? `Sistema Multi-Semilla ${primaryHex}` : `Paleta Base ${primaryHex}`);
 
   try {
     const formData = new FormData();
     formData.set("project_name", finalName);
-    formData.set("hex_color", state.currentColor);
-    formData.set("seeds_json", JSON.stringify(state.seeds));
-    formData.set("harmony_key", state.activeHarmony);
-    formData.set("combine_mode", state.combineMode);
+    formData.set("hex_color", primaryHex);
+    formData.set("seeds_json", JSON.stringify(saveSeeds));
+    formData.set("harmony_key", state.single.activeHarmony || "monochromatic");
+    formData.set("combine_mode", combineMode);
     formData.set("color_engine", state.colorEngine);
     formData.set("variations", String(state.variations));
     formData.set("_token", getCsrfToken());
@@ -837,21 +1011,9 @@ export async function saveCurrentProject() {
     if (res.status === "success") {
       if (res.project) {
         state.projects.unshift(res.project);
-        if (state.userPalettes.length < MAX_USER_PALETTES) {
-          const alreadyIn = state.userPalettes.some((p) => Number(p.id) === Number(res.project.id));
-          if (!alreadyIn) {
-            state.userPalettes.push({
-              id: res.project.id,
-              name: res.project.project_name,
-              hex: res.project.hex_color
-            });
-            state.activeSlot = state.userPalettes.length - 1;
-            saveUserPalettesToStorage();
-            renderHeroSeed();
-          }
-        }
         renderProjectsList();
       }
+      notifyApp("Proyecto guardado correctamente.", "success");
     } else {
       notifyApp(res.message || "Error al guardar el proyecto.", "danger");
     }
@@ -1011,9 +1173,10 @@ export function renderProjectsList() {
   container.innerHTML = "";
 
   filteredProjects.forEach((proj) => {
-    const isLoaded = state.userPalettes.some((p) => Number(p.id) === Number(proj.id));
     const seeds = Array.isArray(proj.seeds) && proj.seeds.length > 0 ? proj.seeds : [{ hex: proj.hex_color }];
-    const swatchHtml = seeds.slice(0, 4).map((s) =>
+    const isMultiProject = seeds.length >= 2 || (proj.combine_mode && proj.combine_mode !== "single" && seeds.length >= 2);
+    const typeBadgeText = isMultiProject ? `Multi-Semilla · ${seeds.length} seeds` : "Paleta";
+    const swatchHtml = seeds.slice(0, 6).map((s) =>
       `<span style="background-color:${s.hex}; flex:1; height:100%;"></span>`
     ).join("");
 
@@ -1022,7 +1185,7 @@ export function renderProjectsList() {
       : "";
 
     const item = document.createElement("div");
-    item.className = `project-item back2 border4 br10 p12 flex-row center-between gap14 ${isLoaded ? "project-item-active border6" : ""}`;
+    item.className = "project-item back2 border4 br10 p12 flex-row center-between gap14";
 
     item.innerHTML = `
       <div class="project-info-main flex-row center-start gap14">
@@ -1035,14 +1198,14 @@ export function renderProjectsList() {
             <button type="button" class="btn-icon-rename" title="Renombrar paleta" data-id="${proj.id}" aria-label="Renombrar">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
             </button>
-            ${proj.folder ? `<span class="project-folder-pill">${escapeHtml(proj.folder)}</span>` : ""}
-            ${isLoaded ? '<span class="badge-active font-mono">En panel</span>' : ""}
+            <span class="project-folder-pill">${escapeHtml(typeBadgeText)}</span>
+            ${proj.folder ? `<span class="project-tag-pill">${escapeHtml(proj.folder)}</span>` : ""}
           </div>
           ${tagsHtml}
         </div>
       </div>
       <div class="project-actions flex-row center-start gap10">
-        <button type="button" class="btn-load-palette back6-hover textw bold600 br8 border-none pointer" data-id="${proj.id}">${isLoaded ? "Activa" : "Cargar"}</button>
+        <button type="button" class="btn-load-palette back6-hover textw bold600 br8 border-none pointer" data-id="${proj.id}">Cargar</button>
         <button type="button" class="btn-delete-palette" data-id="${proj.id}" title="Eliminar paleta" aria-label="Eliminar">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="3 6 5 6 21 6"></polyline>
@@ -1053,55 +1216,47 @@ export function renderProjectsList() {
     `;
 
     item.querySelector(".btn-load-palette").addEventListener("click", () => {
-      if (Array.isArray(proj.seeds) && proj.seeds.length > 0) {
+      if (proj.variations && Number(proj.variations) >= 6) {
+        state.variations = Math.max(6, Math.min(getMaxVariations(), Number(proj.variations)));
+      }
+      if (proj.color_engine === "oklch" && (isPremiumMode() || can("engine.oklch"))) {
+        state.colorEngine = "oklch";
+      } else if (proj.color_engine === "hsv") {
+        state.colorEngine = "hsv";
+      }
+
+      if (isMultiProject) {
         const seedCap = getMaxSeedsLimit();
-        state.seeds = proj.seeds.slice(0, seedCap).map((s, idx) => ({
-          id: `seed-${idx + 1}`,
-          hex: normalizeHex6(s.hex) || proj.hex_color,
-          name: idx === 0 ? "Primario" : idx === 1 ? "Secundario" : `Acento ${idx}`,
-          role: s.role || (idx === 0 ? "primary" : idx === 1 ? "secondary" : "accent"),
-          locked: false
-        }));
-        state.activeSeedIndex = 0;
-        state.combineMode = resolveAutoCombineMode(state.seeds.length);
-        if (proj.harmony_key && HARMONY_RULES[proj.harmony_key]) state.activeHarmony = proj.harmony_key;
-      } else {
-        const fallbackHex = normalizeHex6(proj.hex_color) || state.currentColor;
-        state.seeds = [{ id: "seed-primary", hex: fallbackHex, name: "Primario", role: "primary", locked: false }];
-        state.activeSeedIndex = 0;
-        state.combineMode = "single";
-      }
-
-      const existingIdx = state.userPalettes.findIndex((p) => Number(p.id) === Number(proj.id));
-      if (existingIdx !== -1) {
-        state.activeSlot = existingIdx;
-        state.currentColor = state.userPalettes[existingIdx].hex;
-        syncPickerFromColor(state.currentColor);
-        renderHarmonies();
-        renderProjectsList();
+        state.multi.seeds = seeds.slice(0, seedCap).map((s, idx) => {
+          const meta = getSeedRoleMeta(idx);
+          return {
+            id: `proj-${proj.id}-${idx}`,
+            hex: normalizeHex6(s.hex) || normalizeHex6(proj.hex_color) || "#C42127",
+            name: meta.name,
+            role: meta.role,
+            locked: false
+          };
+        });
+        state.multi.activeSeedIndex = 0;
+        const projMode = proj.combine_mode;
+        if (["roles", "bridge", "cross"].includes(projMode)) {
+          state.multi.activeStrategy = (projMode === "cross" && !can("seeds.multi.pro")) ? "roles" : projMode;
+        } else {
+          state.multi.activeStrategy = resolveAutoCombineMode(state.multi.seeds.length);
+        }
+        state.multi.viewMode = "composer";
         closeModal("projectsModal");
-        return;
+        setActiveWorkspace("multi-seed");
+      } else {
+        const singleHex = normalizeHex6(seeds[0]?.hex) || normalizeHex6(proj.hex_color) || state.single.hex;
+        state.single.hex = singleHex;
+        if (proj.harmony_key && HARMONY_RULES[proj.harmony_key]) {
+          state.single.activeHarmony = proj.harmony_key;
+        }
+        state.single.viewMode = "columns";
+        closeModal("projectsModal");
+        setActiveWorkspace("palettes");
       }
-
-      if (state.userPalettes.length >= MAX_USER_PALETTES) {
-        notifyApp(`Límite alcanzado: máximo ${MAX_USER_PALETTES} paletas activas en el panel.`, "caution");
-        return;
-      }
-
-      const loadedPal = {
-        id: proj.id,
-        name: proj.project_name,
-        hex: normalizeHex6(proj.hex_color) || proj.hex_color
-      };
-      state.userPalettes.push(loadedPal);
-      state.activeSlot = state.userPalettes.length - 1;
-      saveUserPalettesToStorage();
-
-      state.currentColor = loadedPal.hex;
-      syncPickerFromColor(state.currentColor);
-      closeModal("projectsModal");
-      renderHarmonies();
-      renderProjectsList();
     });
 
     const renameBtn = item.querySelector(".btn-icon-rename");
@@ -1484,24 +1639,23 @@ export function initColoristia() {
 
   // 3. Semilla aleatoria inicial, sobrescrita por workspace local o URL compartible
   const defaultHex = getRandomVibrantHex();
-  state.defaultColor = defaultHex;
-  state.currentColor = defaultHex;
-  state.seeds = [{ id: "seed-primary", hex: defaultHex, name: "Primario", role: "primary", locked: false }];
+  state.single.hex = defaultHex;
+  const initAnchors = extractHarmonyAnchorHexes(defaultHex, "triad", state.colorEngine, 2);
+  state.multi.seeds = initAnchors.map((h, idx) => {
+    const meta = getSeedRoleMeta(idx);
+    return { id: `seed-${meta.role}`, hex: h, name: meta.name, role: meta.role, locked: false };
+  });
+  state.activeWorkspace = "palettes";
 
   loadUserPalettesFromStorage();
   const hydratedUrl = hydrateStateFromUrl();
   if (!hydratedUrl) {
     loadWorkspaceFromStorage();
+    // Regla de producto (Opción 1): si no viene ?ws=multi en la URL, arranca en Estudio de Paletas
+    state.activeWorkspace = "palettes";
   }
 
-  const seedCap = getMaxSeedsLimit();
-  if (state.seeds.length > seedCap) {
-    state.seeds = state.seeds.slice(0, seedCap);
-  }
-  state.currentColor = state.seeds[0]?.hex || state.currentColor;
-  state.defaultColor = state.seeds[0]?.hex || state.defaultColor;
-  state.combineMode = resolveAutoCombineMode(state.seeds.length);
-
+  syncWorkspaceMirrors();
   syncVariationsStepper();
 
   if (state.isLoggedIn) {
@@ -1729,12 +1883,30 @@ export function initColoristia() {
     }
   });
 
-  // Exportación
+  // Exportación contextual por estudio activo
   const openExportBtn = document.getElementById("openExportModalBtn");
-  if (openExportBtn) openExportBtn.addEventListener("click", () => openExportModalForHarmony("all"));
+  if (openExportBtn) openExportBtn.addEventListener("click", () => openExportModalForHarmony(null));
 
   const exportScopeSelect = document.getElementById("exportScopeSelect");
   if (exportScopeSelect) exportScopeSelect.addEventListener("change", (e) => renderExportCode(null, e.target.value));
+
+  const exportIncludeRoleScales = document.getElementById("exportIncludeRoleScales");
+  if (exportIncludeRoleScales) {
+    exportIncludeRoleScales.addEventListener("change", (e) => {
+      state.multi.includeRoleScalesInExport = Boolean(e.target.checked);
+      saveWorkspaceToStorage();
+      renderExportCode();
+    });
+  }
+
+  const exportIncludeNeutrals = document.getElementById("exportIncludeNeutrals");
+  if (exportIncludeNeutrals) {
+    exportIncludeNeutrals.addEventListener("change", (e) => {
+      state.multi.includeNeutralsInExport = Boolean(e.target.checked);
+      saveWorkspaceToStorage();
+      renderExportCode();
+    });
+  }
 
   document.querySelectorAll(".export-tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1747,10 +1919,13 @@ export function initColoristia() {
   if (downloadPngBtn) {
     downloadPngBtn.addEventListener("click", () => {
       if (!can("palette.export.pro")) return;
-      const data = generateAllHarmonies(state.currentColor, state.variations, "family", state.colorEngine);
-      const targetKey = state.exportTarget === "all" ? state.activeHarmony : state.exportTarget;
-      const item = data.harmonies[targetKey] || data.harmonies.monochromatic;
-      downloadPalettePngCard(item.colors, `Coloristia — ${item.rule.name}`, data.seed.hex);
+      const payload = buildExportPayload(state.exportTarget);
+      downloadPalettePngCard(
+        payload.variantColors,
+        `Coloristia — ${payload.displayName}`,
+        payload.anchorHex,
+        payload
+      );
     });
   }
 
@@ -1758,11 +1933,54 @@ export function initColoristia() {
   const saveBtn = document.getElementById("saveProjectBtn");
   if (saveBtn) saveBtn.addEventListener("click", () => saveCurrentProject());
 
-  // Filtros de armonía (visible solo en vista Columnas de paletas)
+  // Conmutador superior de estudios (Estudio de Paletas vs Estudio Multi-Semilla)
+  document.querySelectorAll("[data-switch-workspace]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetWs = btn.dataset.switchWorkspace;
+      if (targetWs && targetWs !== state.activeWorkspace) {
+        setActiveWorkspace(targetWs);
+      }
+    });
+  });
+
+  // Botón puente bidireccional en HeroSeed
+  const bridgeBtn = document.getElementById("workspaceBridgeBtn");
+  if (bridgeBtn) {
+    bridgeBtn.addEventListener("click", () => {
+      if (state.activeWorkspace === "multi-seed") {
+        exploreSeedInPalettes();
+      } else {
+        transferHarmonyToMultiSeed();
+      }
+    });
+  }
+
+  // Selector de Armonía Activa (Estudio de Paletas)
+  const activeHarmonySelect = document.getElementById("activeHarmonySelect");
+  if (activeHarmonySelect) {
+    activeHarmonySelect.value = state.single.activeHarmony;
+    activeHarmonySelect.addEventListener("change", (e) => {
+      setActiveHarmonyKey(e.target.value);
+    });
+  }
+
+  // Selector de Estrategia Activa (Estudio Multi-Semilla)
+  const activeMultiStrategySelect = document.getElementById("activeMultiStrategySelect");
+  if (activeMultiStrategySelect) {
+    activeMultiStrategySelect.value = state.multi.activeStrategy;
+    activeMultiStrategySelect.addEventListener("change", (e) => {
+      if (typeof setActiveMultiStrategy === "function") {
+        setActiveMultiStrategy(e.target.value);
+      }
+    });
+  }
+
+  // Filtros de armonía (visible solo en vista Columnas de Estudio de Paletas)
   const filterHarmoniesSelect = document.getElementById("harmoniesFilterSelect");
   if (filterHarmoniesSelect) {
-    filterHarmoniesSelect.value = state.selectedHarmonyFilter;
+    filterHarmoniesSelect.value = state.single.selectedHarmonyFilter;
     filterHarmoniesSelect.addEventListener("change", (e) => {
+      state.single.selectedHarmonyFilter = e.target.value;
       state.selectedHarmonyFilter = e.target.value;
       renderHarmonies({ skipHistory: true });
     });
@@ -1772,47 +1990,16 @@ export function initColoristia() {
   const textColorHarmonySelect = document.getElementById("textColorHarmonySelect");
 
   if (mobileHarmonySelect) {
-    mobileHarmonySelect.value = state.mobileSelectedHarmony;
+    mobileHarmonySelect.value = state.single.activeHarmony;
     mobileHarmonySelect.addEventListener("change", (e) => {
-      state.mobileSelectedHarmony = e.target.value;
-      state.activeHarmony = e.target.value;
-      if (textColorHarmonySelect) textColorHarmonySelect.value = e.target.value;
-      renderTextColorsCard();
-      renderExtendedPalettes();
-      updateMobileHarmonyVisibility();
-    });
-  }
-
-  // Acordeón de colores de texto armónicos
-  const textAccordionToggle = document.getElementById("paletteTextAccordionToggle");
-  const textAccordionCollapse = document.getElementById("paletteTextAccordionCollapse");
-  const textColorsCard = document.getElementById("paletteTextColorsCard");
-
-  if (textAccordionToggle && textAccordionCollapse && textColorsCard) {
-    textAccordionCollapse.style.display = "none";
-    textColorsCard.classList.add("is-collapsed");
-    textColorsCard.classList.remove("is-expanded");
-    textAccordionToggle.setAttribute("aria-expanded", "false");
-
-    textAccordionToggle.addEventListener("click", () => {
-      const isCurrentlyHidden = textAccordionCollapse.style.display === "none";
-      textAccordionCollapse.style.display = isCurrentlyHidden ? "flex" : "none";
-      textColorsCard.classList.toggle("is-collapsed", !isCurrentlyHidden);
-      textColorsCard.classList.toggle("is-expanded", isCurrentlyHidden);
-      textAccordionToggle.setAttribute("aria-expanded", isCurrentlyHidden ? "true" : "false");
-      if (isCurrentlyHidden) renderTextColorsCard();
+      setActiveHarmonyKey(e.target.value);
     });
   }
 
   if (textColorHarmonySelect) {
-    textColorHarmonySelect.value = state.activeHarmony;
+    textColorHarmonySelect.value = state.single.activeHarmony;
     textColorHarmonySelect.addEventListener("change", (e) => {
-      state.activeHarmony = e.target.value;
-      state.mobileSelectedHarmony = e.target.value;
-      if (mobileHarmonySelect) mobileHarmonySelect.value = e.target.value;
-      renderTextColorsCard();
-      renderExtendedPalettes();
-      updateMobileHarmonyVisibility();
+      setActiveHarmonyKey(e.target.value);
     });
   }
 
@@ -1832,6 +2019,18 @@ export function initColoristia() {
     });
   });
 
+  ["copyLightBodyBtn", "copyLightSecondaryTextBtn", "copyDarkBodyBtn", "copyDarkSecondaryTextBtn"].forEach((btnId) => {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.addEventListener("click", () => {
+      const color = btn.dataset.color;
+      if (!color) return;
+      copyColorText(color);
+      btn.classList.add("is-copied");
+      setTimeout(() => btn.classList.remove("is-copied"), 900);
+    });
+  });
+
   const harmoniesGridElem = document.getElementById("harmoniesGrid");
   if (harmoniesGridElem) {
     harmoniesGridElem.addEventListener("click", (e) => {
@@ -1839,12 +2038,7 @@ export function initColoristia() {
       if (!col || e.target.closest(".color-card")) return;
       const key = col.dataset.harmonyKey;
       if (key) {
-        state.activeHarmony = key;
-        state.mobileSelectedHarmony = key;
-        if (textColorHarmonySelect) textColorHarmonySelect.value = key;
-        if (mobileHarmonySelect) mobileHarmonySelect.value = key;
-        renderTextColorsCard();
-        renderExtendedPalettes();
+        setActiveHarmonyKey(key);
       }
     });
   }
@@ -1945,7 +2139,11 @@ export function initColoristia() {
   if (!window.__fmeModalBound && typeof window.modal === "function") {
     try { window.modal(); } catch (_) {}
   }
+  if (!window.__fmeAccordionBound && typeof accordion === "function") {
+    try { accordion(); } catch (_) {}
+  }
 
+  syncWorkspaceUiShell();
   renderHarmonies({ isInitial: true });
   document.documentElement.classList.remove("js-loading");
 }

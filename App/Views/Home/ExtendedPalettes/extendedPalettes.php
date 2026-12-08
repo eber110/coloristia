@@ -42,7 +42,7 @@ if (!$canShowExtended) {
       <div class="extended-block">
         <div class="extended-block-header flex-row baseline-between wrap gap10 pb6 border-b-4">
           <h3 class="extended-block-title texto bold600 x18 m0"><?= e(__('coloristia.neutrals_title')) ?></h3>
-          <span class="extended-block-hint textc x16">Grises sutilmente armonizados con el matiz semilla</span>
+          <span id="extendedNeutralsHint" class="extended-block-hint textc x16">Grises sutilmente armonizados con el matiz semilla</span>
         </div>
         <div id="tintedNeutralsGrid" class="neutral-scale-row"></div>
       </div>
@@ -59,7 +59,7 @@ if (!$canShowExtended) {
       <!-- 3. Gradientes Armónicos -->
       <div class="extended-block">
         <div class="extended-block-header flex-row baseline-between wrap gap10 pb6 border-b-4">
-          <h3 class="extended-block-title texto bold600 x18 m0"><?= e(__('coloristia.gradients_title')) ?></h3>
+          <h3 id="extendedGradientsTitle" class="extended-block-title texto bold600 x18 m0"><?= e(__('coloristia.gradients_title')) ?></h3>
           <span class="extended-block-hint textc x16">Haz clic en cualquier tarjeta para copiar el CSS</span>
         </div>
         <div id="harmonicGradientsGrid" class="gradient-cards-grid"></div>

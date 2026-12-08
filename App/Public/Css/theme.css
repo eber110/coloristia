@@ -3068,3 +3068,103 @@ html.js-loading .coloristia-wrapper {
 #paletteFilterGroup[hidden] {
   display: none !important;
 }
+
+/* ==============================================================
+   CONMUTADOR DE ESTUDIOS, PUENTES Y ACORDEONES NATIVOS
+   (Respetando estrictamente los tokens de _configTheme.css)
+   ============================================================== */
+.workspace-switcher-tabs {
+  flex: 1 1 auto;
+}
+
+.workspace-tab-btn {
+  background-color: transparent;
+  border: 1px solid transparent;
+  color: var(--text-secondary);
+  text-align: left;
+  transition: var(--transition);
+}
+
+.workspace-tab-btn:hover {
+  background-color: var(--back-color2);
+  color: var(--text-primary);
+}
+
+.workspace-tab-btn.is-active {
+  background-color: var(--back-color6);
+  border-color: var(--back-color6);
+  color: #ffffff;
+}
+
+.workspace-tab-btn.is-active .workspace-tab-sub {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.workspace-tab-sub {
+  color: var(--text-inactive);
+  line-height: 1.3;
+}
+
+.workspace-bridge-btn {
+  transition: var(--transition);
+}
+
+.workspace-bridge-btn:hover {
+  background-color: var(--back-color3);
+  border-color: var(--back-color6);
+  color: var(--text-primary);
+}
+
+.harmony-column.is-harmony-selected {
+  border-color: var(--back-color6);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--back-color6) 28%, transparent);
+}
+
+.harmony-column.is-harmony-selected .harmony-column-title::after {
+  content: " · Activa";
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--back-color7);
+}
+
+.studio-accordion-chevron {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.accordion-item.active > .accordion-header .studio-accordion-chevron {
+  transform: rotate(180deg);
+}
+
+.surface-token-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--back-color4);
+  flex-shrink: 0;
+}
+
+.surface-token-pill {
+  transition: var(--transition);
+}
+
+.surface-token-pill:hover {
+  border-color: var(--back-color6);
+}
+
+.role-scale-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.role-scale-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--back-color4);
+  flex-shrink: 0;
+}

@@ -10,6 +10,7 @@
  */
 
 const VIEW_CAPABILITIES = {
+  composer: "palette.view.columns",
   columns: "palette.view.columns",
   strips: "palette.view.strips",
   wheel: "palette.view.wheel",
@@ -18,15 +19,29 @@ const VIEW_CAPABILITIES = {
 };
 
 /**
- * Cambia la vista activa de paletas validando capacidades del usuario.
+ * Cambia la vista activa respetando el estudio actual y las capacidades del usuario.
+ * - Estudio de Paletas: columns | strips | wheel | mockup | matrix
+ * - Estudio Multi-Semilla: composer | strips | mockup | matrix (sin columns ni wheel)
  *
- * @param {string} viewMode 'columns' | 'strips' | 'wheel' | 'mockup' | 'matrix'
+ * @param {string} viewMode Vista objetivo.
  */
 export async function setViewMode(viewMode) {
   if (typeof viewMode !== "string" || !Object.prototype.hasOwnProperty.call(VIEW_CAPABILITIES, viewMode)) {
     return;
   }
-  const reqCap = VIEW_CAPABILITIES[viewMode];
+
+  let targetView = viewMode;
+  if (state.activeWorkspace === "multi-seed") {
+    if (targetView === "columns" || targetView === "wheel") {
+      targetView = "composer";
+    }
+  } else {
+    if (targetView === "composer") {
+      targetView = "columns";
+    }
+  }
+
+  const reqCap = VIEW_CAPABILITIES[targetView];
   if (reqCap !== "palette.view.columns" && reqCap !== "palette.view.strips" && !can(reqCap)) {
     if (isStudioExtendedVisible() && typeof openPremiumTeaserModal === "function") {
       openPremiumTeaserModal("Vistas Avanzadas (Rueda Cromática SVG, Live UI Mockup y Matriz WCAG)");
@@ -34,13 +49,18 @@ export async function setViewMode(viewMode) {
     return;
   }
 
-  state.viewMode = viewMode;
+  if (state.activeWorkspace === "multi-seed") {
+    state.multi.viewMode = targetView;
+  } else {
+    state.single.viewMode = targetView;
+  }
+  syncWorkspaceMirrors();
   renderHarmonies({ skipHistory: true });
 
-  if (state.isLoggedIn && can("preferences.save")) {
+  if (state.isLoggedIn && can("preferences.save") && targetView !== "composer") {
     try {
       const formData = new FormData();
-      formData.set("preferred_view", viewMode);
+      formData.set("preferred_view", targetView);
       formData.set("_token", getCsrfToken());
       await apiRequest("/usuario/preferencias", { method: "POST", body: formData });
     } catch (_) {}
@@ -48,50 +68,106 @@ export async function setViewMode(viewMode) {
 }
 
 /**
- * Alterna el bloqueo (Lock) individual de un swatch por armonía e índice.
+ * Alterna el bloqueo (Lock) individual de un swatch por clave e índice dentro del estudio activo.
  *
- * @param {string} harmonyKey Clave de armonía.
+ * @param {string} scopeKey Clave de armonía o estrategia.
  * @param {number} index Índice del swatch.
  * @param {Object} colorObj Objeto de color a fijar.
  */
-export function toggleSwatchLock(harmonyKey, index, colorObj) {
-  const lockKey = `${harmonyKey}:${index}`;
-  if (state.lockedSwatches[lockKey]) {
-    delete state.lockedSwatches[lockKey];
+export function toggleSwatchLock(scopeKey, index, colorObj) {
+  const lockMap = state.activeWorkspace === "multi-seed"
+    ? state.multi.lockedSwatches
+    : state.single.lockedSwatches;
+  const lockKey = `${scopeKey}:${index}`;
+  if (lockMap[lockKey]) {
+    delete lockMap[lockKey];
   } else {
-    state.lockedSwatches[lockKey] = { ...colorObj };
+    lockMap[lockKey] = { ...colorObj };
   }
+  syncWorkspaceMirrors();
   saveWorkspaceToStorage();
   renderHarmonies({ skipHistory: true });
 }
 
 /**
- * Devuelve los colores efectivos de la armonía activa (aplicando bloqueos y combinaciones).
+ * Contrato unificado `ActiveColorSystem`: única fuente de verdad para
+ * Tiras, UI Mockup, Matriz WCAG/Daltonismo, Tarjeta Texto/Body, Extendidas y Exportador.
  *
- * @param {Object} harmonyData Resultado de generateAllHarmonies.
- * @returns {{key: string, name: string, colors: Array<Object>}}
+ * @param {Object|null} [harmonyData=null] Datos precalculados de generateAllHarmonies.
+ * @returns {Object} Sistema cromático normalizado del estudio activo.
  */
-function getActivePaletteForView(harmonyData) {
-  if (state.seeds.length > 1 && typeof generateCombinedPalette === "function") {
-    const effectiveMode = typeof resolveAutoCombineMode === "function"
-      ? resolveAutoCombineMode(state.seeds.length)
-      : (state.combineMode !== "single" ? state.combineMode : "bridge");
-    const combined = generateCombinedPalette(state.seeds, effectiveMode, state.variations, state.colorEngine);
+export function getActiveColorSystem(harmonyData = null) {
+  if (state.activeWorkspace === "multi-seed") {
+    ensureMultiSeedsMinimum(state.single.hex);
+    const seeds = state.multi.seeds;
+    const anchorHex = seeds[0].hex; // SIEMPRE fijado a Semilla 1 (Primario)
+    const strategy = state.multi.activeStrategy || "roles";
+    const combined = typeof generateCombinedPalette === "function"
+      ? generateCombinedPalette(seeds, strategy, state.variations, state.colorEngine)
+      : { title: "Sistema Multi-Semilla", description: "", colors: [] };
+
+    const colors = combined.colors.map((c, idx) => state.multi.lockedSwatches[`${strategy}:${idx}`] || c);
+    const roles = seeds.map((s, idx) => {
+      const meta = getSeedRoleMeta(idx);
+      return {
+        hex: s.hex,
+        name: meta.name,
+        role: meta.role,
+        index: idx,
+        isFocused: idx === state.multi.activeSeedIndex
+      };
+    });
+
     return {
-      key: effectiveMode,
+      workspace: "multi-seed",
+      key: strategy,
       name: combined.title,
-      colors: combined.colors
+      description: combined.description || "",
+      anchorHex,
+      neutralsAnchorHex: anchorHex,
+      roles,
+      colors,
+      neutrals: generateTintedNeutrals(anchorHex),
+      semantics: generateSemanticColors(anchorHex),
+      surfaceText: computeSystemSurfaceAndTextTokens(anchorHex, colors)
     };
   }
 
-  const key = state.activeHarmony || "monochromatic";
-  const item = harmonyData.harmonies[key] || harmonyData.harmonies.monochromatic;
-  const resolved = item.colors.map((c, idx) => state.lockedSwatches[`${key}:${idx}`] || c);
+  const data = harmonyData || generateAllHarmonies(state.single.hex, state.variations, "family", state.colorEngine);
+  const key = HARMONY_RULES[state.single.activeHarmony] ? state.single.activeHarmony : "monochromatic";
+  const item = data.harmonies[key] || data.harmonies.monochromatic;
+  const anchorHex = data.seed.hex;
+  const colors = item.colors.map((c, idx) => state.single.lockedSwatches[`${key}:${idx}`] || c);
+  const harmonyAnchors = extractHarmonyAnchorHexes(anchorHex, key, state.colorEngine, 3);
+  const roleLabels = ["Base", "Armonía 2", "Armonía 3"];
+  const roles = harmonyAnchors.map((hex, idx) => ({
+    hex,
+    name: roleLabels[idx] || `Armonía ${idx + 1}`,
+    role: idx === 0 ? "primary" : (idx === 1 ? "secondary" : "accent"),
+    index: idx,
+    isFocused: idx === 0
+  }));
+
   return {
+    workspace: "palettes",
     key,
     name: item.rule.name,
-    colors: resolved
+    description: item.rule.description || "",
+    anchorHex,
+    neutralsAnchorHex: anchorHex,
+    roles,
+    colors,
+    neutrals: generateTintedNeutrals(anchorHex),
+    semantics: generateSemanticColors(anchorHex),
+    surfaceText: computeSystemSurfaceAndTextTokens(anchorHex, colors)
   };
+}
+
+/**
+ * Alias de compatibilidad hacia `getActiveColorSystem`.
+ */
+function getActivePaletteForView(harmonyData) {
+  return getActiveColorSystem(harmonyData);
 }
 
 /**
@@ -99,11 +175,12 @@ function getActivePaletteForView(harmonyData) {
  *
  * @param {Object} paletteInfo { key, name, colors }.
  */
-function renderStripsView(paletteInfo) {
+function renderStripsView(system) {
   const container = document.getElementById("stripsViewContainer");
   if (!container) return;
 
-  const colors = paletteInfo.colors.slice(0, 12);
+  const colors = Array.isArray(system.colors) ? system.colors.slice(0, 20) : [];
+  const lockMap = system.workspace === "multi-seed" ? state.multi.lockedSwatches : state.single.lockedSwatches;
   container.innerHTML = "";
 
   const list = document.createElement("div");
@@ -112,8 +189,8 @@ function renderStripsView(paletteInfo) {
   list.setAttribute("data-axis", "horizontal");
 
   colors.forEach((c, idx) => {
-    const lockKey = `${paletteInfo.key}:${idx}`;
-    const isLocked = !!state.lockedSwatches[lockKey];
+    const lockKey = `${system.key}:${idx}`;
+    const isLocked = !!lockMap[lockKey];
     const formatted = formatColorValue(c, state.colorSystem);
     const wcag = getWcagContrast(c.r, c.g, c.b, c.textColor);
 
@@ -132,7 +209,7 @@ function renderStripsView(paletteInfo) {
         </button>
       </div>
       <div class="strip-bottom-meta">
-        <span class="strip-color-name">${escapeHtml(c.name || getApproximateColorName(c.hex))}</span>
+        <span class="strip-color-name">${escapeHtml(c.roleTag || c.name || getApproximateColorName(c.hex))}</span>
         <button type="button" class="strip-copy-btn font-mono" title="Copiar código">
           <span class="strip-copy-val">${formatted}</span>
           <span class="copy-hint bold600">Copiar</span>
@@ -143,7 +220,7 @@ function renderStripsView(paletteInfo) {
 
     strip.querySelector(".strip-lock-btn").addEventListener("click", (e) => {
       e.stopPropagation();
-      toggleSwatchLock(paletteInfo.key, idx, c);
+      toggleSwatchLock(system.key, idx, c);
     });
 
     bindCopyFeedback(strip, formatted, {
@@ -404,49 +481,40 @@ function buildMockupRoleToken(hex, surfaceHex, fallbackText) {
 }
 
 /**
- * Renderiza la vista 4: Live UI Mockup interactivo combinando todas las semillas activas (Tema Claro / Oscuro).
- * Seleccionar una semilla con el mouse conserva toda la composición combinada sin colapsar a un solo color.
+ * Renderiza la vista 4: Live UI Mockup interactivo adaptado al contrato ActiveColorSystem.
+ * - En Estudio de Paletas: usa los anclas reales de la armonía activa (actualizándose al instante al cambiar armonía).
+ * - En Estudio Multi-Semilla: combina todas las semillas (S1..SN) con neutrales/semánticos siempre anclados a S1.
  *
- * @param {Object} paletteInfo { key, name, colors }.
+ * @param {Object} system Contrato ActiveColorSystem.
  */
-function renderUiMockupView(paletteInfo) {
+function renderUiMockupView(system) {
   const preview = document.getElementById("uiMockupCanvas");
   if (!preview) return;
   bindUiMockupInteractions(preview);
 
-  const colors = Array.isArray(paletteInfo.colors) ? paletteInfo.colors : [];
+  const colors = Array.isArray(system.colors) ? system.colors : [];
   const sampled = sampleDistributedColors(colors, 8);
-  const seedList = Array.isArray(state.seeds) && state.seeds.length > 0
-    ? state.seeds
-    : [{ hex: state.currentColor || "#0009B3" }];
-  const isMultiSeed = seedList.length > 1;
-  const focusedSeedIdx = Math.max(0, Math.min(seedList.length - 1, Number(state.activeSeedIndex) || 0));
+  const isMultiSeed = system.workspace === "multi-seed";
+  const roleEntries = Array.isArray(system.roles) && system.roles.length > 0
+    ? system.roles
+    : [{ hex: system.anchorHex || "#0009B3", name: "Primario", role: "primary", index: 0, isFocused: true }];
 
-  // Anclamos Primario/Secundario/Acento por orden de semillas, nunca por clic temporal del mouse
-  const primaryHex = seedList[0]?.hex || state.currentColor || "#0009B3";
+  const primaryHex = roleEntries[0]?.hex || system.anchorHex || "#0009B3";
   const bridgeMidHex = sampled[Math.floor(sampled.length * 0.5)]?.hex || primaryHex;
-  const secondaryHex = isMultiSeed
-    ? seedList[1].hex
-    : (sampled[Math.floor(sampled.length * 0.45)]?.hex || primaryHex);
-  const accentHex = seedList.length >= 3
-    ? seedList[2].hex
-    : (isMultiSeed ? bridgeMidHex : (sampled[sampled.length - 1]?.hex || secondaryHex));
+  const secondaryHex = roleEntries[1]?.hex || sampled[Math.floor(sampled.length * 0.45)]?.hex || primaryHex;
+  const accentHex = roleEntries[2]?.hex || (isMultiSeed ? bridgeMidHex : (sampled[sampled.length - 1]?.hex || secondaryHex));
 
-  const neutrals = generateTintedNeutrals(primaryHex);
-  const semantics = generateSemanticColors(primaryHex);
+  const neutrals = Array.isArray(system.neutrals) ? system.neutrals : generateTintedNeutrals(system.neutralsAnchorHex || primaryHex);
+  const semantics = Array.isArray(system.semantics) ? system.semantics : generateSemanticColors(system.neutralsAnchorHex || primaryHex);
+  const surfaceText = system.surfaceText || computeSystemSurfaceAndTextTokens(system.neutralsAnchorHex || primaryHex, colors);
 
   const isDark = preview.dataset.mockupTheme === "dark";
-  const bg = isDark ? neutrals[10]?.hex || "#0f172a" : neutrals[0]?.hex || "#f8fafc";
-  const surface = isDark ? neutrals[9]?.hex || "#1e293b" : "#ffffff";
-  const surfaceAlt = isDark ? neutrals[8]?.hex || "#273549" : neutrals[1]?.hex || "#f1f5f9";
-  const surfaceRgb = hexToRgb(surface) || { r: 255, g: 255, b: 255 };
-  const textMain = getAccessibleTextColor(surfaceRgb.r, surfaceRgb.g, surfaceRgb.b);
-  const textMuted = pickReadableAccent(
-    isDark ? (neutrals[3]?.hex || "#cbd5e1") : (neutrals[7]?.hex || "#475569"),
-    surface,
-    4.5,
-    isDark ? "#cbd5e1" : "#334155"
-  );
+  const themeTokens = isDark ? surfaceText.dark : surfaceText.light;
+  const bg = themeTokens.body;
+  const surface = themeTokens.surface;
+  const surfaceAlt = isDark ? (neutrals[8]?.hex || "#273549") : (neutrals[1]?.hex || "#f1f5f9");
+  const textMain = themeTokens.textPrimary;
+  const textMuted = themeTokens.textSecondary;
   const borderCol = isDark ? "rgba(255,255,255,0.14)" : "rgba(15,23,42,0.13)";
 
   const primaryTok = buildMockupRoleToken(primaryHex, surface, textMain);
@@ -465,21 +533,15 @@ function renderUiMockupView(paletteInfo) {
   const accentText = accentTok.fg;
   const readableAccent = accentTok.readable;
 
-  // Tokens accesibles para todas las semillas activas (1..6)
-  const seedRoleNames = ["Primario", "Secundario", "Acento", "Datos", "Badge", "Destacado"];
-  const seedTokens = seedList.map((s, idx) => ({
+  const seedTokens = roleEntries.map((s, idx) => ({
     ...buildMockupRoleToken(s.hex, surface, textMain),
     index: idx,
-    roleName: seedRoleNames[idx] || `Color ${idx + 1}`,
-    isFocused: idx === focusedSeedIdx
+    roleName: s.name || `Color ${idx + 1}`,
+    isFocused: Boolean(s.isFocused)
   }));
 
-  const combinedHexPool = isMultiSeed
-    ? seedTokens.map((t) => t.hex)
-    : [primary, secondary, accent];
-  const combinedTokenPool = isMultiSeed
-    ? seedTokens
-    : [primaryTok, secondaryTok, accentTok];
+  const combinedHexPool = seedTokens.map((t) => t.hex);
+  const combinedTokenPool = seedTokens;
 
   const gradientStops = combinedHexPool.join(", ");
   const multiBlendGradient = combinedHexPool.length > 1
@@ -496,21 +558,21 @@ function renderUiMockupView(paletteInfo) {
   const readableDanger = pickReadableAccent(semDanger, surface, 4.5, textMain);
   const readableInfo = pickReadableAccent(semInfo, surface, 4.5, textMain);
 
-  // Barra de semillas activas y proporciones UI sugeridas
+  // Barra de proporciones UI según estudio activo
   let ratioSegments = [];
-  if (seedList.length === 1) {
+  if (!isMultiSeed) {
     ratioSegments = [
-      { hex: primary, flex: 60, label: "60% Base" },
-      { hex: secondary, flex: 30, label: "30% Armonía" },
-      { hex: accent, flex: 10, label: "10% Acento" }
+      { hex: primary, flex: 60, label: `60% Base (${system.name})` },
+      { hex: secondary, flex: 30, label: `30% Armonía 2 (${system.name})` },
+      { hex: accent, flex: 10, label: `10% Acento (${system.name})` }
     ];
-  } else if (seedList.length === 2) {
+  } else if (roleEntries.length === 2) {
     ratioSegments = [
-      { hex: primary, flex: 55, label: "55% S1" },
+      { hex: primary, flex: 55, label: "55% Primario" },
       { hex: bridgeMidHex, flex: 15, label: "15% Puente OKLCH" },
-      { hex: secondary, flex: 30, label: "30% S2" }
+      { hex: secondary, flex: 30, label: "30% Secundario" }
     ];
-  } else if (seedList.length === 3) {
+  } else if (roleEntries.length === 3) {
     ratioSegments = [
       { hex: seedTokens[0].hex, flex: 60, label: "60% Primario" },
       { hex: seedTokens[1].hex, flex: 30, label: "30% Secundario" },
@@ -562,7 +624,6 @@ function renderUiMockupView(paletteInfo) {
     return `<button type="button" class="mockup-nav-pill${active ? " is-active" : ""}" data-mockup-nav="${item.id}" style="${style}">${item.label}</button>`;
   }).join("");
 
-  // Mini barras SVG distribuyendo todas las semillas activas y tonos puente
   const barHeights = [42, 66, 52, 86, 62, 95, 76];
   const barColors = barHeights.map((_, i) => {
     if (isMultiSeed) {
@@ -570,6 +631,7 @@ function renderUiMockupView(paletteInfo) {
     }
     if (i === 5) return primary;
     if (i === 3) return secondary;
+    if (i === 1) return accent;
     return sampled[i % Math.max(1, sampled.length)]?.hex || accent;
   });
   const svgBars = barHeights.map((h, i) => {
@@ -652,8 +714,8 @@ function renderUiMockupView(paletteInfo) {
   `;
 
   const modeSummaryText = isMultiSeed
-    ? `${escapeHtml(paletteInfo.name)} · ${seedList.length} semillas combinadas`
-    : `Armonía ${escapeHtml(paletteInfo.name)}`;
+    ? `${escapeHtml(system.name)} · ${roleEntries.length} semillas combinadas`
+    : `Armonía ${escapeHtml(system.name)}`;
 
   preview.style.backgroundColor = bg;
   preview.style.color = textMain;
@@ -663,9 +725,9 @@ function renderUiMockupView(paletteInfo) {
     <div class="mockup-navbar" style="background:${surface}; border-bottom: 1px solid ${borderCol};">
       <div class="flex-row center-start gap12 wrap">
         <div class="flex-row center-start gap8">
-          <span class="mockup-brand-dot" style="background:${isMultiSeed ? multiBlendGradient : primary};"></span>
+          <span class="mockup-brand-dot" style="background:${multiBlendGradient};"></span>
           <strong class="bold700" style="color:${textMain};">Marca Studio</strong>
-          <span class="mockup-micro-pill" style="background:${accent}1f; color:${readableAccent}; border:1px solid ${accent}44;">${isMultiSeed ? `${seedList.length} Semillas` : "UI Kit"}</span>
+          <span class="mockup-micro-pill" style="background:${accent}1f; color:${readableAccent}; border:1px solid ${accent}44;">${isMultiSeed ? `${roleEntries.length} Semillas` : escapeHtml(system.name)}</span>
         </div>
         <nav class="mockup-nav-pills" aria-label="Navegación simulada">
           ${navHtml}
@@ -688,7 +750,7 @@ function renderUiMockupView(paletteInfo) {
     <div class="mockup-seed-strip" style="background:${surface}; border-bottom:1px solid ${borderCol};">
       <div class="mockup-seed-strip-top">
         <div class="flex-row center-start gap8 wrap">
-          <strong style="font-size:12px; color:${textMain};">${isMultiSeed ? "Combinación Activa de Semillas:" : "Paleta Base:"}</strong>
+          <strong style="font-size:12px; color:${textMain};">${isMultiSeed ? "Combinación Activa de Semillas:" : `Anclas de ${escapeHtml(system.name)}:`}</strong>
           <div class="mockup-seed-pills-list">${seedStripPillsHtml}</div>
         </div>
         <span class="mockup-micro-pill" style="background:${surfaceAlt}; color:${textMuted}; border:1px solid ${borderCol};">
@@ -703,7 +765,7 @@ function renderUiMockupView(paletteInfo) {
     <div class="mockup-kpi-grid">
       <div class="mockup-mini-stat" style="background:${surface}; border: 1px solid ${borderCol}; border-top: 3px solid ${primary};">
         <div class="flex-row center-between gap8">
-          <span class="mockup-stat-label" style="color:${textMuted};">Conversión (S1)</span>
+          <span class="mockup-stat-label" style="color:${textMuted};">Conversión (${isMultiSeed ? "S1" : "Base"})</span>
           <span class="mockup-status-pill bold600" style="background:${semSuccess}1c; color:${readableSuccess};">+6.2%</span>
         </div>
         <strong class="mockup-metric-val bold800" style="color:${readablePrimary};">${kpiValue}</strong>
@@ -715,10 +777,10 @@ function renderUiMockupView(paletteInfo) {
 
       <div class="mockup-mini-stat" style="background:${surface}; border: 1px solid ${borderCol}; border-top: 3px solid ${secondary};">
         <div class="flex-row center-between gap8">
-          <span class="mockup-stat-label" style="color:${textMuted};">Actividad 7d (${isMultiSeed ? "Todas" : "Serie"})</span>
+          <span class="mockup-stat-label" style="color:${textMuted};">Actividad 7d (${isMultiSeed ? "Todas" : escapeHtml(system.name)})</span>
           <span class="mockup-kpi-sub bold600" style="color:${readableSecondary};">1,420</span>
         </div>
-        <svg viewBox="0 0 158 56" class="mockup-spark-svg" role="img" aria-label="Gráfico semanal combinando todas las semillas activas">
+        <svg viewBox="0 0 158 56" class="mockup-spark-svg" role="img" aria-label="Gráfico semanal con el sistema de color activo">
           ${svgBars}
         </svg>
       </div>
@@ -726,7 +788,7 @@ function renderUiMockupView(paletteInfo) {
       <div class="mockup-mini-stat" style="background:${surface}; border: 1px solid ${borderCol}; border-top: 3px solid ${accent};">
         <div class="flex-row center-between gap8">
           <span class="mockup-stat-label" style="color:${textMuted};">Tokens Activos</span>
-          <span class="mockup-status-pill bold600" style="background:${accent}1c; color:${readableAccent};">${seedList.length} ${seedList.length === 1 ? "seed" : "seeds"}</span>
+          <span class="mockup-status-pill bold600" style="background:${accent}1c; color:${readableAccent};">${isMultiSeed ? `${roleEntries.length} seeds` : escapeHtml(system.name)}</span>
         </div>
         <strong class="mockup-metric-val bold800" style="color:${textMain};">${colors.length} tonos</strong>
         <div class="mockup-token-dots-row">
@@ -746,11 +808,11 @@ function renderUiMockupView(paletteInfo) {
               ✓ WCAG Verificado
             </span>
           </div>
-          <h4 class="mockup-hero-heading bold800" style="color:${textMain};">Diseño coherente combinando ${seedList.length === 1 ? "tu paleta armónica" : `tus ${seedList.length} semillas`}</h4>
+          <h4 class="mockup-hero-heading bold800" style="color:${textMain};">Diseño coherente con ${isMultiSeed ? `tus ${roleEntries.length} semillas` : `tu armonía ${escapeHtml(system.name)}`}</h4>
           <p class="mockup-hero-desc" style="color:${textMuted};">
             ${isMultiSeed
-              ? "Cada semilla cumple un rol definido en botones, superficies, gráficos y tarjetas sin perder el equilibrio aunque cambies el foco de edición."
-              : "Previsualiza jerarquía tipográfica, superficies tintadas, controles interactivos y estados semánticos con tu paleta activa."}
+              ? "Cada semilla cumple un rol fijo en botones, superficies, gráficos y tarjetas; los neutrales y semánticos permanecen anclados a la Semilla 1."
+              : "Cambia la armonía activa arriba para previsualizar cómo se transforman botones, superficies, texto y acentos en tiempo real."}
           </p>
           <div class="flex-row gap10 wrap">
             <button type="button" class="mockup-btn-primary bold600" style="background:${primary}; color:${primaryText};">Acción Principal</button>
@@ -759,14 +821,14 @@ function renderUiMockupView(paletteInfo) {
           </div>
           <div class="mockup-type-strip" style="background:${surfaceAlt}; border:1px solid ${borderCol};">
             <div>
-              <span class="mockup-type-kicker" style="color:${textMuted};">Idea de Superficies</span>
-              <div class="bold700" style="color:${textMain};">Aa Display · Cuerpo 16px</div>
+              <span class="mockup-type-kicker" style="color:${textMuted};">Superficies & Texto</span>
+              <div class="bold700" style="color:${textMain};">Body ${escapeHtml(bg)} · Texto ${escapeHtml(textMain)}</div>
             </div>
             <div class="flex-row center-start gap6 wrap">
-              <span class="mockup-elevation-chip" style="background:${bg}; border:1px solid ${borderCol}; color:${textMain};">Base</span>
-              <span class="mockup-elevation-chip" style="background:${primary}1c; border:1px solid ${readablePrimary}44; color:${readablePrimary};">Tint S1</span>
-              <span class="mockup-elevation-chip" style="background:${secondary}1c; border:1px solid ${readableSecondary}44; color:${readableSecondary};">Tint S2</span>
-              ${seedTokens.length >= 3 ? `<span class="mockup-elevation-chip" style="background:${accent}1c; border:1px solid ${readableAccent}44; color:${readableAccent};">Tint S3</span>` : ""}
+              <span class="mockup-elevation-chip" style="background:${bg}; border:1px solid ${borderCol}; color:${textMain};">Body</span>
+              <span class="mockup-elevation-chip" style="background:${primary}1c; border:1px solid ${readablePrimary}44; color:${readablePrimary};">Primario</span>
+              <span class="mockup-elevation-chip" style="background:${secondary}1c; border:1px solid ${readableSecondary}44; color:${readableSecondary};">Secundario</span>
+              <span class="mockup-elevation-chip" style="background:${accent}1c; border:1px solid ${readableAccent}44; color:${readableAccent};">Acento</span>
             </div>
           </div>
         </div>
@@ -810,17 +872,17 @@ function renderUiMockupView(paletteInfo) {
 
         <div class="mockup-alerts-stack">
           <div class="mockup-alert-row" style="background:${semSuccess}1a; border-left: 4px solid ${semSuccess}; color:${textMain};">
-            <strong style="color:${readableSuccess};">✓ Éxito:</strong> Sistema semántico sincronizado
+            <strong style="color:${readableSuccess};">✓ Éxito:</strong> ${escapeHtml(semSuccess)}
           </div>
-          <div class="mockup-alert-row" style="background:${secondary}1a; border-left: 4px solid ${secondary}; color:${textMain};">
-            <strong style="color:${readableSecondary};">◆ Soporte S2:</strong> Botón secundario, avatar y gráfico (${escapeHtml(secondary)})
+          <div class="mockup-alert-row" style="background:${semWarning}1a; border-left: 4px solid ${semWarning}; color:${textMain};">
+            <strong style="color:${readableWarning};">▲ Alerta:</strong> ${escapeHtml(semWarning)}
           </div>
-          <div class="mockup-alert-row" style="background:${accent}1a; border-left: 4px solid ${accent}; color:${textMain};">
-            <strong style="color:${readableAccent};">★ Acento S3:</strong> Highlights y foco (${escapeHtml(accent)})
+          <div class="mockup-alert-row" style="background:${semDanger}1a; border-left: 4px solid ${semDanger}; color:${textMain};">
+            <strong style="color:${readableDanger};">✕ Peligro:</strong> ${escapeHtml(semDanger)}
           </div>
           <div class="mockup-alert-row" style="background:${surface}; border: 1px solid ${borderCol}; border-left: 4px solid ${primary}; color:${textMain};">
             <div class="flex-row center-between gap8 wrap">
-              <span><strong>Gradiente Combinado</strong></span>
+              <span><strong>Gradiente Activo</strong></span>
               <span style="display:inline-block; width:96px; height:8px; border-radius:999px; background:${multiBlendGradient};"></span>
             </div>
           </div>
@@ -864,10 +926,19 @@ function sampleDistributedColors(colors, maxSamples = 7) {
  *
  * @param {Object} paletteInfo { key, name, colors }.
  */
-function renderWcagMatrixAndVisionView(paletteInfo) {
+function renderWcagMatrixAndVisionView(system) {
   const matrixWrap = document.getElementById("wcagMatrixWrapper");
   const visionGrid = document.getElementById("visionSimGrid");
-  const sampleColors = sampleDistributedColors(paletteInfo.colors, 7);
+
+  let candidateColors = Array.isArray(system.colors) ? system.colors : [];
+  if (system.workspace === "multi-seed" && Array.isArray(system.roles) && system.roles.length > 0) {
+    const seedObjs = system.roles.map((r, i) => {
+      const rgb = hexToRgb(r.hex) || { r: 196, g: 33, b: 39 };
+      return buildColorObject(rgb.r, rgb.g, rgb.b, i, 0);
+    });
+    candidateColors = [...seedObjs, ...candidateColors];
+  }
+  const sampleColors = sampleDistributedColors(candidateColors, 7);
 
   if (matrixWrap) {
     const headerCells = sampleColors.map((c) =>
@@ -929,8 +1000,20 @@ function renderWcagMatrixAndVisionView(paletteInfo) {
  * @param {Object} harmonyData Resultado completo de generateAllHarmonies.
  */
 export function renderActiveViewMode(harmonyData) {
-  const activeView = state.viewMode || "columns";
-  const isColumnsView = activeView === "columns";
+  const isMulti = state.activeWorkspace === "multi-seed";
+  let activeView = isMulti ? (state.multi.viewMode || "composer") : (state.single.viewMode || "columns");
+
+  if (isMulti && (activeView === "columns" || activeView === "wheel")) {
+    activeView = "composer";
+    state.multi.viewMode = "composer";
+  } else if (!isMulti && activeView === "composer") {
+    activeView = "columns";
+    state.single.viewMode = "columns";
+  }
+  state.viewMode = activeView;
+
+  const isColumnsView = !isMulti && activeView === "columns";
+  const isComposerView = isMulti && activeView === "composer";
   const harmoniesGrid = document.getElementById("harmoniesGrid");
   const viewModesRoot = document.getElementById("viewModesContainer");
   const filterGroup = document.getElementById("paletteFilterGroup");
@@ -964,9 +1047,10 @@ export function renderActiveViewMode(harmonyData) {
   }
 
   if (!viewModesRoot) return;
-  viewModesRoot.style.display = isColumnsView ? "none" : "block";
+  const hideSubPanels = isColumnsView || isComposerView;
+  viewModesRoot.style.display = hideSubPanels ? "none" : "block";
 
-  if (isColumnsView) return;
+  if (hideSubPanels) return;
 
   const panels = {
     strips: "viewPanelStrips",
@@ -980,11 +1064,11 @@ export function renderActiveViewMode(harmonyData) {
     if (el) el.style.display = key === activeView ? "block" : "none";
   });
 
-  const paletteInfo = getActivePaletteForView(harmonyData);
-  if (activeView === "strips") renderStripsView(paletteInfo);
-  else if (activeView === "wheel") renderColorWheelView(harmonyData);
-  else if (activeView === "mockup") renderUiMockupView(paletteInfo);
-  else if (activeView === "matrix") renderWcagMatrixAndVisionView(paletteInfo);
+  const system = getActiveColorSystem(harmonyData);
+  if (activeView === "strips") renderStripsView(system);
+  else if (activeView === "wheel" && !isMulti) renderColorWheelView(harmonyData);
+  else if (activeView === "mockup") renderUiMockupView(system);
+  else if (activeView === "matrix") renderWcagMatrixAndVisionView(system);
 }
 
 /**
