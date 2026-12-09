@@ -1,36 +1,61 @@
+# Dependencias y compilados
 /vendor/
+/dist/
+/App/Public/Min/
+/backups/
+
+# Entorno, secretos y despliegue
 .env
 .env.*
 !.env.example
-/dist/
-/App/Public/Min/
-/Cache/*
-!/Cache/.gitkeep
-/Logs/*
-!/Logs/.gitkeep
-/Uploads/*
-!/Uploads/.gitkeep
-/Database/*
-!/Database/.gitkeep
-*.mmdb
-*.sqlite
-*.sqlite-wal
-*.sqlite-shm
-*.zip
-.vscode/
-
-# Reglas esenciales del framework (sincronizadas por InitAppStructure)
-/Cache/
-/Logs/
-
-# Reglas esenciales del framework (sincronizadas por InitAppStructure)
 *.vault.php
 *.key.php
+*.key
+*.pem
+*.p12
+*.crt
 App/Config/compiled.config.php
 App/Config/secrets.vault.php
 App/Config/*.local.json
-App/Safety/*
-App/Safety/vault.key.php
+App/Config/.studio.*.json
 deploy.php
 deploy.json
-/backups/
+
+# Seguridad y registros (logs)
+/App/Safety/
+App/Safety/vault.key.php
+/safety/
+/Logs/
+/logs/
+*.log
+
+# Pruebas
+/tests/
+/test/
+
+# Base de datos, migraciones, seeders y archivos SQLite/GeoIP
+/Database/
+/database/
+/App/Database/
+/App/DatabaseComponent/
+*.mmdb
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.sql
+*.bak
+
+# Archivos subidos y caché
+/Uploads/
+/uploads/
+/App/Public/Uploads/
+/Cache/*
+!/Cache/.gitkeep
+
+# Empaquetados y entorno local / IDE
+*.zip
+.vscode/
+.DS_Store
+Thumbs.db
