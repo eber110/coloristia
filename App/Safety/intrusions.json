@@ -3098,5 +3098,41 @@
                 "allowed": "POST"
             }
         }
+    },
+    {
+        "timestamp": "2026-12-09 01:06:46",
+        "reason": "Fallo de verificación CSRF en POST /usuario/preferencias",
+        "ip": "::1",
+        "method": "POST",
+        "uri": "/usuario/preferencias",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+        "context": []
+    },
+    {
+        "timestamp": "2026-12-09 01:06:58",
+        "reason": "Fallo de verificación CSRF en POST /usuario/preferencias",
+        "ip": "::1",
+        "method": "POST",
+        "uri": "/usuario/preferencias",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+        "context": []
+    },
+    {
+        "timestamp": "2026-12-09 01:06:58",
+        "reason": "Fallo de verificación CSRF en POST /usuario/preferencias",
+        "ip": "::1",
+        "method": "POST",
+        "uri": "/usuario/preferencias",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+        "context": []
+    },
+    {
+        "timestamp": "2026-12-09 01:06:59",
+        "reason": "Fallo de verificación CSRF en POST /usuario/preferencias",
+        "ip": "::1",
+        "method": "POST",
+        "uri": "/usuario/preferencias",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+        "context": []
     }
 ]
