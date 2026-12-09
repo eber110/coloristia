@@ -74,10 +74,12 @@ export function syncWorkspaceUiShell() {
   const tabMulti = document.getElementById("workspaceTabMultiSeed");
   if (tabPalettes) {
     tabPalettes.classList.toggle("is-active", !isMulti);
+    tabPalettes.classList.toggle("hidden", !isMulti);
     tabPalettes.setAttribute("aria-selected", !isMulti ? "true" : "false");
   }
   if (tabMulti) {
     tabMulti.classList.toggle("is-active", isMulti);
+    tabMulti.classList.toggle("hidden", isMulti);
     tabMulti.setAttribute("aria-selected", isMulti ? "true" : "false");
   }
 
@@ -136,19 +138,16 @@ export function syncWorkspaceUiShell() {
     textHarmonyToolbar.classList.toggle("hidden", isMulti);
   }
 
-  // Visibilidad de pestañas según estudio
-  document.querySelectorAll("#viewModesSwitcher [data-studio-scope]").forEach((tab) => {
-    const scope = tab.dataset.studioScope;
+  // Visibilidad de pestañas y herramientas de laboratorio según estudio
+  document.querySelectorAll("#viewModesSwitcher [data-studio-scope], .controls-top-actions [data-studio-scope]").forEach((el) => {
+    const scope = el.dataset.studioScope;
     const show = scope === "both" || (isMulti ? scope === "multi" : scope === "palettes");
-    tab.classList.toggle("hidden", !show);
+    el.classList.toggle("hidden", !show);
   });
 
   // Panel lateral de paleta activa (siempre visible en Estudio de Paletas, oculto en Multi-Semilla)
   const sidebarDock = document.getElementById("sidebarPaletteDock");
   if (sidebarDock) sidebarDock.classList.toggle("hidden", isMulti);
-
-  const tabletPaletteItem = document.getElementById("tabletVMenuPaletteItem");
-  if (tabletPaletteItem) tabletPaletteItem.classList.toggle("hidden", isMulti);
 
   const harmoniesGrid = document.getElementById("harmoniesGrid");
   if (harmoniesGrid) harmoniesGrid.classList.toggle("is-view-hidden", isMulti);
@@ -156,19 +155,6 @@ export function syncWorkspaceUiShell() {
   const countBadge = document.getElementById("sidebarPaletteCountBadge");
   if (countBadge) {
     countBadge.textContent = `${state.variations} tonos`;
-  }
-
-  // Resúmenes dinámicos de cabeceras del menú vertical en tablet (verticalMenu.js)
-  const vmenuControlsSummary = document.getElementById("tabletVMenuControlsSummary");
-  if (vmenuControlsSummary) {
-    const sysLabel = String(state.colorSystem || "hex").toUpperCase();
-    vmenuControlsSummary.textContent = `${sysLabel} · ${state.variations}`;
-  }
-
-  const vmenuHarmonyBadge = document.getElementById("tabletVMenuHarmonyBadge");
-  if (vmenuHarmonyBadge) {
-    const ruleName = HARMONY_RULES[state.single.activeHarmony]?.name || "Monocromática";
-    vmenuHarmonyBadge.textContent = `${ruleName} · ${state.variations}`;
   }
 
   // Aviso de opciones avanzadas en escritorio (solo visible en teléfono)
@@ -180,10 +166,14 @@ export function syncWorkspaceUiShell() {
     if (nextMsg) phoneNoticeText.textContent = nextMsg;
   }
 
-  // Limpieza y recalibración del sidebar sticky (sidebar.js) al alternar estudio
+  // Limpieza y recalibración del sidebar sticky (sidebar.js) y drawer hamburguesa (hamburgerMenu.js) al alternar estudio
   const studioSidebar = document.getElementById("studioSidebar");
   if (studioSidebar) {
     if (isMulti) {
+      document.body?.classList.remove("studio-drawer-ready");
+      if (window.__fmeHamburgerMenuController && typeof window.__fmeHamburgerMenuController.closeAll === "function") {
+        window.__fmeHamburgerMenuController.closeAll(true);
+      }
       studioSidebar.style.removeProperty("position");
       studioSidebar.style.removeProperty("top");
       studioSidebar.style.removeProperty("height");
@@ -201,18 +191,11 @@ export function syncWorkspaceUiShell() {
   const wheelCard = document.getElementById("palettesWheelCard");
   if (wheelCard) wheelCard.classList.toggle("hidden", isMulti);
 
-  // Colores de Texto y Fondo: SIEMPRE visible en Estudio de Paletas; acordeón colapsable en Multi-Semilla
+  // Colores de Texto y Fondo: SIEMPRE visible en ambos estudios (Paletas y Multi-Semilla)
   const textCard = document.getElementById("paletteTextColorsCard");
   const textCollapse = document.getElementById("paletteTextAccordionCollapse");
   if (textCard && textCollapse) {
-    const item = textCard.querySelector(".accordion-item");
-    if (!isMulti) {
-      textCollapse.classList.remove("hidden");
-      if (item) item.classList.add("active");
-    } else if (textCard.dataset.lastWorkspace !== "multi-seed") {
-      textCollapse.classList.add("hidden");
-      if (item) item.classList.remove("active");
-    }
+    textCollapse.classList.remove("hidden");
     textCard.dataset.lastWorkspace = state.activeWorkspace;
   }
 }
@@ -329,6 +312,17 @@ export function renderHeroSeed(options = {}) {
   }
   if (quickColorCircle) {
     quickColorCircle.style.backgroundColor = activeHex;
+  }
+
+  const tabletSeedSwatch = document.getElementById("tabletSeedTabSwatch");
+  const tabletSeedToggle = document.getElementById("tabletStudioMenuToggle");
+  if (tabletSeedSwatch) {
+    const singleSeedHex = state.single.hex || activeHex;
+    tabletSeedSwatch.style.backgroundColor = singleSeedHex;
+    tabletSeedSwatch.style.boxShadow = `0 0 0 2px rgba(0, 0, 0, 0.28), 0 0 14px ${singleSeedHex}88`;
+    if (tabletSeedToggle) {
+      tabletSeedToggle.setAttribute("title", `Abrir menú del estudio (${singleSeedHex})`);
+    }
   }
 
   if (clearPinnedBtn) {
@@ -1480,10 +1474,16 @@ export function openColorPicker(triggerEl) {
   if (triggerEl.id === "heroColorSwatch" || triggerEl.id === "heroColorLabel" || triggerEl.closest(".hero-seed-item")) {
     const heroContainer = document.querySelector(".hero-seed-container");
     if (heroContainer) {
+      const heroRect = heroContainer.getBoundingClientRect();
       popover.style.top = "100%";
-      popover.style.left = "50%";
       popover.style.right = "auto";
-      popover.style.transform = "translateX(-50%) translateY(14px)";
+      if (heroRect.width < 324 || heroRect.left < 32) {
+        popover.style.left = "0";
+        popover.style.transform = "translateY(12px)";
+      } else {
+        popover.style.left = "50%";
+        popover.style.transform = "translateX(-50%) translateY(14px)";
+      }
       heroContainer.appendChild(popover);
     }
   } else {
@@ -1505,6 +1505,8 @@ export function openColorPicker(triggerEl) {
 
   popover.style.display = "flex";
   syncPickerFromColor(state.currentColor);
+  const sidebarInner = document.getElementById("studioSidebarInner");
+  if (sidebarInner) refreshFloatingScrolls(sidebarInner);
 }
 
 /**
@@ -1517,6 +1519,8 @@ export function closeColorPicker() {
   }
   pickerState.isOpen = false;
   pickerState.activeTrigger = null;
+  const sidebarInner = document.getElementById("studioSidebarInner");
+  if (sidebarInner) refreshFloatingScrolls(sidebarInner);
 }
 
 /**
@@ -1959,51 +1963,8 @@ export function initColoristia() {
     }
   });
 
-  // Exportación contextual por estudio activo
-  const openExportBtn = document.getElementById("openExportModalBtn");
-  if (openExportBtn) openExportBtn.addEventListener("click", () => openExportModalForHarmony(null));
-
-  const exportScopeSelect = document.getElementById("exportScopeSelect");
-  if (exportScopeSelect) exportScopeSelect.addEventListener("change", (e) => renderExportCode(null, e.target.value));
-
-  const exportIncludeRoleScales = document.getElementById("exportIncludeRoleScales");
-  if (exportIncludeRoleScales) {
-    exportIncludeRoleScales.addEventListener("change", (e) => {
-      state.multi.includeRoleScalesInExport = Boolean(e.target.checked);
-      saveWorkspaceToStorage();
-      renderExportCode();
-    });
-  }
-
-  const exportIncludeNeutrals = document.getElementById("exportIncludeNeutrals");
-  if (exportIncludeNeutrals) {
-    exportIncludeNeutrals.addEventListener("change", (e) => {
-      state.multi.includeNeutralsInExport = Boolean(e.target.checked);
-      saveWorkspaceToStorage();
-      renderExportCode();
-    });
-  }
-
-  document.querySelectorAll(".export-tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const fmt = btn.dataset.exportFormat;
-      if (fmt) renderExportCode(fmt);
-    });
-  });
-
-  const downloadPngBtn = document.getElementById("downloadExportPngBtn");
-  if (downloadPngBtn) {
-    downloadPngBtn.addEventListener("click", () => {
-      if (!can("palette.export.pro")) return;
-      const payload = buildExportPayload(state.exportTarget);
-      downloadPalettePngCard(
-        payload.variantColors,
-        `Coloristia — ${payload.displayName}`,
-        payload.anchorHex,
-        payload
-      );
-    });
-  }
+  // Exportación contextual por estudio activo (delegada al módulo colorExporters)
+  if (typeof initExportersControls === "function") initExportersControls();
 
   // Guardar proyecto
   const saveBtn = document.getElementById("saveProjectBtn");
@@ -2205,11 +2166,12 @@ export function initColoristia() {
   // Inicializar plugins del framework
   if (!window.__floatingScrollInstance) {
     if (typeof window.floatingScroll === "function") {
-      try { window.floatingScroll(8, "var(--back-color6, #A33236)", ""); } catch (_) {}
+      try { window.floatingScroll(8, "color6", ""); } catch (_) {}
     } else if (typeof window.FloatingScroll === "function") {
-      try { new window.FloatingScroll(8, "var(--back-color6, #A33236)", ""); } catch (_) {}
+      try { new window.FloatingScroll(8, "color6", ""); } catch (_) {}
     }
   }
+  refreshFloatingScrolls(document);
   ensureAccessibleFloatingScroll();
 
   if (!window.__fmeModalBound && typeof window.modal === "function") {
@@ -2218,21 +2180,74 @@ export function initColoristia() {
   if (!window.__fmeAccordionBound && typeof accordion === "function") {
     try { accordion(); } catch (_) {}
   }
-  if (!window.__fmeVerticalMenuBound && typeof verticalMenu === "function") {
-    try { verticalMenu(); } catch (_) {}
+  let hmController = null;
+  if (typeof hamburgerMenu === "function") {
+    try {
+      hmController = hamburgerMenu();
+      window.__fmeHamburgerMenuController = hmController;
+    } catch (_) {}
   }
   if (!window.__fmeSidebarBound && typeof sidebar === "function") {
     try { sidebar(); } catch (_) {}
   }
 
-  // En cambios de tamaño hacia teléfono, asegurar Compositor visible en Estudio Multi-Semilla
+  // Sincronizar floatingScroll interno del drawer hamburguesa:
+  // ocultar track INMEDIATAMENTE antes de cerrar y mostrarlo solo al terminar la apertura
+  const sidebarElForFs = document.getElementById("studioSidebar");
+  const sidebarInnerForFs = document.getElementById("studioSidebarInner");
+  if (sidebarElForFs && sidebarInnerForFs) {
+    let drawerFsTimer = null;
+    const hideDrawerScrollNow = () => {
+      if (drawerFsTimer) {
+        clearTimeout(drawerFsTimer);
+        drawerFsTimer = null;
+      }
+      document.body?.classList.remove("studio-drawer-ready");
+    };
+
+    // Ocultar en pointerdown antes del clic en la X o el overlay para que desaparezca antes de empezar a cerrar
+    sidebarElForFs.addEventListener("pointerdown", (ev) => {
+      if (ev.target?.closest?.(".closed-hamburger, .hamburger-overlay")) {
+        hideDrawerScrollNow();
+      }
+    }, true);
+
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") hideDrawerScrollNow();
+    }, true);
+
+    if (typeof MutationObserver !== "undefined") {
+      const drawerFsObserver = new MutationObserver(() => {
+        const isClosed = sidebarElForFs.classList.contains("hidden");
+        if (isClosed) {
+          hideDrawerScrollNow();
+          return;
+        }
+        hideDrawerScrollNow();
+        drawerFsTimer = setTimeout(() => {
+          if (!sidebarElForFs.classList.contains("hidden")) {
+            refreshFloatingScrolls(sidebarInnerForFs);
+            document.body?.classList.add("studio-drawer-ready");
+          }
+        }, 360);
+      });
+      drawerFsObserver.observe(sidebarElForFs, { attributes: true, attributeFilter: ["class"] });
+    }
+  }
+
+  // En cambios de tamaño hacia teléfono: cerrar drawer hamburguesa si estaba abierto y asegurar Compositor en Multi-Semilla
   if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
     const phoneMq = window.matchMedia("(max-width: 576px)");
     const onPhoneViewportChange = (ev) => {
-      if (ev.matches && state.activeWorkspace === "multi-seed" && state.multi.viewMode !== "composer") {
-        state.multi.viewMode = "composer";
-        syncWorkspaceMirrors();
-        renderHarmonies({ skipHistory: true });
+      if (ev.matches) {
+        if (hmController && typeof hmController.closeAll === "function") {
+          hmController.closeAll(true);
+        }
+        if (state.activeWorkspace === "multi-seed" && state.multi.viewMode !== "composer") {
+          state.multi.viewMode = "composer";
+          syncWorkspaceMirrors();
+          renderHarmonies({ skipHistory: true });
+        }
       }
     };
     if (typeof phoneMq.addEventListener === "function") {

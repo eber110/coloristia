@@ -94,10 +94,10 @@ $showAdvancedViews = !empty($showPremiumUi);
     </div>
   </div>
 
-  <!-- Card de Colores de Texto y Fondo del Sistema (siempre visible en Paletas; acordeón en Multi-Semilla) -->
-  <div id="paletteTextColorsCard" class="accordion palette-text-card mb22">
-    <div class="accordion-item back2 border4 br14 overflow-hidden">
-      <div class="accordion-header palette-text-accordion-trigger flex-row center-between gap12 p16">
+  <!-- Card de Colores de Texto y Fondo del Sistema (siempre visible en Estudio de Paletas y Estudio Multi-Semilla) -->
+  <div id="paletteTextColorsCard" class="palette-text-card mb22">
+    <div class="palette-text-card-shell back2 border4 br14 overflow-hidden">
+      <div class="palette-text-card-header flex-row center-between gap12 p16">
         <div class="palette-text-card-title-group">
           <span class="palette-text-badge-icon back1 color7 border7">
             <?= svg("font", "wpx18 hpx18") ?>
@@ -109,16 +109,10 @@ $showAdvancedViews = !empty($showPremiumUi);
             </p>
           </div>
         </div>
-
-        <div class="palette-text-chevron-wrapper">
-          <span class="studio-accordion-chevron back3 textc br8 flex-row center-center">
-            <?= svg("angle-d", "palette-text-chevron-svg") ?>
-          </span>
-        </div>
       </div>
 
-      <!-- Contenido: siempre abierto en Estudio de Paletas; colapsable vía accordion.js en Multi-Semilla -->
-      <div id="paletteTextAccordionCollapse" class="accordion-content hidden palette-text-accordion-collapse">
+      <!-- Contenido siempre visible en ambos estudios -->
+      <div id="paletteTextAccordionCollapse" class="palette-text-accordion-collapse">
         <div class="palette-text-card-body">
           <!-- Superficie Clara (Body claro + Texto Primario + Texto Secundario) -->
           <div class="palette-text-sample-block back1 border4 br12 p14" id="darkTextSampleBlock">

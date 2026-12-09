@@ -355,6 +355,9 @@ export function hydrateCapabilitiesFromDom() {
   }
 
   syncWorkspaceMirrors();
+  if (typeof window !== "undefined") {
+    window.__colorStateHydrated = true;
+  }
 }
 
 /**
@@ -930,6 +933,41 @@ export function bindCopyFeedback(el, textOrGetter, options = {}) {
 }
 
 /**
+ * Inicializa y recalcula todas las instancias de `floatingScroll.js` dentro de un subárbol DOM.
+ *
+ * @param {ParentNode} [root=document] Contenedor raíz a refrescar.
+ */
+export function refreshFloatingScrolls(root = typeof document !== "undefined" ? document : null) {
+  if (!root || typeof window === "undefined") return;
+  const run = () => {
+    const FS = window.FloatingScroll;
+    if (FS && typeof FS.initAll === "function") {
+      try { FS.initAll(root); } catch (_) {}
+    }
+    const boxes = [];
+    if (typeof HTMLElement !== "undefined" && root instanceof HTMLElement && root.classList.contains("floating-scroll")) {
+      boxes.push(root);
+    }
+    if (typeof root.querySelectorAll === "function") {
+      root.querySelectorAll(".floating-scroll").forEach((el) => boxes.push(el));
+    }
+    boxes.forEach((el) => {
+      if (el.__floatingScrollInstance && typeof el.__floatingScrollInstance.refresh === "function") {
+        try { el.__floatingScrollInstance.refresh(); } catch (_) {}
+      }
+    });
+    if (window.__floatingScrollInstance && typeof window.__floatingScrollInstance.refresh === "function") {
+      try { window.__floatingScrollInstance.refresh(); } catch (_) {}
+    }
+  };
+  if (typeof window.requestAnimationFrame === "function") {
+    window.requestAnimationFrame(run);
+  } else {
+    run();
+  }
+}
+
+/**
  * Abre un diálogo modal por su ID.
  *
  * @param {string} modalId ID del modal.
@@ -939,6 +977,7 @@ export function openModal(modalId) {
   if (modal) {
     modal.classList.add("is-active");
     document.body.classList.add("modal-open");
+    refreshFloatingScrolls(modal);
   }
 }
 
@@ -954,5 +993,25 @@ export function closeModal(modalId) {
     if (!document.querySelector(".modal.is-active")) {
       document.body.classList.remove("modal-open");
     }
+    refreshFloatingScrolls(modal);
   }
+}
+
+/**
+ * Punto de entrada del módulo `colorState` para el cargador JS del framework.
+ *
+ * @function colorState
+ * @description Inicializa de forma idempotente el estado global reactivo hidratando
+ *              capacidades desde el DOM sin sobrescribir una sesión ya restaurada.
+ * @returns {Object} Estado reactivo global de Coloristia.
+ */
+export function colorState() {
+  if (typeof window !== "undefined") {
+    if (window.__colorStateInitialized) return state;
+    window.__colorStateInitialized = true;
+    if (!window.__coloristiaInitialized && !window.__colorStateHydrated) {
+      hydrateCapabilitiesFromDom();
+    }
+  }
+  return state;
 }

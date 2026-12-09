@@ -216,7 +216,9 @@ html:not(.gsap-loaded) .hover-tilt:hover { transform: rotateZ(var(--hover-rotate
 .h3 { height: 3%; }
 .h4 { height: 4%; }
 .h50 { height: 50%; }
+.hpx12 { height: 12px; }
 .hpx15 { height: 15px; }
+.hpx16 { height: 16px; }
 .hpx18 { height: 18px; }
 .hpx22 { height: 22px; }
 .hpx30 { height: 30px; }
@@ -300,7 +302,9 @@ html:not(.gsap-loaded) .hover-tilt:hover { transform: rotateZ(var(--hover-rotate
 .w50 { width: 50%; }
 .wpx-max145 { max-width: 145px; }
 .wpx-max420 { max-width: 420px; }
+.wpx12 { width: 12px; }
 .wpx15 { width: 15px; }
+.wpx16 { width: 16px; }
 .wpx18 { width: 18px; }
 .wpx22 { width: 22px; }
 .wpx44 { width: 44px; }
@@ -312,6 +316,7 @@ html:not(.gsap-loaded) .hover-tilt:hover { transform: rotateZ(var(--hover-rotate
 .x14 { font-size: 14px; }
 .x15 { font-size: 15px; }
 .x16 { font-size: 16px; }
+.x17 { font-size: 17px; }
 .x18 { font-size: 18px; }
 .x2 { font-size: 2px; }
 .x20 { font-size: 20px; }

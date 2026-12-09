@@ -17,7 +17,7 @@ $showProOptions = !empty($showPremiumUi);
       <h3 id="imageExtractorModalTitle" class="modal-card-title x24 bold800 texto m0">Extraer Paleta desde Imagen</h3>
       <button type="button" class="modal-close-btn textc back-none border-none pointer x24" data-close-modal="imageExtractorModal" aria-label="Cerrar">&times;</button>
     </div>
-    <div class="modal-card-body flex-column gap14">
+    <div class="modal-card-body floating-scroll flex-column gap14" data-fs-width="6" data-fs-color="color6" data-fs-autohide="true">
       <div class="flex-row center-between wrap gap10">
         <span class="modal-helper-text textc">Sube una fotografía, arrastra un archivo o pega con <kbd>Ctrl+V</kbd> (100% privado en tu navegador).</span>
         <div class="flex-row center-start gap8">

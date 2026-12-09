@@ -190,6 +190,11 @@ export async function loadAdminRolesPanel() {
  * Inicializa eventos de Galería Curada, Conmutador Estándar/Premium y Panel Admin de Roles.
  */
 export function initStudioModeAndCuratedControls() {
+  if (typeof window !== "undefined") {
+    if (window.__colorStudioUiInitialized) return;
+    window.__colorStudioUiInitialized = true;
+  }
+
   const openCuratedBtn = document.getElementById("openCuratedGalleryBtn");
   if (openCuratedBtn) {
     openCuratedBtn.addEventListener("click", () => {
@@ -249,4 +254,15 @@ export function initStudioModeAndCuratedControls() {
       loadAdminRolesPanel();
     });
   }
+}
+
+/**
+ * Punto de entrada del módulo `colorStudioUi` para el cargador JS del framework.
+ *
+ * @function colorStudioUi
+ * @description Inicializa de forma idempotente la galería curada, el conmutador de modo y el panel de roles.
+ * @returns {void}
+ */
+export function colorStudioUi() {
+  initStudioModeAndCuratedControls();
 }

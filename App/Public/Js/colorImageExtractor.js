@@ -298,6 +298,11 @@ export function loadImageFileIntoExtractor(file) {
  * Inicializa el modal y eventos del Extractor de Paletas desde Imagen.
  */
 export function initImageExtractorControls() {
+  if (typeof window !== "undefined") {
+    if (window.__colorImageExtractorInitialized) return;
+    window.__colorImageExtractorInitialized = true;
+  }
+
   const openBtn = document.getElementById("openImageExtractorBtn");
   const fileInput = document.getElementById("imageExtractorInput");
   const profileSelect = document.getElementById("extractProfileSelect");
@@ -315,6 +320,9 @@ export function initImageExtractorControls() {
 
   if (fileInput) {
     fileInput.addEventListener("change", (e) => {
+      // Cuando fileDropzone gestiona el input, ignoramos el evento nativo para esperar
+      // el evento `change` validado (MIME/tamaño) que emite fileDropzone.
+      if (fileInput.dataset.dropzoneInitialized === "true" && e.isTrusted) return;
       const file = e.target.files?.[0] || fileInput._selectedFiles?.[0];
       if (file) loadImageFileIntoExtractor(file);
     });
@@ -404,4 +412,15 @@ export function initImageExtractorControls() {
       }
     });
   }
+}
+
+/**
+ * Punto de entrada del módulo `colorImageExtractor` para el cargador JS del framework.
+ *
+ * @function colorImageExtractor
+ * @description Inicializa de forma idempotente el extractor de paletas desde imagen.
+ * @returns {void}
+ */
+export function colorImageExtractor() {
+  initImageExtractorControls();
 }

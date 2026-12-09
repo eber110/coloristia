@@ -1,0 +1,26 @@
+
+/* ==========================================================================
+   🔤 FUENTE VARIABLE: GoogleSansFlex (Pesos: 100 - 900)
+   ========================================================================== */
+
+@font-face {
+  font-family: 'GoogleSansFlex';
+  src: url('/App/Rsc/Fonts/googlesansflex/GoogleSansFlex-VariableFont_ROND,opsz,slnt,wdth,wght.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.googleSansFlex {
+  font-family: 'GoogleSansFlex' !important;
+}
+
+.googleSansFlex100 { font-family: 'GoogleSansFlex' !important; font-weight: 100 !important; }
+.googleSansFlex200 { font-family: 'GoogleSansFlex' !important; font-weight: 200 !important; }
+.googleSansFlex300 { font-family: 'GoogleSansFlex' !important; font-weight: 300 !important; }
+.googleSansFlex400 { font-family: 'GoogleSansFlex' !important; font-weight: 400 !important; }
+.googleSansFlex500 { font-family: 'GoogleSansFlex' !important; font-weight: 500 !important; }
+.googleSansFlex600 { font-family: 'GoogleSansFlex' !important; font-weight: 600 !important; }
+.googleSansFlex700 { font-family: 'GoogleSansFlex' !important; font-weight: 700 !important; }
+.googleSansFlex800 { font-family: 'GoogleSansFlex' !important; font-weight: 800 !important; }
+.googleSansFlex900 { font-family: 'GoogleSansFlex' !important; font-weight: 900 !important; }

@@ -15,11 +15,11 @@ $showProTools = !empty($showProTools);
     </div>
     <div class="controls-top-actions flex-row center-start wrap gap10">
       <?php if ($showProTools): ?>
-      <button type="button" id="openImageExtractorBtn" class="btn btn-outline btn-sm border4 border4-hover texto back-none br8 pointer" title="Extraer paleta desde una imagen">
+      <button type="button" id="openImageExtractorBtn" class="btn btn-outline btn-sm border4 border4-hover texto back-none br8 pointer hidden" data-studio-scope="multi" title="Extraer paleta desde una imagen">
         <?= svg("images", "ico") ?>
         <span><?= e(__('coloristia.image_btn')) ?></span>
       </button>
-      <button type="button" id="openCuratedGalleryBtn" class="btn btn-outline btn-sm border4 border4-hover texto back-none br8 pointer" title="Explorar galería de paletas curadas">
+      <button type="button" id="openCuratedGalleryBtn" class="btn btn-outline btn-sm border4 border4-hover texto back-none br8 pointer hidden" data-studio-scope="multi" title="Explorar galería de paletas curadas">
         <?= svg("palette", "ico") ?>
         <span><?= e(__('coloristia.curated_btn')) ?></span>
       </button>

@@ -1063,6 +1063,11 @@ export function renderActiveViewMode(harmonyData) {
  * Inicializa eventos de conmutador de 5 vistas, arrastre en rueda SVG, mockup y daltonismo.
  */
 export function initViewModesControls() {
+  if (typeof window !== "undefined") {
+    if (window.__colorViewsInitialized) return;
+    window.__colorViewsInitialized = true;
+  }
+
   document.querySelectorAll("[data-view-mode]").forEach((btn) => {
     btn.addEventListener("click", () => setViewMode(btn.dataset.viewMode));
   });
@@ -1127,4 +1132,15 @@ export function initViewModesControls() {
       renderWcagMatrixAndVisionView(getActivePaletteForView(data));
     });
   }
+}
+
+/**
+ * Punto de entrada del módulo `colorViews` para el cargador JS del framework.
+ *
+ * @function colorViews
+ * @description Inicializa de forma idempotente los controles de vistas alternativas de Coloristia.
+ * @returns {void}
+ */
+export function colorViews() {
+  initViewModesControls();
 }

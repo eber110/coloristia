@@ -7,7 +7,7 @@
         "modal.js",
         "accordion.js",
         "sidebar.js",
-        "verticalMenu.js",
+        "hamburgerMenu.js",
         "sortableContent.js",
         "fileDropzone.js",
         "tagsInput.js",
@@ -35,6 +35,7 @@
         "defer": {
             "colorCombiner": [],
             "colorExporters": [],
+            "colorImageExtractor": [],
             "colorState": [],
             "colorStudioUi": [],
             "colorViews": [],
@@ -44,15 +45,15 @@
             "codeBlock": [],
             "copyToClipboard": [],
             "fileDropzone": [],
-            "floatingScroll": [],
+            "floatingScroll": [8, "color6", ""],
+            "hamburgerMenu": [],
             "modal": [],
             "passwordInput": [],
             "scrollObserver": [],
             "sidebar": [],
             "sortableContent": [],
             "stepperInput": [],
-            "tagsInput": [],
-            "verticalMenu": []
+            "tagsInput": []
         },
         "async": {}
     }

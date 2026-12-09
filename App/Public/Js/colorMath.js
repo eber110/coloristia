@@ -1326,3 +1326,17 @@ export function extractHarmonyAnchorHexes(seedHex, harmonyKey = "triad", engine 
 
   return anchors;
 }
+
+/**
+ * Punto de entrada del módulo `colorMath` para el cargador JS del framework.
+ *
+ * @function colorMath
+ * @description Expone la verificación de carga idempotente del motor matemático cromático.
+ * @returns {{ready: boolean, rules: Object}} Estado e índice de reglas armónicas disponibles.
+ */
+export function colorMath() {
+  return {
+    ready: true,
+    rules: HARMONY_RULES
+  };
+}

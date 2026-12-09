@@ -21,13 +21,9 @@ if (!$canShowWheel) {
           <svg id="colorWheelSvg" viewBox="0 0 320 320" width="236" height="236" class="color-wheel-svg" role="img" aria-label="Rueda cromática interactiva"></svg>
         </div>
         <div class="wheel-angles-panel flex-column gap10 min-w0">
-          <div class="flex-row center-between wrap gap8">
+          <div class="flex-row center-center wrap gap8">
             <h3 class="wheel-studio-title x18 bold800 texto m0">Geometría Cromática en Vivo</h3>
-            <span class="wheel-live-pill back2 border4 br8 pl10 pr10 pt4 pb4 x12 textc font-mono">SVG interactiva</span>
           </div>
-          <p class="view-mode-hint textc x14 m0">
-            Arrastra sobre la rueda para rotar el matiz base en tiempo real y observar los ángulos de la armonía activa.
-          </p>
           <div id="wheelAnglesInfo" class="wheel-angles-grid"></div>
         </div>
       </div>

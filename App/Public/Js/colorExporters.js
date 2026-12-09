@@ -892,3 +892,70 @@ export function renderExportCode(format = null, target = null) {
 
   previewEl.textContent = codeOutput;
 }
+
+/**
+ * Inicializa los controles del modal de exportación (alcance, pestañas de formato,
+ * opciones avanzadas y descarga PNG) de forma idempotente.
+ */
+export function initExportersControls() {
+  if (typeof window !== "undefined") {
+    if (window.__colorExportersInitialized) return;
+    window.__colorExportersInitialized = true;
+  }
+
+  const openExportBtn = document.getElementById("openExportModalBtn");
+  if (openExportBtn) openExportBtn.addEventListener("click", () => openExportModalForHarmony(null));
+
+  const exportScopeSelect = document.getElementById("exportScopeSelect");
+  if (exportScopeSelect) exportScopeSelect.addEventListener("change", (e) => renderExportCode(null, e.target.value));
+
+  const exportIncludeRoleScales = document.getElementById("exportIncludeRoleScales");
+  if (exportIncludeRoleScales) {
+    exportIncludeRoleScales.addEventListener("change", (e) => {
+      state.multi.includeRoleScalesInExport = Boolean(e.target.checked);
+      saveWorkspaceToStorage();
+      renderExportCode();
+    });
+  }
+
+  const exportIncludeNeutrals = document.getElementById("exportIncludeNeutrals");
+  if (exportIncludeNeutrals) {
+    exportIncludeNeutrals.addEventListener("change", (e) => {
+      state.multi.includeNeutralsInExport = Boolean(e.target.checked);
+      saveWorkspaceToStorage();
+      renderExportCode();
+    });
+  }
+
+  document.querySelectorAll(".export-tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const fmt = btn.dataset.exportFormat;
+      if (fmt) renderExportCode(fmt);
+    });
+  });
+
+  const downloadPngBtn = document.getElementById("downloadExportPngBtn");
+  if (downloadPngBtn) {
+    downloadPngBtn.addEventListener("click", () => {
+      if (!can("palette.export.pro")) return;
+      const payload = buildExportPayload(state.exportTarget);
+      downloadPalettePngCard(
+        payload.variantColors,
+        `Coloristia — ${payload.displayName}`,
+        payload.anchorHex,
+        payload
+      );
+    });
+  }
+}
+
+/**
+ * Punto de entrada del módulo `colorExporters` para el cargador JS del framework.
+ *
+ * @function colorExporters
+ * @description Inicializa de forma idempotente el exportador contextual de paletas.
+ * @returns {void}
+ */
+export function colorExporters() {
+  initExportersControls();
+}

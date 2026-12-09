@@ -71,78 +71,58 @@ $isProModeFlag = $isPremiumFlag && $modeAttr === "premium";
         "roleName"      => $roleName ?? "guest",
       ]);
     ?>
+    <!-- Pestaña fija superior-izquierda con círculo de semilla activa (solo Tablet en Estudio de Paletas) -->
+    <button
+      type="button"
+      id="tabletStudioMenuToggle"
+      class="hamburger-toggle tablet-seed-tab no-desk-css no-phone-css back2 border4 border4-hover texto flex-row center-center gap6 pointer"
+      data-target="#studioSidebar"
+      aria-controls="studioSidebar"
+      aria-expanded="false"
+      aria-label="<?= e(__('coloristia.tablet_menu_open')) ?>"
+      title="<?= e(__('coloristia.tablet_menu_open')) ?>"
+    >
+      <span id="tabletSeedTabSwatch" class="tablet-seed-tab-swatch" aria-hidden="true"></span>
+      <span class="tablet-seed-tab-cue textc flex-row center-center" aria-hidden="true">
+        <?= svg("angle-r", "wpx12 hpx12") ?>
+      </span>
+    </button>
+
     <div class="studio-shell mt16" id="studioShell">
-      <!-- Menú lateral sticky en escritorio (sidebar.js) y menú vertical colapsable en tablet (verticalMenu.js) -->
+      <!-- Menú lateral sticky en escritorio (sidebar.js) y drawer hamburguesa en tablet (hamburgerMenu.js) exclusivo de Estudio de Paletas -->
       <aside
-        class="studio-sidebar vertical-menu open-all flex-column gap16"
+        class="studio-sidebar hamburger-menu from-left with-overlay hidden flex-column gap16"
         id="studioSidebar"
         data-sticky="true"
         data-top-gap="16"
         data-bottom-gap="20"
         data-mobile-width="992"
-        active-principal="is-vmenu-active"
-        aria-label="Panel lateral de controles y paleta activa"
+        aria-label="Panel lateral de semilla, rueda cromática y paleta activa"
       >
-        <?php
-          _part("Home.workspaceSwitcher", [
-            "isPremium"  => $isPremiumFlag,
-            "activeMode" => $modeAttr,
-          ]);
-        ?>
-
-        <!-- Grupo 1 del menú vertical (Tablet: colapsable vía verticalMenu.js | Desktop: visible | Teléfono: oculto) -->
-        <div id="tabletVMenuControlsItem" class="vertical-menu-item studio-vmenu-item studio-vmenu-controls flex-column no-phone-css">
-          <div class="vertical-menu-header studio-vmenu-header no-desk-css no-phone-css back1 border4 br12 p14 flex-row center-between gap10">
-            <div class="flex-row center-start gap8 min-w0">
+        <div
+          id="studioSidebarInner"
+          class="studio-sidebar-inner floating-scroll flex-column gap16"
+          data-fs-width="6"
+          data-fs-color="color6"
+          data-fs-responsive="no-desk-css no-phone-css"
+          data-fs-autohide="true"
+        >
+          <!-- Cabecera de cierre exclusiva del drawer hamburguesa en Tablet (Estudio de Paletas) -->
+          <div class="studio-drawer-header no-desk-css no-phone-css flex-row center-between gap10 pb12 border-b-4">
+            <div class="flex-row center-start gap8">
               <span class="studio-kicker-dot back6" aria-hidden="true"></span>
-              <span class="x16 bold700 texto"><?= e(__('coloristia.vmenu_global_controls')) ?></span>
+              <span class="x17 bold800 texto"><?= e(__('coloristia.tablet_menu_title')) ?></span>
             </div>
-            <div class="flex-row center-end gap8">
-              <span id="tabletVMenuControlsSummary" class="sidebar-count-pill back2 border4 br8 pl8 pr8 pt4 pb4 x12 textc font-mono">HEX · 15</span>
-              <span class="studio-accordion-chevron studio-vmenu-chevron back3 textc br8 flex-row center-center">
-                <?= svg("angle-d", "palette-text-chevron-svg") ?>
-              </span>
-            </div>
+            <button
+              type="button"
+              class="closed-hamburger studio-drawer-close back2 border4 border4-hover texto br8 flex-row center-center pointer"
+              aria-label="<?= e(__('coloristia.tablet_menu_close')) ?>"
+              title="<?= e(__('coloristia.tablet_menu_close')) ?>"
+            >
+              <?= svg("xmark", "wpx16 hpx16") ?>
+            </button>
           </div>
-          <div class="vertical-menu-content studio-vmenu-content hidden">
-            <?php
-              _part("Home.seedControls", [
-                "colorSystem"     => $colorSystem,
-                "preferredEngine" => $engineAttr,
-                "isPremium"       => $isPremiumFlag,
-                "showPremiumUi"   => $showPremiumUiFlag,
-                "activeMode"      => $modeAttr,
-              ]);
-            ?>
-          </div>
-        </div>
 
-        <!-- Grupo 2 del menú vertical (Tablet: colapsable abierto vía verticalMenu.js | Desktop/Teléfono: paleta activa visible en Paletas) -->
-        <div id="tabletVMenuPaletteItem" class="vertical-menu-item studio-vmenu-item studio-vmenu-palette flex-column open">
-          <div class="vertical-menu-header studio-vmenu-header open no-desk-css no-phone-css back1 border4 br12 p14 flex-row center-between gap10">
-            <div class="flex-row center-start gap8 min-w0">
-              <span class="studio-kicker-dot back6" aria-hidden="true"></span>
-              <span class="x16 bold700 texto"><?= e(__('coloristia.vmenu_active_palette')) ?></span>
-            </div>
-            <div class="flex-row center-end gap8">
-              <span id="tabletVMenuHarmonyBadge" class="sidebar-count-pill back2 border4 br8 pl8 pr8 pt4 pb4 x12 textc font-mono">Monocromática · 15</span>
-              <span class="studio-accordion-chevron studio-vmenu-chevron back3 textc br8 flex-row center-center">
-                <?= svg("angle-d", "palette-text-chevron-svg") ?>
-              </span>
-            </div>
-          </div>
-          <div class="vertical-menu-content studio-vmenu-content">
-            <?php _part("Home.sidebarPalette"); ?>
-          </div>
-        </div>
-      </aside>
-
-      <!-- Panel principal de trabajo -->
-      <main class="studio-canvas flex-column gap18" id="studioCanvas">
-        <?php
-          _part("Home.controlsBar", ["showProTools" => $isProModeFlag]);
-        ?>
-        <section class="studio-hero-wheel-row gap18" aria-label="Semilla de color y rueda cromática">
           <?php
             _part("Home.heroSeed", [
               "showPremiumUi" => $showPremiumUiFlag,
@@ -154,9 +134,26 @@ $isProModeFlag = $isPremiumFlag && $modeAttr === "premium";
                 "activeMode"    => $modeAttr,
               ]);
             }
+            _part("Home.sidebarPalette");
           ?>
-        </section>
+        </div>
+      </aside>
+
+      <!-- Panel principal de trabajo: conmutador de estudio, laboratorio, controles globales, vistas y sistema extendido -->
+      <main class="studio-canvas flex-column gap18" id="studioCanvas">
         <?php
+          _part("Home.workspaceSwitcher", [
+            "isPremium"  => $isPremiumFlag,
+            "activeMode" => $modeAttr,
+          ]);
+          _part("Home.controlsBar", ["showProTools" => $isProModeFlag]);
+          _part("Home.seedControls", [
+            "colorSystem"     => $colorSystem,
+            "preferredEngine" => $engineAttr,
+            "isPremium"       => $isPremiumFlag,
+            "showPremiumUi"   => $showPremiumUiFlag,
+            "activeMode"      => $modeAttr,
+          ]);
           _part("Home.harmonies", [
             "isLoggedIn"    => $isLoggedIn,
             "isPremium"     => $isPremiumFlag,

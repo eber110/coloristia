@@ -6,7 +6,7 @@
 ?>
 <section id="sidebarPaletteDock" class="sidebar-palette-dock back1 border4 br14 p18 p-sml-14 flex-column gap14" aria-label="Selector y paleta activa">
   <div class="sidebar-palette-header flex-column gap8 pb12 border-b-4">
-    <div class="sidebar-palette-title-row no-tablet-css flex-row center-between gap8">
+    <div class="sidebar-palette-title-row flex-row center-between gap8">
       <div class="controls-top-intro flex-row center-start gap8">
         <span class="studio-kicker-dot back6" aria-hidden="true"></span>
         <label for="activeHarmonySelect" class="x16 bold800 texto m0">Paleta activa</label>

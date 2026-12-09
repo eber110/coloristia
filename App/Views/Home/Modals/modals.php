@@ -23,7 +23,7 @@ $showProModalUi = !empty($showPremiumUi);
       <h3 id="projectsModalTitle" class="modal-card-title x24 bold800 texto m0">Mis Paletas Guardadas</h3>
       <button type="button" class="modal-close-btn textc back-none border-none pointer x24" data-close-modal="projectsModal" aria-label="Cerrar">&times;</button>
     </div>
-    <div class="modal-card-body">
+    <div class="modal-card-body floating-scroll" data-fs-width="6" data-fs-color="color6" data-fs-autohide="true">
       <?php if (!$isLoggedIn): ?>
         <div class="text-center pt20 pb20 flex-column gap12 center-center">
           <p class="modal-helper-text textc m0">Inicia sesión para sincronizar y gestionar tus paletas en cualquier dispositivo.</p>
@@ -51,7 +51,7 @@ $showProModalUi = !empty($showPremiumUi);
       <h3 id="loginModalTitle" class="modal-card-title x24 bold800 texto m0">Iniciar Sesión</h3>
       <button type="button" class="modal-close-btn textc back-none border-none pointer x24" data-close-modal="loginModal" aria-label="Cerrar">&times;</button>
     </div>
-    <div class="modal-card-body">
+    <div class="modal-card-body floating-scroll" data-fs-width="6" data-fs-color="color6" data-fs-autohide="true">
       <form id="loginForm" class="flex-column gap16">
         <?= csrf_field() ?>
 
@@ -86,7 +86,7 @@ $showProModalUi = !empty($showPremiumUi);
       <h3 id="registerModalTitle" class="modal-card-title x24 bold800 texto m0">Crear Cuenta</h3>
       <button type="button" class="modal-close-btn textc back-none border-none pointer x24" data-close-modal="registerModal" aria-label="Cerrar">&times;</button>
     </div>
-    <div class="modal-card-body">
+    <div class="modal-card-body floating-scroll" data-fs-width="6" data-fs-color="color6" data-fs-autohide="true">
       <form id="registerForm" class="flex-column gap16">
         <?= csrf_field() ?>
 
@@ -141,7 +141,7 @@ $showProModalUi = !empty($showPremiumUi);
       </div>
       <button type="button" class="modal-close-btn textc back-none border-none pointer x24" data-close-modal="exportModal" aria-label="Cerrar">&times;</button>
     </div>
-    <div class="modal-card-body">
+    <div class="modal-card-body floating-scroll" data-fs-width="6" data-fs-color="color6" data-fs-autohide="true">
       <div class="export-controls-bar border-b-4 pb12 mb14 flex-row center-between wrap gap12">
         <div class="export-tabs flex-row center-start wrap gap6">
           <button type="button" class="export-tab-btn is-active back6 textw bold600 br8 pointer" data-export-format="css">CSS Variables</button>
@@ -210,7 +210,7 @@ $showProModalUi = !empty($showPremiumUi);
       </div>
 
       <div class="code-preview-container back8 border4 br8 overflow-hidden">
-        <pre class="code-preview-pre texto font-mono x16 p16 m0"><code id="exportCodePreview">/* Generando código... */</code></pre>
+        <pre class="code-preview-pre floating-scroll texto font-mono x16 p16 m0" data-fs-width="6" data-fs-color="color6" data-fs-autohide="true"><code id="exportCodePreview">/* Generando código... */</code></pre>
       </div>
 
       <div class="flex-row center-between mt16 wrap gap10">
@@ -242,7 +242,7 @@ $showProModalUi = !empty($showPremiumUi);
       <h3 id="premiumTeaserTitle" class="modal-card-title x24 bold800 texto m0">Estudio Cromático Pro</h3>
       <button type="button" class="modal-close-btn textc back-none border-none pointer x24" data-close-modal="premiumTeaserModal" aria-label="Cerrar">&times;</button>
     </div>
-    <div class="modal-card-body flex-column gap14">
+    <div class="modal-card-body floating-scroll flex-column gap14" data-fs-width="6" data-fs-color="color6" data-fs-autohide="true">
       <div class="pro-teaser-banner border7 border-dashed br12 p16">
         <div class="flex-column gap4">
           <span class="pro-badge-pill bold600 ml0">Coloristia Pro</span>
@@ -274,7 +274,7 @@ $showProModalUi = !empty($showPremiumUi);
       <h3 id="adminRolesTitle" class="modal-card-title x24 bold800 texto m0">Gestión de Roles Aditivos (Admin)</h3>
       <button type="button" class="modal-close-btn textc back-none border-none pointer x24" data-close-modal="adminRolesModal" aria-label="Cerrar">&times;</button>
     </div>
-    <div class="modal-card-body flex-column gap12">
+    <div class="modal-card-body floating-scroll flex-column gap12" data-fs-width="6" data-fs-color="color6" data-fs-autohide="true">
       <p class="modal-helper-text textc m0">
         Activa o revoca roles aditivos por usuario (las capacidades se suman automáticamente).
       </p>

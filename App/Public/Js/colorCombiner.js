@@ -644,6 +644,11 @@ export function renderCombinedPalettePanel() {
  * Inicializa la accesibilidad por teclado en las esferas de semillas de HeroSeed.
  */
 export function initMultiSeedControls() {
+  if (typeof window !== "undefined") {
+    if (window.__colorCombinerInitialized) return;
+    window.__colorCombinerInitialized = true;
+  }
+
   const seedsTrack = document.getElementById("heroSeedsTrack");
   if (seedsTrack) {
     seedsTrack.addEventListener("keydown", (e) => {
@@ -654,4 +659,15 @@ export function initMultiSeedControls() {
       handleMultiSeedClick({ target: circle, stopPropagation: () => {} });
     });
   }
+}
+
+/**
+ * Punto de entrada del módulo `colorCombiner` para el cargador JS del framework.
+ *
+ * @function colorCombiner
+ * @description Inicializa de forma idempotente los controles del Estudio Multi-Semilla.
+ * @returns {void}
+ */
+export function colorCombiner() {
+  initMultiSeedControls();
 }
