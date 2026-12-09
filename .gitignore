@@ -54,6 +54,9 @@ App/Safety/vault.key.php
 /Cache/*
 !/Cache/.gitkeep
 
+# Documentación interna y planes
+*.md
+
 # Empaquetados y entorno local / IDE
 *.zip
 .vscode/
