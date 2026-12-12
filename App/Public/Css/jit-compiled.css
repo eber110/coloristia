@@ -167,6 +167,7 @@ html:not(.gsap-loaded) .hover-tilt:hover { transform: rotateZ(var(--hover-rotate
 .text-nowrap, .nowrap { white-space: nowrap !important; }
 .text-pre, .pre { white-space: pre !important; }
 .font-semibold, .semibold { font-weight: 600 !important; }
+.line-through, .strike { text-decoration: line-through !important; }
 .text-center { text-align: center !important; }
 .text-left { text-align: left !important; }
 .text-protected { -webkit-touch-callout: none; user-select: none; }
