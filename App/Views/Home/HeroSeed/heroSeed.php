@@ -61,8 +61,8 @@
       </div>
     </div>
 
-    <!-- Sliders OKLCH Perceptuales (visibles en modo/motor OKLCH) -->
-    <div id="customPickerOklchGroup" class="custom-picker-oklch-group" style="display: none;">
+    <!-- Sliders OKLCH Perceptuales (visibles en modo/motor OKLCH en tablet/escritorio) -->
+    <div id="customPickerOklchGroup" class="custom-picker-oklch-group no-phone-css" style="display: none;">
       <div class="custom-picker-slider-group">
         <span id="customPickerOklchLLabel" class="custom-picker-label x16 textc">Luminosidad OKLCH (L)</span>
         <div class="custom-picker-slider-track custom-picker-oklch-l-track" id="customPickerOklchLTrack" role="slider" aria-labelledby="customPickerOklchLLabel" aria-valuenow="55" aria-valuemin="0" aria-valuemax="100" tabindex="0">

@@ -22,9 +22,11 @@ $viewAttr = $preferredView ?? "columns";
 $isPremiumFlag = !empty($isPremium);
 $isAdminFlag = !empty($isAdmin);
 $premiumEnabledFlag = !empty($premiumEnabled);
-$showPremiumUiFlag = isset($showPremiumUi) ? (bool)$showPremiumUi : ($premiumEnabledFlag || $isAdminFlag);
-// Herramientas Pro (Imagen y Curadas): solo con plan premium y modo premium activo.
-$isProModeFlag = $isPremiumFlag && $modeAttr === "premium";
+$showPremiumUiFlag = isset($showPremiumUi) ? (bool)$showPremiumUi : $premiumEnabledFlag;
+$hasFullStudioFlag = isset($hasFullStudio) ? (bool)$hasFullStudio : ($isPremiumFlag && $modeAttr === "premium");
+$showStudioFeaturesFlag = isset($showStudioFeatures) ? (bool)$showStudioFeatures : ($hasFullStudioFlag || $showPremiumUiFlag);
+// Herramientas avanzadas del estudio (Imagen, Curadas, etc.): habilitadas con acceso completo al estudio.
+$isProModeFlag = $hasFullStudioFlag;
 ?>
 <style>
   html.js-loading .coloristia-wrapper {
@@ -91,7 +93,7 @@ $isProModeFlag = $isPremiumFlag && $modeAttr === "premium";
     <div class="studio-shell mt16" id="studioShell">
       <!-- Menú lateral sticky en escritorio (sidebar.js) y drawer hamburguesa en tablet (hamburgerMenu.js) exclusivo de Estudio de Paletas -->
       <aside
-        class="studio-sidebar hamburger-menu from-left with-overlay hidden flex-column gap16"
+        class="studio-sidebar hamburger-menu from-left hidden flex-column gap16"
         id="studioSidebar"
         data-sticky="true"
         data-top-gap="16"
@@ -126,12 +128,15 @@ $isProModeFlag = $isPremiumFlag && $modeAttr === "premium";
           <?php
             _part("Home.heroSeed", [
               "showPremiumUi" => $showPremiumUiFlag,
+              "hasFullStudio" => $hasFullStudioFlag,
             ]);
-            if ($showPremiumUiFlag) {
+            if ($showStudioFeaturesFlag) {
               _part("Home.wheelPanel", [
-                "isPremium"     => $isPremiumFlag,
-                "showPremiumUi" => $showPremiumUiFlag,
-                "activeMode"    => $modeAttr,
+                "isPremium"          => $isPremiumFlag,
+                "showPremiumUi"      => $showPremiumUiFlag,
+                "showStudioFeatures" => $showStudioFeaturesFlag,
+                "hasFullStudio"      => $hasFullStudioFlag,
+                "activeMode"         => $modeAttr,
               ]);
             }
             _part("Home.sidebarPalette");
@@ -143,28 +148,35 @@ $isProModeFlag = $isPremiumFlag && $modeAttr === "premium";
       <main class="studio-canvas flex-column gap18" id="studioCanvas">
         <?php
           _part("Home.workspaceSwitcher", [
-            "isPremium"  => $isPremiumFlag,
-            "activeMode" => $modeAttr,
+            "isPremium"     => $isPremiumFlag,
+            "hasFullStudio" => $hasFullStudioFlag,
+            "activeMode"    => $modeAttr,
           ]);
           _part("Home.controlsBar", ["showProTools" => $isProModeFlag]);
           _part("Home.seedControls", [
-            "colorSystem"     => $colorSystem,
-            "preferredEngine" => $engineAttr,
-            "isPremium"       => $isPremiumFlag,
-            "showPremiumUi"   => $showPremiumUiFlag,
-            "activeMode"      => $modeAttr,
+            "colorSystem"        => $colorSystem,
+            "preferredEngine"    => $engineAttr,
+            "isPremium"          => $isPremiumFlag,
+            "showPremiumUi"      => $showPremiumUiFlag,
+            "showStudioFeatures" => $showStudioFeaturesFlag,
+            "hasFullStudio"      => $hasFullStudioFlag,
+            "activeMode"         => $modeAttr,
           ]);
           _part("Home.harmonies", [
-            "isLoggedIn"    => $isLoggedIn,
-            "isPremium"     => $isPremiumFlag,
-            "showPremiumUi" => $showPremiumUiFlag,
-            "activeMode"    => $modeAttr,
+            "isLoggedIn"         => $isLoggedIn,
+            "isPremium"          => $isPremiumFlag,
+            "showPremiumUi"      => $showPremiumUiFlag,
+            "showStudioFeatures" => $showStudioFeaturesFlag,
+            "hasFullStudio"      => $hasFullStudioFlag,
+            "activeMode"         => $modeAttr,
           ]);
-          if ($showPremiumUiFlag) {
+          if ($showStudioFeaturesFlag) {
             _part("Home.extendedPalettes", [
-              "isPremium"     => $isPremiumFlag,
-              "showPremiumUi" => $showPremiumUiFlag,
-              "activeMode"    => $modeAttr,
+              "isPremium"          => $isPremiumFlag,
+              "showPremiumUi"      => $showPremiumUiFlag,
+              "showStudioFeatures" => $showStudioFeaturesFlag,
+              "hasFullStudio"      => $hasFullStudioFlag,
+              "activeMode"         => $modeAttr,
             ]);
           }
           _part("Home.phoneNotice");
@@ -174,18 +186,23 @@ $isProModeFlag = $isPremiumFlag && $modeAttr === "premium";
   </div>
   <?php
     _part("Home.modals", [
-      "user"          => $user,
-      "isLoggedIn"    => $isLoggedIn,
-      "isPremium"     => $isPremiumFlag,
-      "isAdmin"       => $isAdminFlag,
-      "showPremiumUi" => $showPremiumUiFlag,
-      "activeMode"    => $modeAttr,
+      "user"               => $user,
+      "isLoggedIn"         => $isLoggedIn,
+      "isPremium"          => $isPremiumFlag,
+      "isAdmin"            => $isAdminFlag,
+      "premiumEnabled"     => $premiumEnabledFlag,
+      "showPremiumUi"      => $showPremiumUiFlag,
+      "showStudioFeatures" => $showStudioFeaturesFlag,
+      "hasFullStudio"      => $hasFullStudioFlag,
+      "activeMode"         => $modeAttr,
     ]);
     if ($isProModeFlag) {
       _part("Home.imageExtractor", [
-        "isPremium"     => $isPremiumFlag,
-        "showPremiumUi" => $showPremiumUiFlag,
-        "activeMode"    => $modeAttr,
+        "isPremium"          => $isPremiumFlag,
+        "showPremiumUi"      => $showPremiumUiFlag,
+        "showStudioFeatures" => $showStudioFeaturesFlag,
+        "hasFullStudio"      => $hasFullStudioFlag,
+        "activeMode"         => $modeAttr,
       ]);
       _part("Home.curatedGallery");
     }

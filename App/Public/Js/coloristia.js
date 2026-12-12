@@ -41,27 +41,41 @@ function applySwatchShadow(el, hex, isActive) {
 }
 
 /**
- * Determina si el viewport actual corresponde a teléfono (<= 576px).
- *
- * @returns {boolean}
- */
-function isPhoneViewport() {
-  if (typeof window === "undefined") return false;
-  if (typeof window.matchMedia === "function") {
-    return window.matchMedia("(max-width: 576px)").matches;
-  }
-  return window.innerWidth <= 576;
-}
-
-/**
  * Sincroniza todos los elementos de interfaz del conmutador de estudios (Estudio de Paletas vs Estudio Multi-Semilla).
  */
 export function syncWorkspaceUiShell() {
   const isMulti = state.activeWorkspace === "multi-seed";
   const wrapper = document.getElementById("coloristiaWrapper");
+  const studioSidebarEl = document.getElementById("studioSidebar");
   const prevWorkspace = wrapper ? wrapper.dataset.workspace : null;
+  const isWorkspaceChanging = Boolean(prevWorkspace && prevWorkspace !== state.activeWorkspace);
+
+  // Evita que al volver de Multi-Semilla -> Paletas en Tablet el drawer cerrado haga una animación fantasma de cierre
+  if (isWorkspaceChanging && studioSidebarEl) {
+    document.body?.classList.remove("studio-drawer-ready");
+    studioSidebarEl.classList.add("is-no-transition");
+    studioSidebarEl.classList.add("hidden");
+    if (window.__fmeHamburgerMenuController && typeof window.__fmeHamburgerMenuController.closeAll === "function") {
+      window.__fmeHamburgerMenuController.closeAll(true);
+    }
+  }
+
   if (wrapper) {
     wrapper.dataset.workspace = state.activeWorkspace;
+  }
+
+  if (isWorkspaceChanging && studioSidebarEl) {
+    // Fuerza el estado cerrado inmediato sin transición y reactiva las transiciones en el siguiente frame
+    void studioSidebarEl.offsetWidth;
+    if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          studioSidebarEl.classList.remove("is-no-transition");
+        });
+      });
+    } else {
+      studioSidebarEl.classList.remove("is-no-transition");
+    }
   }
 
   // En teléfono Multi-Semilla solo muestra Compositor (UI 60-30-10, Puente Perceptual y Armonización Cruzada)
@@ -154,7 +168,7 @@ export function syncWorkspaceUiShell() {
 
   const countBadge = document.getElementById("sidebarPaletteCountBadge");
   if (countBadge) {
-    countBadge.textContent = `${state.variations} tonos`;
+    countBadge.textContent = `${getEffectiveVariations()} tonos`;
   }
 
   // Aviso de opciones avanzadas en escritorio (solo visible en teléfono)
@@ -506,7 +520,7 @@ export function renderHarmonies(options = {}) {
   const ambientHex = state.activeWorkspace === "multi-seed"
     ? (state.multi.seeds[0]?.hex || state.currentColor)
     : state.single.hex;
-  const data = generateAllHarmonies(state.single.hex, state.variations, "family", state.colorEngine);
+  const data = generateAllHarmonies(state.single.hex, getEffectiveVariations(), "family", state.colorEngine);
 
   updateAmbientLighting(ambientHex);
 
@@ -731,6 +745,12 @@ export function renderTextColorsCard(harmonyData = null) {
   };
 
   const { light, dark } = system.surfaceText;
+  const applyMiniSwatchVars = (btn, hex) => {
+    if (!btn || !hex) return;
+    const rgb = hexToRgb(hex) || { r: 15, g: 23, b: 42 };
+    btn.style.setProperty("--swatch-bg", hex);
+    btn.style.setProperty("--swatch-fg", getAccessibleTextColor(rgb.r, rgb.g, rgb.b));
+  };
 
   // --- Superficie Clara ---
   const lightBodyFmt = formatHexForSystem(light.body);
@@ -756,13 +776,22 @@ export function renderTextColorsCard(harmonyData = null) {
 
   if (darkValueEl) darkValueEl.textContent = lightPrimaryFmt;
   if (darkDotEl) darkDotEl.style.backgroundColor = light.textPrimary;
-  if (darkCopyBtn) darkCopyBtn.dataset.color = lightPrimaryFmt;
+  if (darkCopyBtn) {
+    darkCopyBtn.dataset.color = lightPrimaryFmt;
+    applyMiniSwatchVars(darkCopyBtn, light.textPrimary);
+  }
   if (lightBodyDot) lightBodyDot.style.backgroundColor = light.body;
   if (lightBodyVal) lightBodyVal.textContent = lightBodyFmt;
-  if (copyLightBodyBtn) copyLightBodyBtn.dataset.color = lightBodyFmt;
+  if (copyLightBodyBtn) {
+    copyLightBodyBtn.dataset.color = lightBodyFmt;
+    applyMiniSwatchVars(copyLightBodyBtn, light.body);
+  }
   if (lightSecDot) lightSecDot.style.backgroundColor = light.textSecondary;
   if (lightSecVal) lightSecVal.textContent = lightSecondaryFmt;
-  if (copyLightSecBtn) copyLightSecBtn.dataset.color = lightSecondaryFmt;
+  if (copyLightSecBtn) {
+    copyLightSecBtn.dataset.color = lightSecondaryFmt;
+    applyMiniSwatchVars(copyLightSecBtn, light.textSecondary);
+  }
 
   if (darkPreviewSurface) {
     darkPreviewSurface.style.backgroundColor = light.body;
@@ -806,13 +835,22 @@ export function renderTextColorsCard(harmonyData = null) {
 
   if (lightValueEl) lightValueEl.textContent = darkPrimaryFmt;
   if (lightDotEl) lightDotEl.style.backgroundColor = dark.textPrimary;
-  if (lightCopyBtn) lightCopyBtn.dataset.color = darkPrimaryFmt;
+  if (lightCopyBtn) {
+    lightCopyBtn.dataset.color = darkPrimaryFmt;
+    applyMiniSwatchVars(lightCopyBtn, dark.textPrimary);
+  }
   if (darkBodyDot) darkBodyDot.style.backgroundColor = dark.body;
   if (darkBodyVal) darkBodyVal.textContent = darkBodyFmt;
-  if (copyDarkBodyBtn) copyDarkBodyBtn.dataset.color = darkBodyFmt;
+  if (copyDarkBodyBtn) {
+    copyDarkBodyBtn.dataset.color = darkBodyFmt;
+    applyMiniSwatchVars(copyDarkBodyBtn, dark.body);
+  }
   if (darkSecDot) darkSecDot.style.backgroundColor = dark.textSecondary;
   if (darkSecVal) darkSecVal.textContent = darkSecondaryFmt;
-  if (copyDarkSecBtn) copyDarkSecBtn.dataset.color = darkSecondaryFmt;
+  if (copyDarkSecBtn) {
+    copyDarkSecBtn.dataset.color = darkSecondaryFmt;
+    applyMiniSwatchVars(copyDarkSecBtn, dark.textSecondary);
+  }
 
   if (lightPreviewSurface) {
     lightPreviewSurface.style.backgroundColor = dark.body;
@@ -1421,9 +1459,9 @@ export function syncPickerUI() {
   const rgbVal1 = hsvNormToRgb(pickerState.h, pickerState.s, 1);
   valTrack.style.background = `linear-gradient(to right, #000000, rgb(${rgbVal1.r}, ${rgbVal1.g}, ${rgbVal1.b}))`;
 
-  // Sliders OKLCH visibles cuando el motor o el formato es OKLCH
+  // Sliders OKLCH visibles cuando el motor o el formato es OKLCH (solo tablet/escritorio; teléfono mantiene vista básica)
   if (oklchGroup) {
-    const showOklch = state.colorEngine === "oklch" || state.colorSystem === "oklch" || can("engine.oklch");
+    const showOklch = !isPhoneViewport() && (state.colorEngine === "oklch" || state.colorSystem === "oklch" || can("engine.oklch"));
     oklchGroup.style.display = showOklch ? "flex" : "none";
     if (showOklch && oklchLTrack && oklchLHandle && oklchCTrack && oklchCHandle) {
       const lch = hexToOklch(state.currentColor) || { L: 0.55, C: 0.16, h: pickerState.h };
@@ -2040,23 +2078,14 @@ export function initColoristia() {
     });
   }
 
-  ["copyDarkTextBtn", "copyLightTextBtn"].forEach((btnId) => {
-    const btn = document.getElementById(btnId);
-    if (!btn) return;
-    btn.addEventListener("click", () => {
-      const color = btn.dataset.color;
-      if (!color) return;
-      copyColorText(color);
-      const hint = btn.querySelector(".palette-text-copy-hint");
-      if (hint) {
-        const orig = hint.textContent;
-        hint.textContent = "✓ Copiado";
-        setTimeout(() => { hint.textContent = orig; }, 1100);
-      }
-    });
-  });
-
-  ["copyLightBodyBtn", "copyLightSecondaryTextBtn", "copyDarkBodyBtn", "copyDarkSecondaryTextBtn"].forEach((btnId) => {
+  [
+    "copyLightBodyBtn",
+    "copyDarkTextBtn",
+    "copyLightSecondaryTextBtn",
+    "copyDarkBodyBtn",
+    "copyLightTextBtn",
+    "copyDarkSecondaryTextBtn"
+  ].forEach((btnId) => {
     const btn = document.getElementById(btnId);
     if (!btn) return;
     btn.addEventListener("click", () => {
@@ -2064,7 +2093,13 @@ export function initColoristia() {
       if (!color) return;
       copyColorText(color);
       btn.classList.add("is-copied");
-      setTimeout(() => btn.classList.remove("is-copied"), 900);
+      const hint = btn.querySelector(".copy-hint");
+      if (hint) hint.textContent = "¡Copiado!";
+      clearTimeout(btn._copyResetTimer);
+      btn._copyResetTimer = setTimeout(() => {
+        btn.classList.remove("is-copied");
+        if (hint) hint.textContent = "Copiar";
+      }, 1000);
     });
   });
 
@@ -2191,8 +2226,8 @@ export function initColoristia() {
     try { sidebar(); } catch (_) {}
   }
 
-  // Sincronizar floatingScroll interno del drawer hamburguesa:
-  // ocultar track INMEDIATAMENTE antes de cerrar y mostrarlo solo al terminar la apertura
+  // Sincronizar floatingScroll interno del drawer hamburguesa y liberar scroll de la página en Tablet:
+  // el drawer permite hacer scroll e interactuar con la página en vivo mientras está abierto.
   const sidebarElForFs = document.getElementById("studioSidebar");
   const sidebarInnerForFs = document.getElementById("studioSidebarInner");
   if (sidebarElForFs && sidebarInnerForFs) {
@@ -2204,6 +2239,27 @@ export function initColoristia() {
       }
       document.body?.classList.remove("studio-drawer-ready");
     };
+
+    const releaseStudioDrawerPageScroll = () => {
+      if (typeof window !== "undefined" && window.FmeUi && typeof window.FmeUi.releaseScrollLock === "function") {
+        window.FmeUi.releaseScrollLock("fme-hamburger-menu");
+      }
+      if (!document.querySelector(".modal.is-active")) {
+        if (document.documentElement?.style?.overflow === "hidden") {
+          document.documentElement.style.overflow = "";
+        }
+        if (document.body?.style?.overflow === "hidden") {
+          document.body.style.overflow = "";
+        }
+      }
+      refreshFloatingScrolls(document);
+    };
+
+    document.addEventListener("fme:scroll-lock", (ev) => {
+      if (ev?.detail?.owner === "fme-hamburger-menu" && !sidebarElForFs.classList.contains("hidden")) {
+        releaseStudioDrawerPageScroll();
+      }
+    });
 
     // Ocultar en pointerdown antes del clic en la X o el overlay para que desaparezca antes de empezar a cerrar
     sidebarElForFs.addEventListener("pointerdown", (ev) => {
@@ -2223,6 +2279,7 @@ export function initColoristia() {
           hideDrawerScrollNow();
           return;
         }
+        releaseStudioDrawerPageScroll();
         hideDrawerScrollNow();
         drawerFsTimer = setTimeout(() => {
           if (!sidebarElForFs.classList.contains("hidden")) {
@@ -2235,7 +2292,8 @@ export function initColoristia() {
     }
   }
 
-  // En cambios de tamaño hacia teléfono: cerrar drawer hamburguesa si estaba abierto y asegurar Compositor en Multi-Semilla
+  // En cambios de tamaño hacia/desde teléfono: cerrar drawer hamburguesa, asegurar Compositor en Multi-Semilla
+  // y re-renderizar para aplicar el máximo de variaciones en teléfono (15 invitado / 20 registrado)
   if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
     const phoneMq = window.matchMedia("(max-width: 576px)");
     const onPhoneViewportChange = (ev) => {
@@ -2246,9 +2304,9 @@ export function initColoristia() {
         if (state.activeWorkspace === "multi-seed" && state.multi.viewMode !== "composer") {
           state.multi.viewMode = "composer";
           syncWorkspaceMirrors();
-          renderHarmonies({ skipHistory: true });
         }
       }
+      renderHarmonies({ skipHistory: true });
     };
     if (typeof phoneMq.addEventListener === "function") {
       phoneMq.addEventListener("change", onPhoneViewportChange);

@@ -58,7 +58,7 @@
             },
             "dark": {
                 "auto": false,
-                "body": "#0B0D13",
+                "body": "#10172D",
                 "text": {
                     "primary": "#F8FAFC",
                     "secondary": "#CBD5E1",

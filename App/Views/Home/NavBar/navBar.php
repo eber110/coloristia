@@ -24,14 +24,14 @@ $currentMode = $activeMode ?? "standard";
       <button
         type="button"
         id="studioModeToggleBtn"
-        class="studio-mode-switch back3 border4 texto x18 pointer transition <?= $currentMode === 'premium' ? 'is-premium' : '' ?>"
+        class="studio-mode-switch no-phone-css back3 border4 texto x18 pointer transition <?= $currentMode === 'premium' ? 'is-premium' : '' ?>"
         title="Alternar entre Modo Estándar y Modo Premium"
       >
         <span class="studio-mode-dot"></span>
         <span><?= $currentMode === 'premium' ? e(__('coloristia.mode_premium')) : e(__('coloristia.mode_standard')) ?></span>
       </button>
     <?php elseif ($canShowStudioSwitch): ?>
-      <button type="button" id="openProBenefitsBtn" class="studio-mode-switch back3 border4 texto x18 pointer transition" title="Descubre las funciones del Estudio Pro">
+      <button type="button" id="openProBenefitsBtn" class="studio-mode-switch no-phone-css back3 border4 texto x18 pointer transition" title="Descubre las funciones del Estudio Pro">
         <span><?= e(__('coloristia.standard_short')) ?></span>
         <span class="pro-badge-pill">PRO</span>
       </button>

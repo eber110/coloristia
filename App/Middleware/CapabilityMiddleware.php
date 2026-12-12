@@ -18,9 +18,10 @@ class CapabilityMiddleware implements MiddlewareInterface
   protected string $requiredCapability = "mode.premium";
 
   /**
-   * Obtiene el resumen de roles y capacidades del usuario actual (sesión o Bearer JWT).
+   * Obtiene el resumen efectivo de roles y capacidades del usuario actual (sesión o Bearer JWT),
+   * aplicando el acceso gratuito completo para usuarios registrados mientras `PREMIUM_ENABLED` es `false`.
    *
-   * @return array{role_id: int, role_name: string, roles: array<int, string>, capabilities: array<int, string>, is_premium: bool, is_admin: bool}
+   * @return array{role_id: int, role_name: string, roles: array<int, string>, capabilities: array<int, string>, is_premium: bool, is_admin: bool, has_full_studio: bool}
    */
   public static function currentSummary(): array
   {
@@ -30,7 +31,7 @@ class CapabilityMiddleware implements MiddlewareInterface
     if ($uid !== null && Session::session_active()) {
       $roleData = Session::role();
       if (isset($roleData["capabilities"]) && is_array($roleData["capabilities"])) {
-        return [
+        $summary = [
           "role_id"      => (int)($roleData["role_id"] ?? 0),
           "role_name"    => (string)($roleData["role_name"] ?? "guest"),
           "roles"        => (array)($roleData["roles"] ?? ["guest"]),
@@ -38,10 +39,11 @@ class CapabilityMiddleware implements MiddlewareInterface
           "is_premium"   => !empty($roleData["is_premium"]),
           "is_admin"     => !empty($roleData["is_admin"]),
         ];
+        return RoleModels::applyDormantStudioAccess($summary, $uid);
       }
     }
 
-    return RoleModels::getUserRoleSummary($uid);
+    return RoleModels::getEffectiveRoleSummary($uid);
   }
 
   /**

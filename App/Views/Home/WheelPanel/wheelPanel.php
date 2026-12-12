@@ -7,8 +7,8 @@
  * @var bool|null $showPremiumUi
  * @var string|null $activeMode
  */
-$isPro = !empty($isPremium) && (($activeMode ?? "standard") === "premium");
-$canShowWheel = !empty($showPremiumUi);
+$isPro = isset($hasFullStudio) ? (bool)$hasFullStudio : (!empty($isPremium) && (($activeMode ?? "standard") === "premium"));
+$canShowWheel = isset($showStudioFeatures) ? (bool)$showStudioFeatures : ($isPro || !empty($showPremiumUi));
 if (!$canShowWheel) {
   return;
 }

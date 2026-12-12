@@ -45,15 +45,28 @@ class HomeControllers extends Control
       }
     }
 
-    $roleSummary = RoleModels::getUserRoleSummary(is_numeric($userId) ? (int)$userId : null);
-    $premiumEnabled = defined("PREMIUM_ENABLED") ? (bool)PREMIUM_ENABLED : false;
+    $roleSummary = RoleModels::getEffectiveRoleSummary(is_numeric($userId) ? (int)$userId : null);
+    $premiumEnabled = RoleModels::isPremiumEnabled();
     $isAdmin = !empty($roleSummary["is_admin"]);
-    $isPremium = $isAdmin ? !empty($roleSummary["is_premium"]) : ($premiumEnabled && !empty($roleSummary["is_premium"]));
-    $showPremiumUi = $premiumEnabled || $isAdmin;
 
-    // Solo usuarios autorizados pueden activar modo premium y funciones avanzadas del estudio
-    $activeMode = ($isPremium && $preferredMode === "premium") ? "premium" : "standard";
-    if (!$isPremium) {
+    if ($premiumEnabled) {
+      // Modo Premium activo (pasarela / roles): solo usuarios con rol premium o admin acceden al estudio completo
+      $hasPremiumEntitlement = !empty($roleSummary["is_premium"]);
+      $activeMode = ($hasPremiumEntitlement && $preferredMode === "premium") ? "premium" : "standard";
+      $hasFullStudio = $hasPremiumEntitlement && $activeMode === "premium";
+      $showPremiumUi = true;
+      $showStudioFeatures = true;
+    } else {
+      // Modo Premium dormido: todo usuario registrado obtiene todas las herramientas gratis sin badges/teasers Pro;
+      // los visitantes no registrados ven únicamente las funciones básicas.
+      $hasPremiumEntitlement = $isLoggedIn;
+      $activeMode = $isLoggedIn ? "premium" : "standard";
+      $hasFullStudio = $isLoggedIn;
+      $showPremiumUi = false;
+      $showStudioFeatures = $isLoggedIn;
+    }
+
+    if (!$hasFullStudio) {
       $preferredEngine = "hsv";
       if (!in_array($preferredView, ["columns", "strips"], true)) {
         $preferredView = "columns";
@@ -98,20 +111,22 @@ class HomeControllers extends Control
     }
 
     $this->view("Home.home", [
-      "user"            => $user,
-      "isLoggedIn"      => $isLoggedIn,
-      "colorSystem"     => $colorSystem,
-      "roles"           => $showPremiumUi ? $roleSummary["roles"] : [$isLoggedIn ? "subscriber" : "guest"],
-      "capabilities"    => $roleSummary["capabilities"],
-      "roleName"        => $showPremiumUi ? $roleSummary["role_name"] : ($isLoggedIn ? "Usuario" : "Invitado"),
-      "isPremium"       => $isPremium,
-      "isAdmin"         => $isAdmin,
-      "premiumEnabled"  => $premiumEnabled,
-      "showPremiumUi"   => $showPremiumUi,
-      "activeMode"      => $activeMode,
-      "preferredEngine" => $preferredEngine,
-      "preferredView"   => $preferredView,
-      "plans"           => $plans,
+      "user"               => $user,
+      "isLoggedIn"         => $isLoggedIn,
+      "colorSystem"        => $colorSystem,
+      "roles"              => ($showPremiumUi || $isAdmin) ? $roleSummary["roles"] : [$isLoggedIn ? "subscriber" : "guest"],
+      "capabilities"       => $roleSummary["capabilities"],
+      "roleName"           => ($showPremiumUi || $isAdmin) ? $roleSummary["role_name"] : ($isLoggedIn ? "Usuario" : "Invitado"),
+      "isPremium"          => $hasPremiumEntitlement,
+      "isAdmin"            => $isAdmin,
+      "premiumEnabled"     => $premiumEnabled,
+      "showPremiumUi"      => $showPremiumUi,
+      "showStudioFeatures" => $showStudioFeatures,
+      "hasFullStudio"      => $hasFullStudio,
+      "activeMode"         => $activeMode,
+      "preferredEngine"    => $preferredEngine,
+      "preferredView"      => $preferredView,
+      "plans"              => $plans,
     ]);
   }
 }

@@ -23,6 +23,7 @@ return [
   'combine_bridge'           => 'Bridge (2+ colors)',
   'combine_roles'            => 'UI System 60–30–10',
   'combine_cross'            => 'Cross Harmonization (Pro)',
+  'combine_cross_free'       => 'Cross Harmonization',
   'view_columns'             => 'Columns',
   'view_strips'              => 'Interactive Strips',
   'view_wheel'               => 'SVG Wheel',
@@ -70,4 +71,5 @@ return [
   'phone_desktop_notice_title' => 'Simplified mobile view',
   'phone_desktop_notice_palettes' => 'Open Coloristia on desktop or tablet to access advanced tools: SVG color wheel, interactive strips, UI Mockup, WCAG & vision matrix, global controls, export, and extended design system.',
   'phone_desktop_notice_multiseed' => 'Open Coloristia on tablet or desktop to access advanced tools: interactive strips, UI Mockup, WCAG & vision matrix, system text colors, 50–950 role scales, global controls, export, and extended system.',
+  'register_free_studio_hint' => 'Create a free account to unlock every studio tool on desktop and tablet: OKLCH engine, up to 20 variations, SVG wheel, UI Mockup, WCAG matrix, image extractor, curated gallery, and advanced exports.',
 ];

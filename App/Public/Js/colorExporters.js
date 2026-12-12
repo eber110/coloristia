@@ -78,10 +78,11 @@ export function syncExportModalControls(preferredTarget = null) {
 
     if (scopeSelect) {
       const canCross = can("seeds.multi.pro");
+      const showCrossOpt = canCross || isStudioExtendedVisible();
       scopeSelect.innerHTML = `
         <option value="roles">Sistema UI 60–30–10</option>
         <option value="bridge">Puente Perceptual (OKLCH)</option>
-        <option value="cross" ${canCross ? "" : "disabled"}>Armonización Cruzada${canCross ? "" : " (Pro)"}</option>
+        ${showCrossOpt ? `<option value="cross" ${canCross ? "" : "disabled"}>Armonización Cruzada${canCross ? "" : " (Pro)"}</option>` : ""}
         <option value="seeds-only">Semillas Base (${state.multi.seeds.length} roles)</option>
       `;
       scopeSelect.value = effectiveTarget;
@@ -155,7 +156,7 @@ export function buildExportPayload(target) {
       description = "Colores semilla base del Estudio Multi-Semilla.";
       variantColors = roles.map((r) => ({ ...r.colorObj, roleTag: r.name }));
     } else {
-      const combined = generateCombinedPalette(seeds, strategy, state.variations, state.colorEngine);
+      const combined = generateCombinedPalette(seeds, strategy, getEffectiveVariations(), state.colorEngine);
       displayName = combined.title;
       description = combined.description;
       variantColors = combined.colors.map((c, idx) => state.multi.lockedSwatches[`${strategy}:${idx}`] || c);
@@ -193,7 +194,7 @@ export function buildExportPayload(target) {
   }
 
   // Estudio de Paletas (1 semilla)
-  const data = generateAllHarmonies(state.single.hex, state.variations, "family", state.colorEngine);
+  const data = generateAllHarmonies(state.single.hex, getEffectiveVariations(), "family", state.colorEngine);
   const anchorHex = data.seed.hex;
   const isAll = target === "all";
   const resolvedKey = (!isAll && data.harmonies[target])

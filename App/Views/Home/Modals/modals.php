@@ -9,9 +9,12 @@
  * @var bool|null $showPremiumUi
  * @var string|null $activeMode
  */
-$isProModal = !empty($isPremium) && (($activeMode ?? "standard") === "premium");
+$isProModal = isset($hasFullStudio) ? (bool)$hasFullStudio : (!empty($isPremium) && (($activeMode ?? "standard") === "premium"));
 $isAdminModal = !empty($isAdmin);
 $showProModalUi = !empty($showPremiumUi);
+$showAdvancedExport = isset($showStudioFeatures) ? (bool)$showStudioFeatures : ($isProModal || $showProModalUi);
+$showProBadges = $showProModalUi && !$isProModal;
+$isPremiumDormant = empty($premiumEnabled);
 ?>
 
 <!-- MODAL: MY PALETTES -->
@@ -90,6 +93,12 @@ $showProModalUi = !empty($showPremiumUi);
       <form id="registerForm" class="flex-column gap16">
         <?= csrf_field() ?>
 
+        <?php if ($isPremiumDormant): ?>
+          <p class="modal-helper-text textc back2 border4 br10 p12 m0">
+            <?= e(__('coloristia.register_free_studio_hint')) ?>
+          </p>
+        <?php endif; ?>
+
         <div class="flex-column gap6">
           <label for="registerUsername" class="control-label x16 textc">Nombre de Usuario</label>
           <input type="text" id="registerUsername" name="username" class="input-control back3 border4 texto br8 w100" required placeholder="ej: eber_color" minlength="3" autocomplete="username">
@@ -146,21 +155,21 @@ $showProModalUi = !empty($showPremiumUi);
         <div class="export-tabs flex-row center-start wrap gap6">
           <button type="button" class="export-tab-btn is-active back6 textw bold600 br8 pointer" data-export-format="css">CSS Variables</button>
           <button type="button" class="export-tab-btn textc br8 pointer" data-export-format="tailwind">Tailwind v3</button>
-          <?php if ($showProModalUi): ?>
+          <?php if ($showAdvancedExport): ?>
             <button type="button" class="export-tab-btn textc br8 pointer" data-export-format="tailwind4">
-              Tailwind v4 <?php if (!$isProModal): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
+              Tailwind v4 <?php if ($showProBadges): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
             </button>
             <button type="button" class="export-tab-btn textc br8 pointer" data-export-format="scss">
-              SCSS <?php if (!$isProModal): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
+              SCSS <?php if ($showProBadges): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
             </button>
           <?php endif; ?>
           <button type="button" class="export-tab-btn textc br8 pointer" data-export-format="json">JSON Tokens</button>
-          <?php if ($showProModalUi): ?>
+          <?php if ($showAdvancedExport): ?>
             <button type="button" class="export-tab-btn textc br8 pointer" data-export-format="figma">
-              Figma DTCG <?php if (!$isProModal): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
+              Figma DTCG <?php if ($showProBadges): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
             </button>
             <button type="button" class="export-tab-btn textc br8 pointer" data-export-format="svg">
-              SVG <?php if (!$isProModal): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
+              SVG <?php if ($showProBadges): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
             </button>
           <?php endif; ?>
         </div>

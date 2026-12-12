@@ -604,7 +604,7 @@ export function renderCombinedPalettePanel() {
 
   const secondaryStrategies = availableStrategies.filter((s) => s !== activeStrategy);
 
-  const primaryResult = generateCombinedPalette(state.multi.seeds, activeStrategy, state.variations, state.colorEngine);
+  const primaryResult = generateCombinedPalette(state.multi.seeds, activeStrategy, getEffectiveVariations(), state.colorEngine);
   if (titleEl) titleEl.textContent = `${primaryResult.title} · Activa`;
   if (descEl) descEl.textContent = primaryResult.description;
   renderCombinedResultGrid(grid, primaryResult.colors);
@@ -612,7 +612,7 @@ export function renderCombinedPalettePanel() {
   if (extraContainer) {
     extraContainer.innerHTML = "";
     secondaryStrategies.forEach((modeKey) => {
-      const extraResult = generateCombinedPalette(state.multi.seeds, modeKey, state.variations, state.colorEngine);
+      const extraResult = generateCombinedPalette(state.multi.seeds, modeKey, getEffectiveVariations(), state.colorEngine);
       const section = document.createElement("div");
       section.className = "multi-seed-subblock border-t-4 pt16 flex-column gap10";
       section.innerHTML = `

@@ -6,7 +6,7 @@
  * @var bool|null $isPremium
  * @var string|null $activeMode
  */
-$isProWorkspace = !empty($isPremium) && (($activeMode ?? "standard") === "premium");
+$isProWorkspace = isset($hasFullStudio) ? (bool)$hasFullStudio : (!empty($isPremium) && (($activeMode ?? "standard") === "premium"));
 $maxSeedsLabel = $isProWorkspace ? "2–6 semillas" : "2–3 semillas";
 ?>
 <nav class="workspace-switcher-bar back1 border4 br14 p10 flex-row center-between wrap gap10" id="workspaceSwitcherBar" aria-label="Selector de estudio de color">

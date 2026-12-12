@@ -6,8 +6,9 @@
  * @var bool|null $showPremiumUi
  * @var string|null $activeMode
  */
-$isPro = !empty($isPremium) && (($activeMode ?? "standard") === "premium");
-$showProOptions = !empty($showPremiumUi);
+$isPro = isset($hasFullStudio) ? (bool)$hasFullStudio : (!empty($isPremium) && (($activeMode ?? "standard") === "premium"));
+$showProOptions = isset($showStudioFeatures) ? (bool)$showStudioFeatures : ($isPro || !empty($showPremiumUi));
+$showProLabels = !empty($showPremiumUi) && !$isPro;
 ?>
 <div id="imageExtractorModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="imageExtractorModalTitle">
   <div class="modal-backdrop" data-close-modal="imageExtractorModal"></div>
@@ -25,9 +26,9 @@ $showProOptions = !empty($showPremiumUi);
           <select id="extractProfileSelect" class="select-control back3 border4 texto br8">
             <option value="balanced">Equilibrado</option>
             <?php if ($showProOptions): ?>
-              <option value="vibrant">Vibrante<?= !$isPro ? ' (Pro)' : '' ?></option>
-              <option value="editorial">Editorial / Suave<?= !$isPro ? ' (Pro)' : '' ?></option>
-              <option value="dark">Oscuro<?= !$isPro ? ' (Pro)' : '' ?></option>
+              <option value="vibrant">Vibrante<?= $showProLabels ? ' (Pro)' : '' ?></option>
+              <option value="editorial">Editorial / Suave<?= $showProLabels ? ' (Pro)' : '' ?></option>
+              <option value="dark">Oscuro<?= $showProLabels ? ' (Pro)' : '' ?></option>
             <?php endif; ?>
           </select>
         </div>
@@ -54,7 +55,7 @@ $showProOptions = !empty($showPremiumUi);
           Aplicar 1ª Semilla
         </button>
         <button type="button" id="applyExtractedMultiBtn" class="btn-primary btn-sm back6-hover textw bold600 br8 border-none pointer">
-          <?= $showProOptions ? 'Enviar a Coloristia (2–3 Seeds)' : 'Enviar a Coloristia' ?>
+          <?= $isPro ? 'Enviar a Coloristia (2–6 Seeds)' : ($showProOptions ? 'Enviar a Coloristia (2–3 Seeds)' : 'Enviar a Coloristia') ?>
         </button>
       </div>
     </div>

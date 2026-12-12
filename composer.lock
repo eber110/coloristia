@@ -84,7 +84,7 @@
             "dist": {
                 "type": "path",
                 "url": "C:/Users/eber/Proyectos/frame",
-                "reference": "c26c89214678df986cff8883e89ca449b3671264"
+                "reference": "e67c16354f14fc3d39d4d162b2926c891f01be01"
             },
             "require": {
                 "geoip2/geoip2": "*",

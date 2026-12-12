@@ -23,6 +23,7 @@ return [
   'combine_bridge'           => 'Puente (2+ colores)',
   'combine_roles'            => 'Sistema UI 60–30–10',
   'combine_cross'            => 'Armonización Cruzada (Pro)',
+  'combine_cross_free'       => 'Armonización Cruzada',
   'view_columns'             => 'Columnas',
   'view_strips'              => 'Tiras Interactivas',
   'view_wheel'               => 'Rueda SVG',
@@ -70,4 +71,5 @@ return [
   'phone_desktop_notice_title' => 'Vista simplificada móvil',
   'phone_desktop_notice_palettes' => 'En modo escritorio o tablet puedes acceder a las opciones avanzadas: rueda cromática SVG, tiras interactivas, UI Mockup, matriz WCAG y daltonismo, controles globales, exportación y sistema extendido.',
   'phone_desktop_notice_multiseed' => 'En modo tablet o escritorio puedes acceder a las opciones avanzadas: tiras interactivas, UI Mockup, matriz WCAG y daltonismo, colores de texto, escalas 50–950, controles globales, exportación y sistema extendido.',
+  'register_free_studio_hint' => 'Al registrarte gratis desbloqueas todas las herramientas del estudio en escritorio y tablet: motor OKLCH, hasta 20 variaciones, rueda SVG, UI Mockup, matriz WCAG, extractor de imagen, galería curada y exportación avanzada.',
 ];

@@ -114,7 +114,7 @@ class AuthControllers extends Control
     $userId = AuthModule::id();
     $dbUser = UserModels::findById($userId);
     $colorSystem = $dbUser["color_system"] ?? "hex";
-    $roleSummary = RoleModels::getUserRoleSummary(is_numeric($userId) ? (int)$userId : null);
+    $roleSummary = RoleModels::getEffectiveRoleSummary(is_numeric($userId) ? (int)$userId : null);
 
     if ($dbUser) {
       $dbUser["roles"] = $roleSummary["roles"];
@@ -154,6 +154,7 @@ class AuthControllers extends Control
         "capabilities"     => $roleSummary["capabilities"],
         "is_premium"       => $roleSummary["is_premium"],
         "is_admin"         => $roleSummary["is_admin"],
+        "has_full_studio"  => $roleSummary["has_full_studio"],
       ],
       "color_system" => $colorSystem,
       "roles"        => $roleSummary["roles"],
@@ -247,7 +248,7 @@ class AuthControllers extends Control
     }
 
     AuthModule::loginUsingId($userId);
-    $roleSummary = RoleModels::getUserRoleSummary((int)$userId);
+    $roleSummary = RoleModels::getEffectiveRoleSummary((int)$userId);
     $registeredUser = UserModels::findById($userId);
     if ($registeredUser) {
       $registeredUser["roles"] = $roleSummary["roles"];
@@ -283,6 +284,7 @@ class AuthControllers extends Control
         "capabilities"     => $roleSummary["capabilities"],
         "is_premium"       => $roleSummary["is_premium"],
         "is_admin"         => $roleSummary["is_admin"],
+        "has_full_studio"  => $roleSummary["has_full_studio"],
       ],
       "color_system" => $colorSystem,
       "roles"        => $roleSummary["roles"],

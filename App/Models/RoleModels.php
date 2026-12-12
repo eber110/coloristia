@@ -36,6 +36,133 @@ class RoleModels extends Builder
   ];
 
   /**
+   * Capacidades completas de estudio (sin administración) otorgadas a todo usuario registrado
+   * mientras el modo Premium esté dormido (`PREMIUM_ENABLED = false`).
+   *
+   * @var array<int, string>
+   */
+  public const DEFAULT_REGISTERED_STUDIO_CAPS = [
+    "project.save.basic",
+    "seeds.multi.basic",
+    "image.extract.basic",
+    "preferences.save",
+    "mode.premium",
+    "seeds.multi.pro",
+    "engine.oklch",
+    "palette.neutrals",
+    "palette.semantics",
+    "palette.view.wheel",
+    "palette.view.mockup",
+    "palette.view.matrix",
+    "palette.vision_sim",
+    "image.extract.pro",
+    "palette.gradients",
+    "palette.export.pro",
+    "project.save.unlimited",
+    "project.tags",
+  ];
+
+  /**
+   * Override opcional del flag `PREMIUM_ENABLED` para pruebas automatizadas.
+   *
+   * @var bool|null
+   */
+  public static ?bool $overridePremiumEnabled = null;
+
+  /**
+   * Indica si el sistema de suscripción/paywall Premium está activo.
+   * Cuando retorna `false`, el modo Premium permanece dormido (conservando BD y roles)
+   * y todo usuario registrado accede gratis a todas las herramientas del estudio.
+   *
+   * @return bool
+   */
+  public static function isPremiumEnabled(): bool
+  {
+    if (self::$overridePremiumEnabled !== null) {
+      return self::$overridePremiumEnabled;
+    }
+    return defined("PREMIUM_ENABLED") ? (bool)PREMIUM_ENABLED : false;
+  }
+
+  /**
+   * Obtiene todas las capacidades de estudio (guest + subscriber + premium, excluyendo admin).
+   *
+   * @param PDO|null $pdo Conexión PDO opcional.
+   * @return array<int, string>
+   */
+  public static function getStudioCapabilities(?PDO $pdo = null): array
+  {
+    $fallback = array_values(array_unique(array_merge(
+      self::DEFAULT_GUEST_CAPS,
+      self::DEFAULT_REGISTERED_STUDIO_CAPS
+    )));
+
+    $instance = new self(null, $pdo);
+    if (
+      !$instance->table_exist("roles")
+      || !$instance->table_exist("capabilities")
+      || !$instance->table_exist("role_capabilities")
+    ) {
+      return $fallback;
+    }
+
+    $sql = "SELECT DISTINCT c.slug
+            FROM capabilities c
+            INNER JOIN role_capabilities rc ON rc.capability_id = c.id
+            INNER JOIN roles r ON r.id = rc.role_id
+            WHERE r.slug IN ('guest', 'subscriber', 'premium')
+            ORDER BY c.slug ASC";
+
+    $rows = $instance->rawQuery($sql);
+    if (!$rows) {
+      return $fallback;
+    }
+
+    $dbCaps = array_map(static fn(array $row): string => (string)($row["slug"] ?? ""), $rows);
+    $dbCaps = array_filter($dbCaps, static fn(string $slug): bool => $slug !== "" && !str_starts_with($slug, "admin."));
+
+    return array_values(array_unique(array_merge($fallback, $dbCaps)));
+  }
+
+  /**
+   * Aplica el acceso completo de estudio sobre un resumen de roles cuando `PREMIUM_ENABLED` es `false`
+   * y el usuario está registrado, sin alterar sus roles reales en base de datos ni otorgar permisos admin.
+   *
+   * @param array<string, mixed> $summary Resumen base de roles/capacidades.
+   * @param int|null $userId ID del usuario autenticado o null para invitado.
+   * @param PDO|null $pdo Conexión PDO opcional.
+   * @return array<string, mixed>
+   */
+  public static function applyDormantStudioAccess(array $summary, ?int $userId, ?PDO $pdo = null): array
+  {
+    $isRegistered = $userId !== null && $userId > 0;
+    if (!self::isPremiumEnabled() && $isRegistered) {
+      $studioCaps = self::getStudioCapabilities($pdo);
+      $existingCaps = is_array($summary["capabilities"] ?? null) ? $summary["capabilities"] : [];
+      $summary["capabilities"] = array_values(array_unique(array_merge($existingCaps, $studioCaps)));
+      $summary["has_full_studio"] = true;
+      return $summary;
+    }
+
+    $summary["has_full_studio"] = $isRegistered && !empty($summary["is_premium"]);
+    return $summary;
+  }
+
+  /**
+   * Resuelve el resumen efectivo de roles y capacidades aplicando el modo Premium dormido
+   * (todo usuario registrado recibe todas las capacidades de estudio; visitantes solo `guest`).
+   *
+   * @param int|null $userId ID del usuario o null para invitado.
+   * @param PDO|null $pdo Conexión PDO opcional.
+   * @return array{role_id: int, role_name: string, roles: array<int, string>, capabilities: array<int, string>, is_premium: bool, is_admin: bool, has_full_studio: bool}
+   */
+  public static function getEffectiveRoleSummary(?int $userId, ?PDO $pdo = null): array
+  {
+    $summary = self::getUserRoleSummary($userId, $pdo);
+    return self::applyDormantStudioAccess($summary, $userId, $pdo);
+  }
+
+  /**
    * Obtiene un rol por su slug.
    *
    * @param string $slug Slug único del rol (ej. 'premium', 'admin').

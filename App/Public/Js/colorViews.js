@@ -103,7 +103,7 @@ export function getActiveColorSystem(harmonyData = null) {
     const anchorHex = seeds[0].hex; // SIEMPRE fijado a Semilla 1 (Primario)
     const strategy = state.multi.activeStrategy || "roles";
     const combined = typeof generateCombinedPalette === "function"
-      ? generateCombinedPalette(seeds, strategy, state.variations, state.colorEngine)
+      ? generateCombinedPalette(seeds, strategy, getEffectiveVariations(), state.colorEngine)
       : { title: "Sistema Multi-Semilla", description: "", colors: [] };
 
     const colors = combined.colors.map((c, idx) => state.multi.lockedSwatches[`${strategy}:${idx}`] || c);
@@ -133,7 +133,7 @@ export function getActiveColorSystem(harmonyData = null) {
     };
   }
 
-  const data = harmonyData || generateAllHarmonies(state.single.hex, state.variations, "family", state.colorEngine);
+  const data = harmonyData || generateAllHarmonies(state.single.hex, getEffectiveVariations(), "family", state.colorEngine);
   const key = HARMONY_RULES[state.single.activeHarmony] ? state.single.activeHarmony : "monochromatic";
   const item = data.harmonies[key] || data.harmonies.monochromatic;
   const anchorHex = data.seed.hex;
@@ -458,7 +458,7 @@ function refreshUiMockupOnly() {
     renderHarmonies({ skipHistory: true });
     return;
   }
-  const data = generateAllHarmonies(state.currentColor, state.variations, "family", state.colorEngine);
+  const data = generateAllHarmonies(state.currentColor, getEffectiveVariations(), "family", state.colorEngine);
   renderUiMockupView(getActivePaletteForView(data));
 }
 
@@ -1128,7 +1128,7 @@ export function initViewModesControls() {
     visionSelect.value = state.visionFilter || "none";
     visionSelect.addEventListener("change", (e) => {
       state.visionFilter = e.target.value;
-      const data = generateAllHarmonies(state.currentColor, state.variations, "family", state.colorEngine);
+      const data = generateAllHarmonies(state.currentColor, getEffectiveVariations(), "family", state.colorEngine);
       renderWcagMatrixAndVisionView(getActivePaletteForView(data));
     });
   }

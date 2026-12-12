@@ -132,12 +132,12 @@ export function isPremiumMode() {
 }
 
 /**
- * Indica si las funciones/indicadores avanzados del estudio son visibles (flag activo o admin).
+ * Indica si los indicadores/teasers del modo Premium son visibles (solo cuando PREMIUM_ENABLED está activo).
  *
  * @returns {boolean}
  */
 export function isStudioExtendedVisible() {
-  return Boolean(state.premiumEnabled || state.isAdmin);
+  return Boolean(state.premiumEnabled);
 }
 
 /**
@@ -308,12 +308,40 @@ export function syncWorkspaceMirrors() {
 }
 
 /**
- * Devuelve el límite máximo de variaciones permitido según el modo/capacidad actual.
+ * Determina si el viewport actual corresponde a teléfono (<= 576px).
+ *
+ * @returns {boolean}
+ */
+export function isPhoneViewport() {
+  if (typeof window === "undefined") return false;
+  if (typeof window.matchMedia === "function") {
+    return window.matchMedia("(max-width: 576px)").matches;
+  }
+  return window.innerWidth <= 576;
+}
+
+/**
+ * Devuelve el límite máximo de variaciones permitido según el modo/capacidad actual
+ * (15 para visitantes, 20 para usuarios registrados con acceso completo).
  *
  * @returns {number}
  */
 export function getMaxVariations() {
   return (isPremiumMode() || can("engine.oklch")) ? 20 : 15;
+}
+
+/**
+ * Devuelve la cantidad efectiva de variaciones a renderizar.
+ * En modo teléfono (<= 576px), donde no existen los controles globales, siempre se usa
+ * el máximo permitido para el usuario (15 visitantes / 20 registrados).
+ *
+ * @returns {number}
+ */
+export function getEffectiveVariations() {
+  if (isPhoneViewport()) {
+    return getMaxVariations();
+  }
+  return Math.max(6, Math.min(getMaxVariations(), Math.round(Number(state.variations) || 15)));
 }
 
 /**

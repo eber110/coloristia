@@ -1225,7 +1225,7 @@ html.js-loading .coloristia-wrapper {
   left: 0;
   width: 100vw;
   height: 100vh;
-  z-index: 9999;
+  z-index: var(--z-modal, 100200);
 }
 
 .modal.is-active {
@@ -3347,6 +3347,24 @@ html.js-loading .coloristia-wrapper {
   height: 40px;
 }
 
+/* En escritorio amplio (Estudio de Paletas), los controles ocupan ~50% del ancho para evitar inputs estirados */
+@media (min-width: 1181px) {
+  [data-workspace="palettes"] .seed-controls-dock {
+    grid-template-columns: minmax(460px, calc(50% - 202px)) auto minmax(0, 1fr);
+    grid-template-areas:
+      "header header header"
+      "fields actions .";
+  }
+
+  [data-workspace="palettes"] .seed-controls-dock .seed-controls-fields {
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  }
+
+  [data-workspace="palettes"] .seed-controls-dock .seed-dock-actions {
+    justify-content: flex-start;
+  }
+}
+
 /* Paleta seleccionada siempre visible en el menú lateral (solo 1 paleta activa) */
 .sidebar-active-palette-grid {
   display: flex !important;
@@ -3395,9 +3413,117 @@ html.js-loading .coloristia-wrapper {
   font-size: 13px;
 }
 
-/* Colores de Texto y Fondo del Sistema: SIEMPRE visible en ambos estudios (Paletas y Multi-Semilla) */
+/* Colores de Texto y Fondo del Sistema: SIEMPRE visible y tarjetas unificadas en todos los viewports y estudios */
 #paletteTextColorsCard .palette-text-accordion-collapse {
   display: flex !important;
+}
+
+#paletteTextColorsCard .palette-text-role {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 2px 0;
+}
+
+#paletteTextColorsCard .palette-text-role-name {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+#paletteTextColorsCard .surface-tokens-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+}
+
+#paletteTextColorsCard .surface-mini-swatch {
+  position: relative;
+  width: 100%;
+  min-height: 66px;
+  padding: 10px 12px;
+  margin: 0;
+  border-radius: 10px;
+  background-color: var(--swatch-bg, var(--back-color3));
+  color: var(--swatch-fg, #ffffff);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-align: center;
+  box-sizing: border-box;
+  overflow: hidden;
+  user-select: none;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+#paletteTextColorsCard .surface-mini-swatch:hover {
+  filter: brightness(1.04);
+}
+
+#paletteTextColorsCard .surface-mini-swatch:active {
+  transform: scale(0.985);
+}
+
+#paletteTextColorsCard .surface-mini-swatch .surface-swatch-code {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  color: var(--swatch-fg, #ffffff);
+  transition: opacity 0.15s ease;
+}
+
+#paletteTextColorsCard .surface-mini-swatch .surface-swatch-label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--swatch-fg, #ffffff);
+  opacity: 0.92;
+  transition: opacity 0.15s ease;
+}
+
+#paletteTextColorsCard .surface-mini-swatch .copy-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--swatch-fg, #ffffff);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+#paletteTextColorsCard .surface-mini-swatch:hover .surface-swatch-code,
+#paletteTextColorsCard .surface-mini-swatch:hover .surface-swatch-label,
+#paletteTextColorsCard .surface-mini-swatch.is-copied .surface-swatch-code,
+#paletteTextColorsCard .surface-mini-swatch.is-copied .surface-swatch-label {
+  opacity: 0;
+}
+
+#paletteTextColorsCard .surface-mini-swatch:hover .copy-hint,
+#paletteTextColorsCard .surface-mini-swatch.is-copied .copy-hint {
+  opacity: 1;
+}
+
+#paletteTextColorsCard .surface-mini-swatch.is-copied {
+  animation: cardCopiedPop 0.25s ease-out;
+}
+
+#paletteTextColorsCard .surface-mini-swatch.is-copied .copy-hint {
+  font-weight: 800;
 }
 
 /* Armonización de Save Project Bar para evitar inputs estirados en container-xl */
@@ -3491,6 +3617,13 @@ html.js-loading .coloristia-wrapper {
 .tablet-seed-tab-cue {
   opacity: 0.78;
   line-height: 1;
+}
+
+/* Suprime transiciones al conmutar de estudio para que el drawer cerrado no se anime al volver a Paletas */
+.studio-sidebar.is-no-transition,
+.studio-sidebar.is-no-transition .studio-sidebar-inner,
+.studio-sidebar.is-no-transition .hamburger-overlay {
+  transition: none !important;
 }
 
 /* Oculta el track flotante del drawer antes de cerrar y solo lo muestra cuando el drawer terminó de abrir */
@@ -3691,14 +3824,12 @@ body.studio-drawer-ready .floating-scroll-track[aria-controls="studioSidebarInne
     transform: none !important;
   }
 
-  [data-workspace="palettes"] .studio-sidebar.hamburger-menu .hamburger-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    background: transparent;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    cursor: pointer;
+  /* Sin overlay bloqueante en Tablet Paletas para permitir scroll e interacción en vivo sobre la página */
+  [data-workspace="palettes"] .studio-sidebar.hamburger-menu .hamburger-overlay,
+  [data-workspace="palettes"] .studio-sidebar.hamburger-menu:not(.hidden) .hamburger-overlay,
+  [data-workspace="palettes"] .studio-sidebar.hamburger-menu.hidden .hamburger-overlay {
+    display: none !important;
+    pointer-events: none !important;
   }
 
   [data-workspace="palettes"] .studio-sidebar.hamburger-menu:not(.hidden) {
@@ -3715,12 +3846,6 @@ body.studio-drawer-ready .floating-scroll-track[aria-controls="studioSidebarInne
     transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease;
   }
 
-  [data-workspace="palettes"] .studio-sidebar.hamburger-menu:not(.hidden) .hamburger-overlay {
-    opacity: 1;
-    pointer-events: auto;
-    transition: opacity 0.32s ease;
-  }
-
   [data-workspace="palettes"] .studio-sidebar.hamburger-menu.hidden {
     display: block !important;
     visibility: hidden;
@@ -3733,12 +3858,6 @@ body.studio-drawer-ready .floating-scroll-track[aria-controls="studioSidebarInne
     opacity: 0.72;
     pointer-events: none;
     transition: transform 0.26s cubic-bezier(0.4, 0, 1, 1), opacity 0.22s ease;
-  }
-
-  [data-workspace="palettes"] .studio-sidebar.hamburger-menu.hidden .hamburger-overlay {
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.24s ease;
   }
 
   [data-workspace="palettes"] .studio-sidebar-inner {
@@ -3899,9 +4018,14 @@ body.studio-drawer-ready .floating-scroll-track[aria-controls="studioSidebarInne
   [data-workspace="multi-seed"] #extendedPalettesSection {
     order: 6;
   }
+}
 
-  /* Colores de Texto y Fondo en Tablet (Paletas y Multi-Semilla):
-     Solo lo indispensable (sin caja de ejemplo "Aa Tipografía Principal") */
+/* ==============================================================
+   CARD DE TEXTO Y FONDO EN TABLET Y TELÉFONO (<= 992px, AMBOS ESTUDIOS)
+   Mini-paleta de 2 columnas (Modo Claro | Modo Oscuro) × 4 filas:
+   1. Título limpio -> 2. Fondo (Body) -> 3. Texto Primario -> 4. Texto Secundario
+   ============================================================== */
+@media (max-width: 992px) {
   #paletteTextColorsCard .palette-text-card-header {
     padding: 12px 14px;
   }
@@ -3910,18 +4034,36 @@ body.studio-drawer-ready .floating-scroll-track[aria-controls="studioSidebarInne
     padding: 12px 14px;
   }
 
-  #paletteTextColorsCard .palette-text-card-body {
+  #paletteTextColorsCard .palette-text-card-body,
+  [data-workspace="palettes"] #paletteTextColorsCard .palette-text-card-body,
+  [data-workspace="multi-seed"] #paletteTextColorsCard .palette-text-card-body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+    padding: 0;
   }
 
   #paletteTextColorsCard .palette-text-sample-block {
+    gap: 8px;
     padding: 12px;
-    gap: 10px;
+  }
+
+  #paletteTextColorsCard .palette-text-role {
+    justify-content: center;
+    padding: 2px 0 4px 0;
+  }
+
+  #paletteTextColorsCard .palette-text-role-name {
+    font-size: 15px;
+    text-align: center;
   }
 
   #paletteTextColorsCard .surface-tokens-strip {
-    margin-bottom: 0 !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  #paletteTextColorsCard .surface-mini-swatch {
+    min-height: 62px;
   }
 
   #paletteTextColorsCard .palette-text-preview-box {
@@ -4036,10 +4178,38 @@ body.studio-drawer-ready .floating-scroll-track[aria-controls="studioSidebarInne
     margin-bottom: 0;
   }
 
-  [data-workspace="palettes"] #paletteTextColorsCard .palette-text-card-body {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    padding: 12px;
+  #paletteTextColorsCard .palette-text-accordion-collapse {
+    padding: 10px;
+  }
+
+  #paletteTextColorsCard .palette-text-card-body,
+  [data-workspace="palettes"] #paletteTextColorsCard .palette-text-card-body,
+  [data-workspace="multi-seed"] #paletteTextColorsCard .palette-text-card-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0;
+  }
+
+  #paletteTextColorsCard .palette-text-sample-block {
+    padding: 9px;
+    gap: 7px;
+  }
+
+  #paletteTextColorsCard .palette-text-role-name {
+    font-size: 14px;
+  }
+
+  #paletteTextColorsCard .surface-mini-swatch {
+    min-height: 58px;
+    padding: 8px 6px !important;
+  }
+
+  #paletteTextColorsCard .surface-mini-swatch .surface-swatch-code {
+    font-size: 13px;
+  }
+
+  #paletteTextColorsCard .surface-mini-swatch .surface-swatch-label {
+    font-size: 12px;
   }
 
   [data-workspace="palettes"] #sidebarPaletteDock {
@@ -4085,7 +4255,7 @@ body.studio-drawer-ready .floating-scroll-track[aria-controls="studioSidebarInne
   }
 
   [data-workspace="multi-seed"] #paletteTextColorsCard {
-    display: none !important;
+    margin-bottom: 14px;
   }
 
   /* Aviso de opciones avanzadas en escritorio/tablet */

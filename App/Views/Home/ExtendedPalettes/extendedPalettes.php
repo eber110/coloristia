@@ -7,8 +7,9 @@
  * @var bool|null $showPremiumUi
  * @var string|null $activeMode
  */
-$isPro = !empty($isPremium) && (($activeMode ?? "standard") === "premium");
-$canShowExtended = !empty($showPremiumUi);
+$isPro = isset($hasFullStudio) ? (bool)$hasFullStudio : (!empty($isPremium) && (($activeMode ?? "standard") === "premium"));
+$canShowExtended = isset($showStudioFeatures) ? (bool)$showStudioFeatures : ($isPro || !empty($showPremiumUi));
+$showProBadges = !empty($showPremiumUi) && !$isPro;
 if (!$canShowExtended) {
   return;
 }
@@ -17,7 +18,7 @@ if (!$canShowExtended) {
   <div class="extended-palettes-header flex-row center-between wrap gap10 pb16 border-b-4">
     <div class="extended-title-wrap flex-row center-start gap10">
       <h2 class="harmonies-title x24 bold800 texto m0"><?= e(__('coloristia.extended_title')) ?></h2>
-      <?php if (!$isPro): ?>
+      <?php if ($showProBadges): ?>
         <span class="pro-badge-pill">PRO</span>
       <?php endif; ?>
     </div>

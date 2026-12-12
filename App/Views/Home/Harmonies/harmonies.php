@@ -6,8 +6,9 @@
  * @var bool|null $isPremium
  * @var string|null $activeMode
  */
-$isProActive = !empty($isPremium) && (($activeMode ?? "standard") === "premium");
-$showAdvancedViews = !empty($showPremiumUi);
+$isProActive = isset($hasFullStudio) ? (bool)$hasFullStudio : (!empty($isPremium) && (($activeMode ?? "standard") === "premium"));
+$showAdvancedViews = isset($showStudioFeatures) ? (bool)$showStudioFeatures : ($isProActive || !empty($showPremiumUi));
+$showProBadges = !empty($showPremiumUi) && !$isProActive;
 ?>
 <section id="harmoniesSection" class="harmonies-section back1 border4 br14 p22 p-sml-16 w100">
   <div class="harmonies-header w100 flex-row center-between wrap gap14 pb16 mb20 border-b-4">
@@ -24,7 +25,11 @@ $showAdvancedViews = !empty($showPremiumUi);
         <select id="activeMultiStrategySelect" class="select-control back3 border4 texto br8 x16" aria-label="Estrategia multi-semilla activa">
           <option value="roles"><?= e(__('coloristia.combine_roles')) ?></option>
           <option value="bridge"><?= e(__('coloristia.combine_bridge')) ?></option>
-          <option value="cross"><?= e(__('coloristia.combine_cross')) ?></option>
+          <?php if ($isProActive): ?>
+            <option value="cross"><?= e(__('coloristia.combine_cross_free')) ?></option>
+          <?php elseif ($showProBadges): ?>
+            <option value="cross"><?= e(__('coloristia.combine_cross')) ?></option>
+          <?php endif; ?>
         </select>
       </div>
     </div>
@@ -62,38 +67,6 @@ $showAdvancedViews = !empty($showPremiumUi);
     </div>
   </div>
 
-  <!-- Compositor Multi-Semilla (exclusivo del Estudio Multi-Semilla en vista Compositor) -->
-  <div id="multiSeedComposerPanel" class="multi-seed-composer-panel back2 border4 br12 p18 flex-column gap18 mb16" style="display: none;">
-    <div id="multiSeedPrimaryBlock" class="flex-column gap10">
-      <div class="flex-row center-between wrap gap8">
-        <div>
-          <h3 id="multiSeedResultTitle" class="composer-panel-title bold800 texto m0">Sistema UI 60–30–10</h3>
-          <p id="multiSeedResultDesc" class="composer-panel-desc textc mt4 mb0"></p>
-        </div>
-      </div>
-      <div id="multiSeedResultGrid" class="multi-seed-result-grid"></div>
-    </div>
-    <div id="multiSeedExtraSections" class="flex-column gap16"></div>
-
-    <!-- Acordeón nativo del framework (colapsado por defecto) para escalas 50-950 por rol -->
-    <div id="multiSeedRoleScalesAccordion" class="accordion studio-native-accordion no-phone-css">
-      <div class="accordion-item back1 border4 br12 overflow-hidden">
-        <div class="accordion-header p14 flex-row center-between gap12">
-          <div class="flex-column gap2">
-            <span class="bold600 texto x16"><?= e(__('coloristia.role_scales_accordion')) ?></span>
-            <span class="textc x14"><?= e(__('coloristia.role_scales_hint')) ?></span>
-          </div>
-          <span class="studio-accordion-chevron back3 textc br8 flex-row center-center">
-            <?= svg("angle-d", "palette-text-chevron-svg") ?>
-          </span>
-        </div>
-        <div class="accordion-content hidden p16 border-t-4">
-          <div id="multiSeedRoleScalesBody" class="flex-column gap16"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Card de Colores de Texto y Fondo del Sistema (siempre visible en Estudio de Paletas y Estudio Multi-Semilla) -->
   <div id="paletteTextColorsCard" class="palette-text-card mb22">
     <div class="palette-text-card-shell back2 border4 br14 overflow-hidden">
@@ -116,28 +89,25 @@ $showAdvancedViews = !empty($showPremiumUi);
         <div class="palette-text-card-body">
           <!-- Superficie Clara (Body claro + Texto Primario + Texto Secundario) -->
           <div class="palette-text-sample-block back1 border4 br12 p14" id="darkTextSampleBlock">
-            <div class="palette-text-sample-header">
-              <div class="palette-text-role">
-                <span class="palette-text-dot" id="darkTextDot"></span>
-                <span class="palette-text-role-name texto">Modo Claro (Light Surface)</span>
-                <span class="palette-text-role-badge textc" id="darkTextRoleBadge">Body + Texto Primario + Secundario</span>
-              </div>
-              <button type="button" class="palette-text-copy-btn back3 border4-hover texto br8 pointer" id="copyDarkTextBtn" title="Copiar texto primario">
-                <span class="palette-text-color-value font-mono" id="darkTextColorValue">#000000</span>
-                <span class="palette-text-copy-hint textc">Copiar</span>
-              </button>
+            <div class="palette-text-role">
+              <span class="palette-text-role-name texto">Modo Claro</span>
             </div>
 
-            <div class="surface-tokens-strip flex-row wrap gap8 mb10">
-              <button type="button" class="surface-token-pill back2 border4 br8 pl10 pr10 pt6 pb6 flex-row center-start gap6 pointer" id="copyLightBodyBtn" title="Copiar color de Body (modo claro)">
-                <span class="surface-token-dot" id="lightBodyDot"></span>
-                <span class="x12 textc"><?= e(__('coloristia.text_surface_body')) ?>:</span>
-                <span class="font-mono x12 bold600 texto" id="lightBodyValue">#F8FAFC</span>
+            <div class="surface-tokens-strip">
+              <button type="button" class="surface-mini-swatch surface-swatch-body pointer" id="copyLightBodyBtn" title="Copiar color de Body (modo claro)">
+                <span class="surface-swatch-code font-mono" id="lightBodyValue">#F8FAFC</span>
+                <span class="surface-swatch-label"><?= e(__('coloristia.text_surface_body')) ?></span>
+                <span class="copy-hint" aria-hidden="true">Copiar</span>
               </button>
-              <button type="button" class="surface-token-pill back2 border4 br8 pl10 pr10 pt6 pb6 flex-row center-start gap6 pointer" id="copyLightSecondaryTextBtn" title="Copiar texto secundario (modo claro)">
-                <span class="surface-token-dot" id="lightSecondaryTextDot"></span>
-                <span class="x12 textc"><?= e(__('coloristia.text_surface_secondary')) ?>:</span>
-                <span class="font-mono x12 bold600 texto" id="lightSecondaryTextValue">#475569</span>
+              <button type="button" class="surface-mini-swatch surface-swatch-primary pointer" id="copyDarkTextBtn" title="Copiar texto primario (modo claro)">
+                <span class="surface-swatch-code font-mono" id="darkTextColorValue">#000000</span>
+                <span class="surface-swatch-label"><?= e(__('coloristia.text_surface_primary')) ?></span>
+                <span class="copy-hint" aria-hidden="true">Copiar</span>
+              </button>
+              <button type="button" class="surface-mini-swatch surface-swatch-secondary pointer" id="copyLightSecondaryTextBtn" title="Copiar texto secundario (modo claro)">
+                <span class="surface-swatch-code font-mono" id="lightSecondaryTextValue">#475569</span>
+                <span class="surface-swatch-label"><?= e(__('coloristia.text_surface_secondary')) ?></span>
+                <span class="copy-hint" aria-hidden="true">Copiar</span>
               </button>
             </div>
 
@@ -157,28 +127,25 @@ $showAdvancedViews = !empty($showPremiumUi);
 
           <!-- Superficie Oscura (Body oscuro + Texto Primario + Texto Secundario) -->
           <div class="palette-text-sample-block back1 border4 br12 p14" id="lightTextSampleBlock">
-            <div class="palette-text-sample-header">
-              <div class="palette-text-role">
-                <span class="palette-text-dot" id="lightTextDot"></span>
-                <span class="palette-text-role-name texto">Modo Oscuro (Dark Surface)</span>
-                <span class="palette-text-role-badge textc" id="lightTextRoleBadge">Body + Texto Primario + Secundario</span>
-              </div>
-              <button type="button" class="palette-text-copy-btn back3 border4-hover texto br8 pointer" id="copyLightTextBtn" title="Copiar texto primario (oscuro)">
-                <span class="palette-text-color-value font-mono" id="lightTextColorValue">#FFFFFF</span>
-                <span class="palette-text-copy-hint textc">Copiar</span>
-              </button>
+            <div class="palette-text-role">
+              <span class="palette-text-role-name texto">Modo Oscuro</span>
             </div>
 
-            <div class="surface-tokens-strip flex-row wrap gap8 mb10">
-              <button type="button" class="surface-token-pill back2 border4 br8 pl10 pr10 pt6 pb6 flex-row center-start gap6 pointer" id="copyDarkBodyBtn" title="Copiar color de Body (modo oscuro)">
-                <span class="surface-token-dot" id="darkBodyDot"></span>
-                <span class="x12 textc"><?= e(__('coloristia.text_surface_body')) ?>:</span>
-                <span class="font-mono x12 bold600 texto" id="darkBodyValue">#0F172A</span>
+            <div class="surface-tokens-strip">
+              <button type="button" class="surface-mini-swatch surface-swatch-body pointer" id="copyDarkBodyBtn" title="Copiar color de Body (modo oscuro)">
+                <span class="surface-swatch-code font-mono" id="darkBodyValue">#0F172A</span>
+                <span class="surface-swatch-label"><?= e(__('coloristia.text_surface_body')) ?></span>
+                <span class="copy-hint" aria-hidden="true">Copiar</span>
               </button>
-              <button type="button" class="surface-token-pill back2 border4 br8 pl10 pr10 pt6 pb6 flex-row center-start gap6 pointer" id="copyDarkSecondaryTextBtn" title="Copiar texto secundario (modo oscuro)">
-                <span class="surface-token-dot" id="darkSecondaryTextDot"></span>
-                <span class="x12 textc"><?= e(__('coloristia.text_surface_secondary')) ?>:</span>
-                <span class="font-mono x12 bold600 texto" id="darkSecondaryTextValue">#CBD5E1</span>
+              <button type="button" class="surface-mini-swatch surface-swatch-primary pointer" id="copyLightTextBtn" title="Copiar texto primario (modo oscuro)">
+                <span class="surface-swatch-code font-mono" id="lightTextColorValue">#FFFFFF</span>
+                <span class="surface-swatch-label"><?= e(__('coloristia.text_surface_primary')) ?></span>
+                <span class="copy-hint" aria-hidden="true">Copiar</span>
+              </button>
+              <button type="button" class="surface-mini-swatch surface-swatch-secondary pointer" id="copyDarkSecondaryTextBtn" title="Copiar texto secundario (modo oscuro)">
+                <span class="surface-swatch-code font-mono" id="darkSecondaryTextValue">#CBD5E1</span>
+                <span class="surface-swatch-label"><?= e(__('coloristia.text_surface_secondary')) ?></span>
+                <span class="copy-hint" aria-hidden="true">Copiar</span>
               </button>
             </div>
 
@@ -207,12 +174,44 @@ $showAdvancedViews = !empty($showPremiumUi);
       <button type="button" class="view-mode-tab is-active back6 textw bold600 br8 pointer" data-view-mode="strips" data-studio-scope="both" role="tab"><?= e(__('coloristia.view_strips')) ?></button>
       <?php if ($showAdvancedViews): ?>
         <button type="button" class="view-mode-tab textc br8 pointer" data-view-mode="mockup" data-studio-scope="both" role="tab">
-          <?= e(__('coloristia.view_mockup')) ?> <?php if (!$isProActive): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
+          <?= e(__('coloristia.view_mockup')) ?> <?php if ($showProBadges): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
         </button>
         <button type="button" class="view-mode-tab textc br8 pointer" data-view-mode="matrix" data-studio-scope="both" role="tab">
-          <?= e(__('coloristia.view_matrix')) ?> <?php if (!$isProActive): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
+          <?= e(__('coloristia.view_matrix')) ?> <?php if ($showProBadges): ?><span class="pro-badge-pill">PRO</span><?php endif; ?>
         </button>
       <?php endif; ?>
+    </div>
+  </div>
+
+  <!-- Compositor Multi-Semilla (debajo de los tabs, igual que Tiras, UI Mockup y WCAG) -->
+  <div id="multiSeedComposerPanel" class="multi-seed-composer-panel back2 border4 br12 p18 flex-column gap18" style="display: none;">
+    <div id="multiSeedPrimaryBlock" class="flex-column gap10">
+      <div class="flex-row center-between wrap gap8">
+        <div>
+          <h3 id="multiSeedResultTitle" class="composer-panel-title bold800 texto m0">Sistema UI 60–30–10</h3>
+          <p id="multiSeedResultDesc" class="composer-panel-desc textc mt4 mb0"></p>
+        </div>
+      </div>
+      <div id="multiSeedResultGrid" class="multi-seed-result-grid"></div>
+    </div>
+    <div id="multiSeedExtraSections" class="flex-column gap16"></div>
+
+    <!-- Acordeón nativo del framework (colapsado por defecto) para escalas 50-950 por rol -->
+    <div id="multiSeedRoleScalesAccordion" class="accordion studio-native-accordion no-phone-css">
+      <div class="accordion-item back1 border4 br12 overflow-hidden">
+        <div class="accordion-header p14 flex-row center-between gap12">
+          <div class="flex-column gap2">
+            <span class="bold600 texto x16"><?= e(__('coloristia.role_scales_accordion')) ?></span>
+            <span class="textc x14"><?= e(__('coloristia.role_scales_hint')) ?></span>
+          </div>
+          <span class="studio-accordion-chevron back3 textc br8 flex-row center-center">
+            <?= svg("angle-d", "palette-text-chevron-svg") ?>
+          </span>
+        </div>
+        <div class="accordion-content hidden p16 border-t-4">
+          <div id="multiSeedRoleScalesBody" class="flex-column gap16"></div>
+        </div>
+      </div>
     </div>
   </div>
 

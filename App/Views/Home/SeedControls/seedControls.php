@@ -9,8 +9,9 @@
  * @var string|null $activeMode
  */
 $engineVal = $preferredEngine ?? "hsv";
-$isProActive = !empty($isPremium) && (($activeMode ?? "standard") === "premium");
-$showEngineControl = !empty($showPremiumUi);
+$isProActive = isset($hasFullStudio) ? (bool)$hasFullStudio : (!empty($isPremium) && (($activeMode ?? "standard") === "premium"));
+$showEngineControl = isset($showStudioFeatures) ? (bool)$showStudioFeatures : ($isProActive || !empty($showPremiumUi));
+$showProBadges = !empty($showPremiumUi) && !$isProActive;
 $maxVar = $isProActive ? 20 : 15;
 ?>
 <section class="seed-controls-dock no-phone-css back1 border4 br14 p18 p-sml-16 flex-column between-stretch gap14" aria-label="Controles globales de color">
@@ -42,13 +43,13 @@ $maxVar = $isProActive ? 20 : 15;
     <div class="control-group-vertical">
       <label for="colorEngineSelect" class="control-label x16 textc nowrap">
         Motor:
-        <?php if (empty($isPremium)): ?>
+        <?php if ($showProBadges): ?>
           <span class="pro-badge-pill">PRO</span>
         <?php endif; ?>
       </label>
       <select id="colorEngineSelect" class="select-control back3 border4 texto br8 x18 w100" aria-label="Motor cromático">
         <option value="hsv" <?= $engineVal === 'hsv' ? 'selected' : '' ?>>HSV Clásico</option>
-        <option value="oklch" <?= $engineVal === 'oklch' ? 'selected' : '' ?>>OKLCH Perceptual<?= empty($isPremium) ? ' (Pro)' : '' ?></option>
+        <option value="oklch" <?= $engineVal === 'oklch' ? 'selected' : '' ?>>OKLCH Perceptual<?= $showProBadges ? ' (Pro)' : '' ?></option>
       </select>
     </div>
     <?php endif; ?>
