@@ -1060,12 +1060,70 @@ export function generateSemanticColors(seedHex) {
 }
 
 /**
- * Genera gradientes armónicos CSS listos para copiar a partir de los colores de la paleta.
+ * Calcula las coordenadas porcentuales (x, y) de un foco radial a partir de un ángulo de 0° a 360°.
+ * Convención de brújula CSS: 0° = arriba, 90° = derecha, 180° = abajo, 270° = izquierda.
+ *
+ * @param {number} [angleDeg=315] Ángulo orbital en grados (0-360).
+ * @param {number} [radiusPct=34] Radio de órbita desde el centro en porcentaje (0 = centro exacto).
+ * @returns {{x: number, y: number}}
+ */
+export function computeRadialFocusCoords(angleDeg = 315, radiusPct = 34) {
+  const safeRadius = Math.max(0, Math.min(50, Number(radiusPct) || 0));
+  if (safeRadius === 0) {
+    return { x: 50, y: 50 };
+  }
+  const normalized = ((Number(angleDeg) || 0) % 360 + 360) % 360;
+  const rad = ((normalized - 90) * Math.PI) / 180;
+  return {
+    x: Math.round(50 + safeRadius * Math.cos(rad)),
+    y: Math.round(50 + safeRadius * Math.sin(rad))
+  };
+}
+
+/**
+ * Construye el string CSS y el título dinámico de un gradiente lineal o radial a partir de sus paradas y orientación.
+ *
+ * @param {Object} config Configuración del gradiente (type, baseTitle, angle, radialAngle, radialRadius, radialCentered, space, stops).
+ * @returns {{css: string, title: string, focusX: number, focusY: number}}
+ */
+export function buildGradientCss(config) {
+  const type = config?.type === "radial" ? "radial" : "linear";
+  const baseTitle = config?.baseTitle || config?.title || "Gradiente";
+  const space = typeof config?.space === "string" ? config.space : "";
+  const stops = Array.isArray(config?.stops) ? config.stops : [];
+  const stopsCss = stops
+    .map((s) => `${s.hex} ${Math.max(0, Math.min(100, Math.round(Number(s.pos) || 0)))}%`)
+    .join(", ");
+
+  if (type === "radial") {
+    const isCentered = Boolean(config?.radialCentered);
+    const angle = ((Math.round(Number(config?.radialAngle ?? 315)) % 360) + 360) % 360;
+    const radius = isCentered ? 0 : (config?.radialRadius ?? 34);
+    const { x, y } = computeRadialFocusCoords(angle, radius);
+    return {
+      css: `radial-gradient(circle at ${x}% ${y}%, ${stopsCss})`,
+      title: isCentered ? `${baseTitle} (Centro)` : `${baseTitle} (${angle}°)`,
+      focusX: x,
+      focusY: y
+    };
+  }
+
+  const angle = ((Math.round(Number(config?.angle ?? 135)) % 360) + 360) % 360;
+  return {
+    css: `linear-gradient(${angle}deg${space}, ${stopsCss})`,
+    title: `${baseTitle} (${angle}°)`,
+    focusX: 50,
+    focusY: 50
+  };
+}
+
+/**
+ * Genera 3 gradientes armónicos listos para copiar en CSS moderno (OKLCH) o sRGB.
  *
  * @param {string} seedHex Color semilla.
  * @param {Array<Object>} harmonyColors Lista de colores de la armonía activa.
  * @param {string} [engine='oklch'] Motor cromático.
- * @returns {Array<{id: string, title: string, css: string}>}
+ * @returns {Array<Object>}
  */
 export function generateHarmonicGradients(seedHex, harmonyColors = [], engine = "oklch") {
   const c1 = harmonyColors[Math.floor(harmonyColors.length * 0.2)]?.hex || seedHex;
@@ -1082,26 +1140,63 @@ export function generateHarmonicGradients(seedHex, harmonyColors = [], engine = 
     return getAccessibleTextColor(avgR, avgG, avgB);
   };
 
-  return [
+  const specs = [
     {
       id: "aurora-linear",
-      title: "Aurora Lineal (135°)",
-      css: `linear-gradient(135deg${space}, ${seedHex} 0%, ${c2} 55%, ${c3} 100%)`,
+      baseTitle: "Aurora Lineal",
+      type: "linear",
+      directionMode: "diagonal",
+      angle: 135,
+      space,
+      stops: [
+        { hex: seedHex, pos: 0 },
+        { hex: c2, pos: 55 },
+        { hex: c3, pos: 100 }
+      ],
       textColor: computeTextColor([seedHex, c2, c3])
     },
     {
       id: "silk-sweep",
-      title: "Barrido Seda (90°)",
-      css: `linear-gradient(90deg${space}, ${c1} 0%, ${seedHex} 50%, ${c3} 100%)`,
+      baseTitle: "Barrido Seda",
+      type: "linear",
+      directionMode: "cardinal",
+      angle: 90,
+      space,
+      stops: [
+        { hex: c1, pos: 0 },
+        { hex: seedHex, pos: 50 },
+        { hex: c3, pos: 100 }
+      ],
       textColor: computeTextColor([c1, seedHex, c3])
     },
     {
       id: "studio-glow",
-      title: "Resplandor Radial",
-      css: `radial-gradient(circle at 28% 24%, ${c3} 0%, ${seedHex} 52%, ${c1} 100%)`,
+      baseTitle: "Resplandor Radial",
+      type: "radial",
+      directionMode: "radial",
+      radialAngle: 315,
+      radialRadius: 34,
+      radialCentered: false,
+      space,
+      stops: [
+        { hex: c3, pos: 0 },
+        { hex: seedHex, pos: 52 },
+        { hex: c1, pos: 100 }
+      ],
       textColor: computeTextColor([c3, seedHex, c1])
     }
   ];
+
+  return specs.map((spec) => {
+    const built = buildGradientCss(spec);
+    return {
+      ...spec,
+      title: built.title,
+      css: built.css,
+      focusX: built.focusX,
+      focusY: built.focusY
+    };
+  });
 }
 
 /**
@@ -1197,30 +1292,63 @@ export function generateMultiSeedGradients(seeds = [], engine = "oklch") {
     return getAccessibleTextColor(avgR, avgG, avgB);
   };
 
-  const fullStops = validHexes.length >= 2
-    ? validHexes.map((hex, i) => `${hex} ${Math.round((i / (validHexes.length - 1)) * 100)}%`).join(", ")
-    : `${s1} 0%, ${s2} 100%`;
+  const flowStops = validHexes.length >= 2
+    ? validHexes.map((hex, i) => ({ hex, pos: Math.round((i / (validHexes.length - 1)) * 100) }))
+    : [{ hex: s1, pos: 0 }, { hex: s2, pos: 100 }];
 
-  return [
+  const specs = [
     {
       id: "multiseed-flow",
-      title: "Flujo Multi-Semilla (135°)",
-      css: `linear-gradient(135deg${space}, ${fullStops})`,
+      baseTitle: "Flujo Multi-Semilla",
+      type: "linear",
+      directionMode: "diagonal",
+      angle: 135,
+      space,
+      stops: flowStops,
       textColor: computeTextColor(validHexes.length ? validHexes : [s1, s2])
     },
     {
       id: "multiseed-horizon",
-      title: "Horizonte de Marca (90°)",
-      css: `linear-gradient(90deg${space}, ${s1} 0%, ${s2} 55%, ${s3} 100%)`,
+      baseTitle: "Horizonte de Marca",
+      type: "linear",
+      directionMode: "cardinal",
+      angle: 90,
+      space,
+      stops: [
+        { hex: s1, pos: 0 },
+        { hex: s2, pos: 55 },
+        { hex: s3, pos: 100 }
+      ],
       textColor: computeTextColor([s1, s2, s3])
     },
     {
       id: "multiseed-aura",
-      title: "Aura Combinada Radial",
-      css: `radial-gradient(circle at 25% 22%, ${s3} 0%, ${s2} 48%, ${s1} 100%)`,
+      baseTitle: "Aura Combinada Radial",
+      type: "radial",
+      directionMode: "radial",
+      radialAngle: 315,
+      radialRadius: 34,
+      radialCentered: false,
+      space,
+      stops: [
+        { hex: s3, pos: 0 },
+        { hex: s2, pos: 48 },
+        { hex: s1, pos: 100 }
+      ],
       textColor: computeTextColor([s3, s2, s1])
     }
   ];
+
+  return specs.map((spec) => {
+    const built = buildGradientCss(spec);
+    return {
+      ...spec,
+      title: built.title,
+      css: built.css,
+      focusX: built.focusX,
+      focusY: built.focusY
+    };
+  });
 }
 
 /**

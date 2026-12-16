@@ -487,25 +487,382 @@ export function renderExtendedPalettes(harmonyData = null) {
 
     gradientsGrid.innerHTML = "";
     gradients.forEach((grad) => {
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "gradient-preview-card border4 border4-hover br12";
-      card.style.background = grad.css;
-      card.style.color = grad.textColor || "#FFFFFF";
-      card.dataset.textTone = grad.textColor === "#18181B" ? "dark" : "light";
-      card.innerHTML = `
-        <span class="gradient-card-top">
-          <span class="copy-hint bold600">Copiar</span>
-        </span>
-        <span class="gradient-preview-meta">
-          <span class="gradient-preview-title bold600 x18">${escapeHtml(grad.title)}</span>
-          <span class="gradient-preview-css font-mono">${escapeHtml(grad.css)}</span>
-        </span>
-      `;
-      bindCopyFeedback(card, `background: ${grad.css};`);
-      gradientsGrid.appendChild(card);
+      gradientsGrid.appendChild(buildInteractiveGradientCard(grad));
     });
   }
+}
+
+/**
+ * Estado en memoria de personalizaciones interactivas por tarjeta de gradiente
+ * (dirección, ángulo focal 360°, rotación/inversión de colores y porcentajes por parada).
+ */
+const gradientCustomState = new Map();
+
+/**
+ * Obtiene o inicializa la configuración editable de una tarjeta de gradiente.
+ *
+ * @param {Object} grad Especificación base del gradiente.
+ * @returns {Object} Configuración editable actual.
+ */
+function getGradientCustomization(grad) {
+  const saved = gradientCustomState.get(grad.id);
+  const baseStops = Array.isArray(grad.stops) ? grad.stops : [];
+  const hasMatchingStops = Array.isArray(saved?.stopPositions) && saved.stopPositions.length === baseStops.length;
+  return {
+    angle: saved?.angle ?? grad.angle ?? 135,
+    radialAngle: saved?.radialAngle ?? grad.radialAngle ?? 315,
+    radialCentered: saved?.radialCentered ?? Boolean(grad.radialCentered),
+    rotationOffset: saved?.rotationOffset ?? 0,
+    reversed: saved?.reversed ?? false,
+    stopPositions: hasMatchingStops ? saved.stopPositions.slice() : baseStops.map((s) => s.pos)
+  };
+}
+
+/**
+ * Determina si una tarjeta de gradiente tiene ajustes distintos a los valores por defecto.
+ *
+ * @param {Object} grad Especificación base del gradiente.
+ * @param {Object} custom Configuración editable actual.
+ * @returns {boolean}
+ */
+function isGradientCustomized(grad, custom) {
+  if (custom.rotationOffset !== 0 || custom.reversed) return true;
+  if (grad.type === "radial") {
+    if (custom.radialAngle !== (grad.radialAngle ?? 315) || custom.radialCentered !== Boolean(grad.radialCentered)) {
+      return true;
+    }
+  } else if (custom.angle !== (grad.angle ?? 135)) {
+    return true;
+  }
+  return (grad.stops || []).some((stop, idx) => custom.stopPositions[idx] !== stop.pos);
+}
+
+/**
+ * Calcula las paradas efectivas (color + porcentaje) aplicando inversión y rotación cíclica.
+ *
+ * @param {Object} grad Especificación base del gradiente.
+ * @param {Object} custom Configuración editable actual.
+ * @returns {Array<{hex: string, pos: number}>}
+ */
+function computeEffectiveGradientStops(grad, custom) {
+  const baseStops = Array.isArray(grad.stops) ? grad.stops : [];
+  if (!baseStops.length) return [];
+  let hexList = baseStops.map((s) => s.hex);
+  if (custom.reversed) {
+    hexList = hexList.slice().reverse();
+  }
+  const len = hexList.length;
+  const shift = ((custom.rotationOffset % len) + len) % len;
+  return hexList.map((_, idx) => ({
+    hex: hexList[(idx + shift) % len],
+    pos: custom.stopPositions[idx] ?? baseStops[idx].pos
+  }));
+}
+
+/**
+ * Construye una tarjeta interactiva de gradiente con controles de dirección, foco 360°,
+ * rotación de colores y sliders de porcentaje por color.
+ *
+ * @param {Object} grad Especificación base del gradiente generada por colorMath.js.
+ * @returns {HTMLElement} Elemento tarjeta listo para insertar en la grilla.
+ */
+function buildInteractiveGradientCard(grad) {
+  const custom = getGradientCustomization(grad);
+  const isRadial = grad.type === "radial";
+  const directionOptions = grad.directionMode === "cardinal"
+    ? [
+        { angle: 0, glyph: "↑", label: "Hacia arriba (0°)" },
+        { angle: 180, glyph: "↓", label: "Hacia abajo (180°)" },
+        { angle: 270, glyph: "←", label: "Hacia la izquierda (270°)" },
+        { angle: 90, glyph: "→", label: "Hacia la derecha (90°)" }
+      ]
+    : [
+        { angle: 315, glyph: "↖", label: "Esquina superior izquierda (315°)" },
+        { angle: 45, glyph: "↗", label: "Esquina superior derecha (45°)" },
+        { angle: 225, glyph: "↙", label: "Esquina inferior izquierda (225°)" },
+        { angle: 135, glyph: "↘", label: "Esquina inferior derecha (135°)" }
+      ];
+
+  const card = document.createElement("div");
+  card.className = "gradient-preview-card border4 border4-hover br12";
+  card.setAttribute("role", "button");
+  card.tabIndex = 0;
+  card.style.color = grad.textColor || "#FFFFFF";
+  card.dataset.textTone = grad.textColor === "#18181B" ? "dark" : "light";
+
+  const directionButtonsHtml = isRadial
+    ? `<button type="button" class="gradient-ctrl-btn" data-grad-action="center-radial" title="Centrar foco radial (50% 50%)" aria-label="Centrar foco radial">◎</button>`
+    : directionOptions
+        .map(
+          (opt) => `<button type="button" class="gradient-ctrl-btn" data-grad-dir="${opt.angle}" title="${opt.label}" aria-label="${opt.label}">${opt.glyph}</button>`
+        )
+        .join("");
+
+  const radialSliderHtml = isRadial
+    ? `
+      <label class="gradient-slider-row gradient-radial-row" title="Mover foco del radio en 360°">
+        <span class="gradient-radial-badge" aria-hidden="true">360°</span>
+        <input
+          type="range"
+          class="gradient-range-slider gradient-radial-slider"
+          data-grad-radial-angle="true"
+          min="0"
+          max="360"
+          step="1"
+          value="${custom.radialAngle}"
+          aria-label="Ángulo del foco radial en 360 grados"
+        >
+        <span class="gradient-stop-pct font-mono" data-grad-radial-readout="true">${custom.radialCentered ? "50%" : `${custom.radialAngle}°`}</span>
+      </label>
+    `
+    : "";
+
+  const initialStops = computeEffectiveGradientStops(grad, custom);
+  const stopSlidersHtml = initialStops
+    .map(
+      (stop, idx) => `
+        <label class="gradient-slider-row" title="Ajustar porcentaje del color ${idx + 1}">
+          <span class="gradient-stop-dot" data-stop-dot="${idx}" style="background-color: ${stop.hex};"></span>
+          <input
+            type="range"
+            class="gradient-range-slider"
+            data-stop-index="${idx}"
+            min="0"
+            max="100"
+            step="1"
+            value="${stop.pos}"
+            aria-label="Porcentaje del color ${idx + 1}"
+          >
+          <span class="gradient-stop-pct font-mono" data-stop-pct="${idx}">${stop.pos}%</span>
+        </label>
+      `
+    )
+    .join("");
+
+  card.innerHTML = `
+    ${isRadial ? `<span class="gradient-radial-focus-dot" aria-hidden="true"></span>` : ""}
+    <div class="gradient-card-top">
+      <div class="gradient-toolbar" role="toolbar" aria-label="Controles de orientación y rotación de colores">
+        <div class="gradient-toolbar-group">
+          ${directionButtonsHtml}
+        </div>
+        <span class="gradient-toolbar-sep" aria-hidden="true"></span>
+        <div class="gradient-toolbar-group">
+          <button type="button" class="gradient-ctrl-btn" data-grad-action="rotate-left" title="Rotar colores a la izquierda" aria-label="Rotar colores a la izquierda">⟲</button>
+          <button type="button" class="gradient-ctrl-btn" data-grad-action="rotate-right" title="Rotar colores a la derecha" aria-label="Rotar colores a la derecha">⟳</button>
+          <button type="button" class="gradient-ctrl-btn" data-grad-action="reverse" title="Invertir orden de colores" aria-label="Invertir orden de colores">⇄</button>
+          <button type="button" class="gradient-ctrl-btn gradient-reset-btn" data-grad-action="reset" title="Restablecer gradiente" aria-label="Restablecer gradiente">↺</button>
+        </div>
+      </div>
+      <button type="button" class="copy-hint bold600" title="Copiar CSS del gradiente">Copiar</button>
+    </div>
+    <div class="gradient-card-bottom">
+      <div class="gradient-controls" aria-label="Ajuste de porcentajes y foco del gradiente">
+        ${radialSliderHtml}
+        ${stopSlidersHtml}
+      </div>
+      <div class="gradient-preview-meta">
+        <span class="gradient-preview-title bold600 x18"></span>
+        <span class="gradient-preview-css font-mono"></span>
+      </div>
+    </div>
+  `;
+
+  const titleEl = card.querySelector(".gradient-preview-title");
+  const cssEl = card.querySelector(".gradient-preview-css");
+  const focusDotEl = card.querySelector(".gradient-radial-focus-dot");
+  const resetBtn = card.querySelector('[data-grad-action="reset"]');
+  const centerBtn = card.querySelector('[data-grad-action="center-radial"]');
+  const radialSlider = card.querySelector('[data-grad-radial-angle="true"]');
+  const radialReadout = card.querySelector('[data-grad-radial-readout="true"]');
+  const dirButtons = Array.from(card.querySelectorAll("[data-grad-dir]"));
+  const stopSliders = Array.from(card.querySelectorAll("[data-stop-index]"));
+
+  let focusFadeTimer = null;
+  const flashRadialFocusDot = (keepVisible = false) => {
+    if (!focusDotEl) return;
+    card.classList.add("is-adjusting-focus");
+    if (focusFadeTimer) {
+      clearTimeout(focusFadeTimer);
+      focusFadeTimer = null;
+    }
+    if (!keepVisible) {
+      focusFadeTimer = setTimeout(() => {
+        card.classList.remove("is-adjusting-focus");
+        focusFadeTimer = null;
+      }, 650);
+    }
+  };
+
+  const applyGradientView = (persist = false) => {
+    const stops = computeEffectiveGradientStops(grad, custom);
+    const built = buildGradientCss({
+      type: grad.type,
+      baseTitle: grad.baseTitle || grad.title,
+      angle: custom.angle,
+      radialAngle: custom.radialAngle,
+      radialRadius: grad.radialRadius ?? 34,
+      radialCentered: custom.radialCentered,
+      space: grad.space,
+      stops
+    });
+
+    card.style.background = built.css;
+    card.dataset.gradientCss = built.css;
+    if (titleEl) titleEl.textContent = built.title;
+    if (cssEl) cssEl.textContent = built.css;
+
+    if (focusDotEl) {
+      focusDotEl.style.left = `${built.focusX}%`;
+      focusDotEl.style.top = `${built.focusY}%`;
+    }
+
+    if (centerBtn) {
+      centerBtn.classList.toggle("is-active", custom.radialCentered);
+      centerBtn.setAttribute("aria-pressed", custom.radialCentered ? "true" : "false");
+    }
+
+    if (radialSlider) {
+      radialSlider.value = String(custom.radialAngle);
+    }
+    if (radialReadout) {
+      radialReadout.textContent = custom.radialCentered ? "50%" : `${custom.radialAngle}°`;
+    }
+
+    dirButtons.forEach((btn) => {
+      const isCurrent = Number(btn.dataset.gradDir) === custom.angle;
+      btn.classList.toggle("is-active", isCurrent);
+      btn.setAttribute("aria-pressed", isCurrent ? "true" : "false");
+    });
+
+    stops.forEach((stop, idx) => {
+      const dot = card.querySelector(`[data-stop-dot="${idx}"]`);
+      const pct = card.querySelector(`[data-stop-pct="${idx}"]`);
+      const slider = stopSliders[idx];
+      if (dot) dot.style.backgroundColor = stop.hex;
+      if (pct) pct.textContent = `${stop.pos}%`;
+      if (slider && slider.value !== String(stop.pos)) {
+        slider.value = String(stop.pos);
+      }
+      const row = slider?.closest(".gradient-slider-row");
+      if (row) {
+        row.title = `Posición del color ${idx + 1} (${stop.hex}): ${stop.pos}%`;
+      }
+    });
+
+    const modified = isGradientCustomized(grad, custom);
+    if (resetBtn) {
+      resetBtn.classList.toggle("is-visible", modified);
+      resetBtn.disabled = !modified;
+    }
+
+    if (persist) {
+      if (modified) {
+        gradientCustomState.set(grad.id, {
+          angle: custom.angle,
+          radialAngle: custom.radialAngle,
+          radialCentered: custom.radialCentered,
+          rotationOffset: custom.rotationOffset,
+          reversed: custom.reversed,
+          stopPositions: custom.stopPositions.slice()
+        });
+      } else {
+        gradientCustomState.delete(grad.id);
+      }
+    }
+  };
+
+  dirButtons.forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      custom.angle = Number(btn.dataset.gradDir);
+      applyGradientView(true);
+    });
+  });
+
+  if (centerBtn) {
+    centerBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      custom.radialCentered = !custom.radialCentered;
+      applyGradientView(true);
+      flashRadialFocusDot(false);
+    });
+  }
+
+  if (radialSlider) {
+    radialSlider.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      flashRadialFocusDot(true);
+    });
+    radialSlider.addEventListener("input", (e) => {
+      e.stopPropagation();
+      custom.radialCentered = false;
+      custom.radialAngle = Number(radialSlider.value) || 0;
+      applyGradientView(true);
+      flashRadialFocusDot(true);
+    });
+    const endRadialDrag = () => flashRadialFocusDot(false);
+    radialSlider.addEventListener("pointerup", endRadialDrag);
+    radialSlider.addEventListener("change", endRadialDrag);
+    radialSlider.addEventListener("blur", endRadialDrag);
+  }
+
+  stopSliders.forEach((slider) => {
+    const idx = Number(slider.dataset.stopIndex);
+    slider.addEventListener("pointerdown", (e) => e.stopPropagation());
+    slider.addEventListener("input", (e) => {
+      e.stopPropagation();
+      custom.stopPositions[idx] = Math.max(0, Math.min(100, Number(slider.value) || 0));
+      applyGradientView(true);
+    });
+  });
+
+  card.querySelector('[data-grad-action="rotate-left"]')?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const len = (grad.stops || []).length || 1;
+    custom.rotationOffset = (custom.rotationOffset + 1) % len;
+    applyGradientView(true);
+  });
+
+  card.querySelector('[data-grad-action="rotate-right"]')?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const len = (grad.stops || []).length || 1;
+    custom.rotationOffset = (custom.rotationOffset - 1 + len) % len;
+    applyGradientView(true);
+  });
+
+  card.querySelector('[data-grad-action="reverse"]')?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    custom.reversed = !custom.reversed;
+    applyGradientView(true);
+  });
+
+  if (resetBtn) {
+    resetBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      custom.angle = grad.angle ?? 135;
+      custom.radialAngle = grad.radialAngle ?? 315;
+      custom.radialCentered = Boolean(grad.radialCentered);
+      custom.rotationOffset = 0;
+      custom.reversed = false;
+      custom.stopPositions = (grad.stops || []).map((s) => s.pos);
+      applyGradientView(true);
+    });
+  }
+
+  card.addEventListener("keydown", (e) => {
+    if (e.target === card && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      card.click();
+    }
+  });
+
+  applyGradientView(false);
+  bindCopyFeedback(card, () => `background: ${card.dataset.gradientCss || grad.css};`, {
+    ignoreSelector: ".gradient-toolbar, .gradient-controls, .gradient-ctrl-btn, input, label"
+  });
+
+  return card;
 }
 
 /**

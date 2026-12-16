@@ -93,7 +93,7 @@ $isProModeFlag = $hasFullStudioFlag;
     <div class="studio-shell mt16" id="studioShell">
       <!-- Menú lateral sticky en escritorio (sidebar.js) y drawer hamburguesa en tablet (hamburgerMenu.js) exclusivo de Estudio de Paletas -->
       <aside
-        class="studio-sidebar hamburger-menu from-left hidden flex-column gap16"
+        class="studio-sidebar hamburger-menu from-left with-overlay hidden flex-column gap16"
         id="studioSidebar"
         data-sticky="true"
         data-top-gap="16"
