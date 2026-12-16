@@ -1641,35 +1641,18 @@ html.js-loading .coloristia-wrapper {
 }
 
 .gradient-cards-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-@media (max-width: 900px) {
-  .gradient-cards-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 560px) {
-  .gradient-cards-grid {
-    grid-template-columns: 1fr;
-  }
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
 }
 
 .gradient-preview-card {
   position: relative;
-  overflow: hidden;
-  aspect-ratio: 1 / 1;
-  min-height: 360px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 0;
   padding: 14px;
-  display: flex;
-  flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
   text-align: left;
-  cursor: pointer;
   box-sizing: border-box;
   transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
@@ -1679,24 +1662,16 @@ html.js-loading .coloristia-wrapper {
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
 }
 
-.gradient-preview-card[data-text-tone="light"] {
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
-}
-
-.gradient-preview-card[data-text-tone="dark"] {
-  text-shadow: 0 1px 4px rgba(255, 255, 255, 0.55);
-}
-
 .gradient-radial-focus-dot {
   position: absolute;
   z-index: 1;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  border: 2px solid #ffffff;
-  background: rgba(11, 13, 20, 0.35);
-  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.28), 0 0 14px rgba(255, 255, 255, 0.6);
+  border: 3px solid #ffffff;
+  background: rgba(15, 18, 28, 0.45);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.28), 0 0 16px rgba(255, 255, 255, 0.6);
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.2s ease;
@@ -1710,99 +1685,35 @@ html.js-loading .coloristia-wrapper {
   position: relative;
   z-index: 2;
   width: 100%;
+  flex: 1 1 56px;
+  min-height: 56px;
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.gradient-toolbar {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 3px;
-  padding: 3px;
-  border-radius: 9px;
-  background: rgba(11, 13, 20, 0.46);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #ffffff;
-  text-shadow: none;
-  max-width: 100%;
-  cursor: default;
-}
-
-.gradient-toolbar-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.gradient-toolbar-sep {
-  width: 1px;
-  height: 15px;
-  background: rgba(255, 255, 255, 0.22);
-  margin: 0 2px;
-  flex-shrink: 0;
-}
-
-.gradient-ctrl-btn {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border-radius: 6px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.88);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
-}
-
-.gradient-ctrl-btn:hover {
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-}
-
-.gradient-ctrl-btn:active {
-  transform: scale(0.92);
-}
-
-.gradient-ctrl-btn.is-active {
-  background: rgba(255, 255, 255, 0.26);
-  border-color: rgba(255, 255, 255, 0.48);
-  color: #ffffff;
-}
-
-.gradient-reset-btn {
-  display: none;
-}
-
-.gradient-reset-btn.is-visible {
-  display: inline-flex;
+  justify-content: flex-end;
 }
 
 .gradient-preview-card .copy-hint {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 4px 8px;
-  border-radius: 7px;
-  border: 1.5px solid currentColor;
-  background: transparent;
-  color: inherit;
+  letter-spacing: 0.05em;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(15, 18, 28, 0.56);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #ffffff;
   white-space: nowrap;
   opacity: 0;
   cursor: pointer;
-  transition: opacity 0.15s ease, background-color 0.15s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  transition: opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.gradient-preview-card .copy-hint:hover {
+  background: rgba(15, 18, 28, 0.78);
+  border-color: rgba(255, 255, 255, 0.52);
 }
 
 .gradient-preview-card:hover .copy-hint,
@@ -1813,7 +1724,7 @@ html.js-loading .coloristia-wrapper {
 
 @media (hover: none) {
   .gradient-preview-card .copy-hint {
-    opacity: 0.88;
+    opacity: 0.92;
   }
 }
 
@@ -1823,120 +1734,288 @@ html.js-loading .coloristia-wrapper {
 
 .gradient-preview-card.is-copied .copy-hint {
   font-weight: 800;
+  background: rgba(16, 185, 129, 0.85);
+  border-color: rgba(255, 255, 255, 0.6);
 }
 
-.gradient-card-bottom {
+.gradient-floating-panel {
   position: relative;
   z-index: 2;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-
-.gradient-controls {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: rgba(11, 13, 20, 0.44);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(15, 18, 28, 0.74);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #ffffff;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  color: #f8fafc;
   text-shadow: none;
   cursor: default;
   box-sizing: border-box;
 }
 
-.gradient-slider-row {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 36px;
+.gradient-panel-toolbar {
+  width: 100%;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.gradient-toolbar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gradient-select {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 36px;
+  min-width: 78px;
+  padding: 0 32px 0 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background-color: rgba(255, 255, 255, 0.1);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23f8fafc' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 14px 14px;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gradient-select-radial {
+  min-width: 122px;
+}
+
+.gradient-select:hover {
+  background-color: rgba(255, 255, 255, 0.17);
+  border-color: rgba(255, 255, 255, 0.36);
+}
+
+.gradient-select:focus-visible {
+  border-color: rgba(255, 255, 255, 0.65);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22);
+}
+
+.gradient-select option {
+  background-color: #131722;
+  color: #f8fafc;
+}
+
+.gradient-ctrl-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.92);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.gradient-ctrl-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.38);
+  color: #ffffff;
+}
+
+.gradient-ctrl-btn:active {
+  transform: scale(0.93);
+}
+
+.gradient-ctrl-btn:focus-visible {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.65);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22);
+}
+
+.gradient-reset-btn {
+  display: none;
+}
+
+.gradient-reset-btn.is-visible {
+  display: inline-flex;
+}
+
+.gradient-sliders-stack {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 2px 0;
+}
+
+.gradient-slider-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
   margin: 0;
   cursor: default;
 }
 
 .gradient-radial-row {
-  padding-bottom: 5px;
-  margin-bottom: 2px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  transition: opacity 0.16s ease;
 }
 
-.gradient-stop-dot {
-  justify-self: center;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-  flex-shrink: 0;
+.gradient-radial-row.is-centered {
+  opacity: 0.72;
 }
 
-.gradient-radial-badge {
-  justify-self: center;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: rgba(255, 255, 255, 0.94);
-  line-height: 1;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+.gradient-radial-row.is-centered:hover,
+.gradient-radial-row.is-centered:focus-within {
+  opacity: 1;
 }
 
 .gradient-range-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 4px;
+  height: 9px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.28);
   outline: none;
   cursor: pointer;
   margin: 0;
   touch-action: pan-y;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
 
-.gradient-range-slider::-webkit-slider-thumb {
+.gradient-stop-slider {
+  background: linear-gradient(
+    90deg,
+    var(--stop-color, #ffffff) 0%,
+    var(--stop-color, #ffffff) var(--slider-pct, 50%),
+    rgba(255, 255, 255, 0.22) var(--slider-pct, 50%),
+    rgba(255, 255, 255, 0.22) 100%
+  );
+}
+
+.gradient-radial-slider {
+  height: 8px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(255, 255, 255, 0.78) var(--slider-pct, 50%),
+    rgba(255, 255, 255, 0.2) var(--slider-pct, 50%),
+    rgba(255, 255, 255, 0.2) 100%
+  );
+}
+
+.gradient-stop-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 13px;
-  height: 13px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: #ffffff;
-  border: 1.5px solid rgba(11, 13, 20, 0.55);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  background: var(--stop-color, #ffffff);
+  border: 3.5px solid #ffffff;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(0, 0, 0, 0.18);
   cursor: grab;
-  transition: transform 0.12s ease;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
 
-.gradient-range-slider::-webkit-slider-thumb:active {
+.gradient-stop-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+}
+
+.gradient-stop-slider::-webkit-slider-thumb:active {
   cursor: grabbing;
-  transform: scale(1.16);
+  transform: scale(1.14);
 }
 
-.gradient-range-slider::-moz-range-thumb {
-  width: 13px;
-  height: 13px;
+.gradient-stop-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: #ffffff;
-  border: 1.5px solid rgba(11, 13, 20, 0.55);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  background: var(--stop-color, #ffffff);
+  border: 3.5px solid #ffffff;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(0, 0, 0, 0.18);
+  box-sizing: border-box;
   cursor: grab;
-  transition: transform 0.12s ease;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
 
-.gradient-range-slider::-moz-range-thumb:active {
+.gradient-stop-slider::-moz-range-thumb:hover {
+  transform: scale(1.08);
+}
+
+.gradient-stop-slider::-moz-range-thumb:active {
   cursor: grabbing;
-  transform: scale(1.16);
+  transform: scale(1.14);
 }
 
-.gradient-stop-pct {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.94);
+.gradient-radial-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #1e293b;
+  border: 3.5px solid #ffffff;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(0, 0, 0, 0.18);
+  cursor: grab;
+  transition: transform 0.14s ease;
+}
+
+.gradient-radial-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+}
+
+.gradient-radial-slider::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.14);
+}
+
+.gradient-radial-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #1e293b;
+  border: 3.5px solid #ffffff;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(0, 0, 0, 0.18);
+  box-sizing: border-box;
+  cursor: grab;
+  transition: transform 0.14s ease;
+}
+
+.gradient-radial-slider::-moz-range-thumb:hover {
+  transform: scale(1.08);
+}
+
+.gradient-radial-slider::-moz-range-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.14);
+}
+
+.gradient-degree-readout {
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
   text-align: right;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -1944,23 +2023,61 @@ html.js-loading .coloristia-wrapper {
 
 .gradient-preview-meta {
   width: 100%;
-  padding: 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.13);
   background: transparent;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  cursor: pointer;
 }
 
 .gradient-preview-title {
-  color: inherit;
+  color: #ffffff;
+  font-size: var(--font-size, 16px);
+  line-height: 1.25;
 }
 
 .gradient-preview-css {
-  color: inherit;
-  opacity: 0.92;
+  color: rgba(241, 245, 249, 0.84);
   font-size: 13px;
-  line-height: 1.38;
+  line-height: 1.4;
   word-break: break-word;
+}
+
+.gradient-preview-card.has-many-stops .gradient-floating-panel {
+  gap: 9px;
+  padding: 10px 12px;
+}
+
+.gradient-preview-card.has-many-stops .gradient-sliders-stack {
+  gap: 7px;
+}
+
+.gradient-preview-card.has-many-stops .gradient-radial-row {
+  padding-bottom: 7px;
+}
+
+.gradient-preview-card.has-many-stops .gradient-stop-slider {
+  height: 7px;
+}
+
+.gradient-preview-card.has-many-stops .gradient-stop-slider::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  border-width: 3px;
+}
+
+.gradient-preview-card.has-many-stops .gradient-stop-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-width: 3px;
+}
+
+@media (min-width: 577px) and (max-width: 992px) {
+  .gradient-preview-meta {
+    display: none;
+  }
 }
 
 /* View Modes: Strips, Wheel, Mockup, WCAG Matrix */

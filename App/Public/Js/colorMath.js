@@ -1060,30 +1060,59 @@ export function generateSemanticColors(seedHex) {
 }
 
 /**
- * Calcula las coordenadas porcentuales (x, y) de un foco radial a partir de un ángulo de 0° a 360°.
- * Convención de brújula CSS: 0° = arriba, 90° = derecha, 180° = abajo, 270° = izquierda.
+ * Calcula las coordenadas porcentuales (x, y) de un foco radial a partir de un ángulo de 0° a 360°
+ * y un nivel de posición desde el centro hasta las esquinas/bordes del contenedor.
+ * Convención de brújula CSS: 0° = arriba, 90° = derecha, 180° = abajo, 270° = izquierda;
+ * 45°/135°/225°/315° apuntan directamente a las cuatro esquinas.
  *
  * @param {number} [angleDeg=315] Ángulo orbital en grados (0-360).
- * @param {number} [radiusPct=34] Radio de órbita desde el centro en porcentaje (0 = centro exacto).
+ * @param {string|number} [positionOrRadius='mid'] Nivel ('center' | 'mid' | 'corner') o radio numérico (0-50).
  * @returns {{x: number, y: number}}
  */
-export function computeRadialFocusCoords(angleDeg = 315, radiusPct = 34) {
-  const safeRadius = Math.max(0, Math.min(50, Number(radiusPct) || 0));
-  if (safeRadius === 0) {
-    return { x: 50, y: 50 };
+export function computeRadialFocusCoords(angleDeg = 315, positionOrRadius = "mid") {
+  let reach = 0.5;
+  let useSquareProjection = true;
+
+  if (typeof positionOrRadius === "string") {
+    if (positionOrRadius === "center") {
+      return { x: 50, y: 50 };
+    }
+    reach = positionOrRadius === "corner" ? 1 : 0.5;
+  } else {
+    const safeRadius = Math.max(0, Math.min(50, Number(positionOrRadius) || 0));
+    if (safeRadius === 0) {
+      return { x: 50, y: 50 };
+    }
+    reach = safeRadius / 50;
+    useSquareProjection = false;
   }
+
   const normalized = ((Number(angleDeg) || 0) % 360 + 360) % 360;
   const rad = ((normalized - 90) * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+
+  if (useSquareProjection) {
+    const edgeScale = 1 / Math.max(Math.abs(cos), Math.abs(sin), 1e-6);
+    const dx = cos * edgeScale * 50 * reach;
+    const dy = sin * edgeScale * 50 * reach;
+    return {
+      x: Math.max(0, Math.min(100, Math.round(50 + dx))),
+      y: Math.max(0, Math.min(100, Math.round(50 + dy)))
+    };
+  }
+
+  const radiusPct = reach * 50;
   return {
-    x: Math.round(50 + safeRadius * Math.cos(rad)),
-    y: Math.round(50 + safeRadius * Math.sin(rad))
+    x: Math.max(0, Math.min(100, Math.round(50 + radiusPct * cos))),
+    y: Math.max(0, Math.min(100, Math.round(50 + radiusPct * sin)))
   };
 }
 
 /**
  * Construye el string CSS y el título dinámico de un gradiente lineal o radial a partir de sus paradas y orientación.
  *
- * @param {Object} config Configuración del gradiente (type, baseTitle, angle, radialAngle, radialRadius, radialCentered, space, stops).
+ * @param {Object} config Configuración del gradiente (type, baseTitle, angle, radialAngle, radialPosition, space, stops).
  * @returns {{css: string, title: string, focusX: number, focusY: number}}
  */
 export function buildGradientCss(config) {
@@ -1096,10 +1125,11 @@ export function buildGradientCss(config) {
     .join(", ");
 
   if (type === "radial") {
-    const isCentered = Boolean(config?.radialCentered);
+    const position = config?.radialPosition
+      || (config?.radialCentered ? "center" : "mid");
+    const isCentered = position === "center";
     const angle = ((Math.round(Number(config?.radialAngle ?? 315)) % 360) + 360) % 360;
-    const radius = isCentered ? 0 : (config?.radialRadius ?? 34);
-    const { x, y } = computeRadialFocusCoords(angle, radius);
+    const { x, y } = computeRadialFocusCoords(angle, position);
     return {
       css: `radial-gradient(circle at ${x}% ${y}%, ${stopsCss})`,
       title: isCentered ? `${baseTitle} (Centro)` : `${baseTitle} (${angle}°)`,
@@ -1118,17 +1148,107 @@ export function buildGradientCss(config) {
 }
 
 /**
- * Genera 3 gradientes armónicos listos para copiar en CSS moderno (OKLCH) o sRGB.
+ * Distribuye uniformemente una lista de colores HEX en paradas porcentuales [0..100].
+ *
+ * @param {Array<string>} hexList Lista de colores HEX (mínimo 2).
+ * @returns {Array<{hex: string, pos: number}>}
+ */
+function buildEvenGradientStops(hexList) {
+  const safe = Array.isArray(hexList) && hexList.length >= 2
+    ? hexList
+    : [hexList?.[0] || "#C42127", hexList?.[0] || "#C42127"];
+  const lastIdx = safe.length - 1;
+  return safe.map((hex, idx) => ({
+    hex,
+    pos: Math.round((idx / lastIdx) * 100)
+  }));
+}
+
+/**
+ * Determina los colores generadores que deben alimentar los gradientes según la armonía activa:
+ * - Monocromática (1 solo matiz): devuelve exactamente 2 colores (el más oscuro y el más claro de la paleta).
+ * - Resto de armonías: devuelve los colores ancla reales que generan esa paleta (2 a 6 según la regla).
+ *
+ * @param {string} seedHex Color semilla base.
+ * @param {Array<Object>} [harmonyColors=[]] Colores generados de la armonía activa.
+ * @param {string|null} [harmonyKey=null] Clave de armonía activa (p. ej. 'monochromatic', 'triad', 'hexagon').
+ * @param {string} [engine='oklch'] Motor cromático ('hsv' | 'oklch').
+ * @returns {{harmonyKey: string, hexes: Array<string>}}
+ */
+function resolveHarmonyGradientHexes(seedHex, harmonyColors = [], harmonyKey = null, engine = "oklch") {
+  const safeSeed = normalizeHex6(seedHex) || "#C42127";
+  const validPalette = (Array.isArray(harmonyColors) ? harmonyColors : []).filter((c) => c && c.hex);
+
+  // Si no se especificó clave, inferir si la paleta pertenece a una sola familia tonal
+  let resolvedKey = harmonyKey && HARMONY_RULES[harmonyKey] ? harmonyKey : null;
+  if (!resolvedKey && validPalette.length) {
+    const uniqueAnchors = new Set(validPalette.map((c) => c.anchorIndex ?? 0));
+    if (uniqueAnchors.size <= 1) {
+      resolvedKey = "monochromatic";
+    }
+  }
+
+  // Caso Monocromática: 1 matiz -> gradiente de 2 paradas (más oscuro y más claro de la paleta)
+  if (resolvedKey === "monochromatic") {
+    if (validPalette.length >= 2) {
+      const sortedByLum = validPalette.slice().sort((a, b) => {
+        const lumA = typeof a.luminance === "number" ? a.luminance : 0;
+        const lumB = typeof b.luminance === "number" ? b.luminance : 0;
+        return lumA - lumB;
+      });
+      const darkest = sortedByLum[0].hex;
+      const lightest = sortedByLum[sortedByLum.length - 1].hex;
+      return { harmonyKey: "monochromatic", hexes: [darkest, lightest] };
+    }
+    const lch = hexToOklch(safeSeed) || { L: 0.55, C: 0.14, h: 220 };
+    const darkHex = oklchToHex(0.24, lch.C * 0.65, lch.h);
+    const lightHex = oklchToHex(0.94, lch.C * 0.32, lch.h);
+    return { harmonyKey: "monochromatic", hexes: [darkHex, lightHex] };
+  }
+
+  if (resolvedKey) {
+    const rule = HARMONY_RULES[resolvedKey];
+    const targetCount = rule.dynamic ? 4 : Math.max(2, Math.min(6, rule.k || rule.shifts.length || 2));
+    const anchors = extractHarmonyAnchorHexes(safeSeed, resolvedKey, engine, targetCount);
+    if (anchors.length >= 2) {
+      return { harmonyKey: resolvedKey, hexes: anchors };
+    }
+  }
+
+  // Respaldo cuando se invoca sin clave explícita: extraer un tono representativo por familia
+  if (validPalette.length >= 2) {
+    const byAnchor = new Map();
+    validPalette.forEach((c) => {
+      const idx = c.anchorIndex ?? 0;
+      if (!byAnchor.has(idx)) byAnchor.set(idx, []);
+      byAnchor.get(idx).push(c);
+    });
+    if (byAnchor.size >= 2) {
+      const reps = Array.from(byAnchor.entries())
+        .sort((a, b) => a[0] - b[0])
+        .map(([, group]) => group[Math.floor(group.length * 0.5)].hex);
+      return { harmonyKey: resolvedKey || "custom", hexes: reps };
+    }
+  }
+
+  return {
+    harmonyKey: resolvedKey || "monochromatic",
+    hexes: [safeSeed, validPalette[validPalette.length - 1]?.hex || safeSeed]
+  };
+}
+
+/**
+ * Genera 3 gradientes armónicos listos para copiar en CSS moderno (OKLCH) o sRGB,
+ * adaptando dinámicamente la cantidad de paradas a los colores que generan la paleta activa.
  *
  * @param {string} seedHex Color semilla.
  * @param {Array<Object>} harmonyColors Lista de colores de la armonía activa.
  * @param {string} [engine='oklch'] Motor cromático.
+ * @param {string|null} [harmonyKey=null] Clave de la armonía activa.
  * @returns {Array<Object>}
  */
-export function generateHarmonicGradients(seedHex, harmonyColors = [], engine = "oklch") {
-  const c1 = harmonyColors[Math.floor(harmonyColors.length * 0.2)]?.hex || seedHex;
-  const c2 = harmonyColors[Math.floor(harmonyColors.length * 0.55)]?.hex || seedHex;
-  const c3 = harmonyColors[Math.floor(harmonyColors.length * 0.85)]?.hex || seedHex;
+export function generateHarmonicGradients(seedHex, harmonyColors = [], engine = "oklch", harmonyKey = null) {
+  const { harmonyKey: resolvedKey, hexes } = resolveHarmonyGradientHexes(seedHex, harmonyColors, harmonyKey, engine);
   const space = engine === "oklch" ? " in oklch" : "";
 
   const computeTextColor = (stops) => {
@@ -1140,50 +1260,46 @@ export function generateHarmonicGradients(seedHex, harmonyColors = [], engine = 
     return getAccessibleTextColor(avgR, avgG, avgB);
   };
 
+  const linearHexes = hexes.slice();
+  const sweepHexes = hexes.length >= 3
+    ? [...hexes.slice(1), hexes[0]]
+    : hexes.slice();
+  const radialHexes = hexes.slice().reverse();
+
   const specs = [
     {
       id: "aurora-linear",
+      harmonyKey: resolvedKey,
       baseTitle: "Aurora Lineal",
       type: "linear",
       directionMode: "diagonal",
       angle: 135,
       space,
-      stops: [
-        { hex: seedHex, pos: 0 },
-        { hex: c2, pos: 55 },
-        { hex: c3, pos: 100 }
-      ],
-      textColor: computeTextColor([seedHex, c2, c3])
+      stops: buildEvenGradientStops(linearHexes),
+      textColor: computeTextColor(linearHexes)
     },
     {
       id: "silk-sweep",
+      harmonyKey: resolvedKey,
       baseTitle: "Barrido Seda",
       type: "linear",
       directionMode: "cardinal",
       angle: 90,
       space,
-      stops: [
-        { hex: c1, pos: 0 },
-        { hex: seedHex, pos: 50 },
-        { hex: c3, pos: 100 }
-      ],
-      textColor: computeTextColor([c1, seedHex, c3])
+      stops: buildEvenGradientStops(sweepHexes),
+      textColor: computeTextColor(sweepHexes)
     },
     {
       id: "studio-glow",
+      harmonyKey: resolvedKey,
       baseTitle: "Resplandor Radial",
       type: "radial",
       directionMode: "radial",
       radialAngle: 315,
-      radialRadius: 34,
-      radialCentered: false,
+      radialPosition: "mid",
       space,
-      stops: [
-        { hex: c3, pos: 0 },
-        { hex: seedHex, pos: 52 },
-        { hex: c1, pos: 100 }
-      ],
-      textColor: computeTextColor([c3, seedHex, c1])
+      stops: buildEvenGradientStops(radialHexes),
+      textColor: computeTextColor(radialHexes)
     }
   ];
 
@@ -1279,8 +1395,7 @@ export function generateMultiSeedGradients(seeds = [], engine = "oklch") {
     .filter(Boolean);
 
   const s1 = validHexes[0] || "#C42127";
-  const s2 = validHexes[1] || s1;
-  const s3 = validHexes[2] || s2;
+  const seedHexes = validHexes.length >= 2 ? validHexes : [s1, s1];
   const space = engine === "oklch" ? " in oklch" : "";
 
   const computeTextColor = (stops) => {
@@ -1292,50 +1407,45 @@ export function generateMultiSeedGradients(seeds = [], engine = "oklch") {
     return getAccessibleTextColor(avgR, avgG, avgB);
   };
 
-  const flowStops = validHexes.length >= 2
-    ? validHexes.map((hex, i) => ({ hex, pos: Math.round((i / (validHexes.length - 1)) * 100) }))
-    : [{ hex: s1, pos: 0 }, { hex: s2, pos: 100 }];
+  const horizonHexes = seedHexes.length >= 3
+    ? [...seedHexes.slice(1), seedHexes[0]]
+    : seedHexes.slice();
+  const auraHexes = seedHexes.slice().reverse();
 
   const specs = [
     {
       id: "multiseed-flow",
+      harmonyKey: "multi-seed",
       baseTitle: "Flujo Multi-Semilla",
       type: "linear",
       directionMode: "diagonal",
       angle: 135,
       space,
-      stops: flowStops,
-      textColor: computeTextColor(validHexes.length ? validHexes : [s1, s2])
+      stops: buildEvenGradientStops(seedHexes),
+      textColor: computeTextColor(seedHexes)
     },
     {
       id: "multiseed-horizon",
+      harmonyKey: "multi-seed",
       baseTitle: "Horizonte de Marca",
       type: "linear",
       directionMode: "cardinal",
       angle: 90,
       space,
-      stops: [
-        { hex: s1, pos: 0 },
-        { hex: s2, pos: 55 },
-        { hex: s3, pos: 100 }
-      ],
-      textColor: computeTextColor([s1, s2, s3])
+      stops: buildEvenGradientStops(horizonHexes),
+      textColor: computeTextColor(horizonHexes)
     },
     {
       id: "multiseed-aura",
+      harmonyKey: "multi-seed",
       baseTitle: "Aura Combinada Radial",
       type: "radial",
       directionMode: "radial",
       radialAngle: 315,
-      radialRadius: 34,
-      radialCentered: false,
+      radialPosition: "mid",
       space,
-      stops: [
-        { hex: s3, pos: 0 },
-        { hex: s2, pos: 48 },
-        { hex: s1, pos: 100 }
-      ],
-      textColor: computeTextColor([s3, s2, s1])
+      stops: buildEvenGradientStops(auraHexes),
+      textColor: computeTextColor(auraHexes)
     }
   ];
 

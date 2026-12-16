@@ -63,7 +63,7 @@ if (!$canShowExtended) {
           <h3 id="extendedGradientsTitle" class="extended-block-title texto bold600 x18 m0"><?= e(__('coloristia.gradients_title')) ?></h3>
           <span class="extended-block-hint textc x16">Haz clic en cualquier tarjeta para copiar el CSS</span>
         </div>
-        <div id="harmonicGradientsGrid" class="gradient-cards-grid"></div>
+        <div id="harmonicGradientsGrid" class="gradient-cards-grid grid gap16 w100"></div>
       </div>
     </div>
   <?php endif; ?>
