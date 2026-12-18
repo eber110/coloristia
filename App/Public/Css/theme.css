@@ -538,7 +538,23 @@ html.js-loading .coloristia-wrapper {
   gap: 14px;
   user-select: none;
   -webkit-user-select: none;
+  transform-origin: var(--picker-arrow-x, 50%) top;
   animation: pickerPopIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.custom-picker-popover::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: var(--picker-arrow-x, 50%);
+  width: 12px;
+  height: 12px;
+  background-color: var(--back-color, #111521);
+  border-top: 1px solid var(--back-color4, #262c3d);
+  border-left: 1px solid var(--back-color4, #262c3d);
+  border-top-left-radius: 2px;
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
 }
 
 @keyframes pickerPopIn {

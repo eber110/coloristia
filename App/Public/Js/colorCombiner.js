@@ -62,6 +62,7 @@ export function addStudioSeed(hex = null) {
     return;
   }
 
+  closeColorPicker();
   const nextHex = normalizeHex6(hex) || suggestNextSeedHex();
   const idx = state.multi.seeds.length;
   const meta = getSeedRoleMeta(idx);

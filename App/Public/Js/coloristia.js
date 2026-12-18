@@ -347,6 +347,9 @@ export function renderHeroSeed(options = {}) {
 
   if (typeof renderHeroTrackForWorkspace === "function") {
     renderHeroTrackForWorkspace(seedsTrack);
+    if (pickerState.isOpen) {
+      repositionOpenColorPicker();
+    }
     return;
   }
 }
@@ -1907,6 +1910,155 @@ export function syncPickerFromColor(hex) {
 }
 
 /**
+ * Posiciona el selector de color directamente debajo de la semilla (o disparador)
+ * correspondiente, manteniéndolo dentro de los límites horizontales visibles
+ * (viewport y drawer lateral en tablet) y apuntando con el indicador hacia la semilla.
+ *
+ * @param {HTMLElement} triggerEl Elemento disparador.
+ * @param {Object} [options={}] Opciones de posicionamiento.
+ * @param {boolean} [options.scrollIntoView=false] Ajustar scroll suavemente si queda cortado abajo.
+ */
+export function positionColorPicker(triggerEl, options = {}) {
+  const popover = document.getElementById("coloristiaPickerPopover");
+  if (!popover || !triggerEl) return;
+
+  const isSeedTrigger =
+    triggerEl.id === "heroColorSwatch" ||
+    triggerEl.id === "heroColorLabel" ||
+    Boolean(triggerEl.closest(".hero-seed-item"));
+
+  const VIEWPORT_MARGIN = 12;
+  const GAP_Y = 12;
+
+  if (isSeedTrigger) {
+    const heroContainer = document.querySelector(".hero-seed-container");
+    if (!heroContainer) return;
+
+    const seedItem =
+      (triggerEl.isConnected && triggerEl.closest(".hero-seed-item")) ||
+      heroContainer.querySelector(".hero-seed-item.is-active-seed") ||
+      document.getElementById("heroDefaultSeedItem") ||
+      triggerEl;
+
+    if (popover.parentElement !== heroContainer) {
+      heroContainer.appendChild(popover);
+    }
+
+    let boundLeft = VIEWPORT_MARGIN;
+    let boundRight = window.innerWidth - VIEWPORT_MARGIN;
+    let activeDrawerScrollEl = null;
+
+    const sidebarInner = heroContainer.closest(".studio-sidebar-inner");
+    if (sidebarInner) {
+      const sbStyle = window.getComputedStyle(sidebarInner);
+      if (sbStyle.display !== "contents" && sbStyle.overflowX !== "visible") {
+        const sbRect = sidebarInner.getBoundingClientRect();
+        if (sbRect.width > 0) {
+          boundLeft = Math.max(boundLeft, sbRect.left + 8);
+          boundRight = Math.min(boundRight, sbRect.right - 8);
+          activeDrawerScrollEl = sidebarInner;
+        }
+      }
+    }
+
+    const availableWidth = Math.max(220, Math.floor(boundRight - boundLeft));
+    popover.style.maxWidth = `${Math.min(310, availableWidth)}px`;
+
+    const popoverWidth = popover.offsetWidth || Math.min(310, availableWidth);
+    const popoverHeight = popover.offsetHeight || 360;
+    const heroRect = heroContainer.getBoundingClientRect();
+    const anchorRect = seedItem.getBoundingClientRect();
+
+    const topInHero = Math.round(anchorRect.bottom - heroRect.top - heroContainer.clientTop + GAP_Y);
+    const anchorCenterX = anchorRect.left + anchorRect.width / 2;
+    const desiredLeftViewport = anchorCenterX - popoverWidth / 2;
+    const maxLeftViewport = Math.max(boundLeft, boundRight - popoverWidth);
+    const clampedLeftViewport = Math.max(boundLeft, Math.min(desiredLeftViewport, maxLeftViewport));
+    const leftInHero = Math.round(clampedLeftViewport - (heroRect.left + heroContainer.clientLeft));
+    const arrowX = Math.round(Math.max(22, Math.min(popoverWidth - 22, anchorCenterX - clampedLeftViewport)));
+
+    popover.style.top = `${topInHero}px`;
+    popover.style.left = `${leftInHero}px`;
+    popover.style.right = "auto";
+    popover.style.transform = "";
+    popover.style.setProperty("--picker-arrow-x", `${arrowX}px`);
+
+    if (options.scrollIntoView) {
+      const popoverBottomViewport = heroRect.top + heroContainer.clientTop + topInHero + popoverHeight;
+      if (activeDrawerScrollEl) {
+        const sbRect = activeDrawerScrollEl.getBoundingClientRect();
+        const headerEl = activeDrawerScrollEl.querySelector(".studio-drawer-header");
+        const headerH = headerEl ? headerEl.offsetHeight : 0;
+        const overflowBottom = popoverBottomViewport - (sbRect.bottom - 12);
+        if (overflowBottom > 4) {
+          const maxSafeDown = Math.max(0, anchorRect.top - (sbRect.top + headerH + 8));
+          const deltaY = Math.min(overflowBottom, maxSafeDown);
+          if (deltaY > 4) {
+            activeDrawerScrollEl.scrollBy({ top: Math.round(deltaY), behavior: "smooth" });
+          }
+        }
+      } else {
+        const overflowBottom = popoverBottomViewport - (window.innerHeight - 16);
+        if (overflowBottom > 4) {
+          const maxSafeDown = Math.max(0, anchorRect.top - 16);
+          const deltaY = Math.min(overflowBottom, maxSafeDown);
+          if (deltaY > 4) {
+            window.scrollBy({ top: Math.round(deltaY), behavior: "smooth" });
+          }
+        }
+      }
+    }
+    return;
+  }
+
+  const parent = triggerEl.parentElement || triggerEl;
+  parent.style.position = "relative";
+  if (popover.parentElement !== parent) {
+    parent.appendChild(popover);
+  }
+
+  const availableWidth = Math.max(220, window.innerWidth - VIEWPORT_MARGIN * 2);
+  popover.style.maxWidth = `${Math.min(310, availableWidth)}px`;
+
+  const popoverWidth = popover.offsetWidth || Math.min(310, availableWidth);
+  const parentRect = parent.getBoundingClientRect();
+  const triggerRect = triggerEl.getBoundingClientRect();
+  const topInParent = Math.round(triggerRect.bottom - parentRect.top - parent.clientTop + GAP_Y);
+  const anchorCenterX = triggerRect.left + triggerRect.width / 2;
+  const desiredLeftViewport = anchorCenterX - popoverWidth / 2;
+  const clampedLeftViewport = Math.max(
+    VIEWPORT_MARGIN,
+    Math.min(desiredLeftViewport, window.innerWidth - VIEWPORT_MARGIN - popoverWidth)
+  );
+  const leftInParent = Math.round(clampedLeftViewport - (parentRect.left + parent.clientLeft));
+  const arrowX = Math.round(Math.max(22, Math.min(popoverWidth - 22, anchorCenterX - clampedLeftViewport)));
+
+  popover.style.top = `${topInParent}px`;
+  popover.style.left = `${leftInParent}px`;
+  popover.style.right = "auto";
+  popover.style.transform = "";
+  popover.style.setProperty("--picker-arrow-x", `${arrowX}px`);
+}
+
+/**
+ * Recalcula la posición del selector si actualmente está abierto.
+ */
+export function repositionOpenColorPicker() {
+  if (!pickerState.isOpen) return;
+  let trigger = pickerState.activeTrigger;
+  if (!trigger || !trigger.isConnected) {
+    trigger = document.querySelector(".hero-seed-item.is-active-seed .hero-color-circle") ||
+      document.getElementById("heroColorSwatch");
+    pickerState.activeTrigger = trigger || null;
+  }
+  if (!trigger) {
+    closeColorPicker();
+    return;
+  }
+  positionColorPicker(trigger, { scrollIntoView: false });
+}
+
+/**
  * Abre el selector de color anclado a un disparador.
  *
  * @param {HTMLElement} triggerEl Elemento disparador.
@@ -1918,40 +2070,10 @@ export function openColorPicker(triggerEl) {
   pickerState.activeTrigger = triggerEl;
   pickerState.isOpen = true;
 
-  if (triggerEl.id === "heroColorSwatch" || triggerEl.id === "heroColorLabel" || triggerEl.closest(".hero-seed-item")) {
-    const heroContainer = document.querySelector(".hero-seed-container");
-    if (heroContainer) {
-      const heroRect = heroContainer.getBoundingClientRect();
-      popover.style.top = "100%";
-      popover.style.right = "auto";
-      if (heroRect.width < 324 || heroRect.left < 32) {
-        popover.style.left = "0";
-        popover.style.transform = "translateY(12px)";
-      } else {
-        popover.style.left = "50%";
-        popover.style.transform = "translateX(-50%) translateY(14px)";
-      }
-      heroContainer.appendChild(popover);
-    }
-  } else {
-    const parent = triggerEl.parentElement || triggerEl;
-    parent.style.position = "relative";
-    popover.style.top = "calc(100% + 10px)";
-    const rect = triggerEl.getBoundingClientRect();
-    if (rect.left + 280 > window.innerWidth) {
-      popover.style.left = "auto";
-      popover.style.right = "0";
-      popover.style.transform = "none";
-    } else {
-      popover.style.left = "0";
-      popover.style.right = "auto";
-      popover.style.transform = "none";
-    }
-    parent.appendChild(popover);
-  }
-
-  popover.style.display = "flex";
   syncPickerFromColor(state.currentColor);
+  popover.style.display = "flex";
+  positionColorPicker(triggerEl, { scrollIntoView: true });
+
   const sidebarInner = document.getElementById("studioSidebarInner");
   if (sidebarInner) refreshFloatingScrolls(sidebarInner);
 }
@@ -1976,7 +2098,13 @@ export function closeColorPicker() {
  * @param {HTMLElement} triggerEl Elemento disparador.
  */
 export function toggleColorPicker(triggerEl) {
-  if (pickerState.isOpen && pickerState.activeTrigger === triggerEl) {
+  const prevSeed = pickerState.activeTrigger?.closest?.(".hero-seed-item");
+  const nextSeed = triggerEl?.closest?.(".hero-seed-item");
+  const isSameTrigger =
+    pickerState.activeTrigger === triggerEl ||
+    Boolean(prevSeed && nextSeed && prevSeed === nextSeed);
+
+  if (pickerState.isOpen && isSameTrigger) {
     closeColorPicker();
   } else {
     openColorPicker(triggerEl);
@@ -2139,6 +2267,17 @@ function initCustomPickerEvents() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeColorPicker();
   });
+
+  let pickerResizeRaf = 0;
+  const schedulePickerReposition = () => {
+    if (!pickerState.isOpen || pickerResizeRaf) return;
+    pickerResizeRaf = requestAnimationFrame(() => {
+      pickerResizeRaf = 0;
+      repositionOpenColorPicker();
+    });
+  };
+  window.addEventListener("resize", schedulePickerReposition, { passive: true });
+  window.addEventListener("orientationchange", schedulePickerReposition, { passive: true });
 }
 
 /**
@@ -2686,6 +2825,7 @@ export function initColoristia() {
         const isClosed = sidebarElForFs.classList.contains("hidden");
         if (isClosed) {
           hideDrawerScrollNow();
+          if (pickerState.isOpen) closeColorPicker();
           return;
         }
         releaseStudioDrawerPageScroll();
