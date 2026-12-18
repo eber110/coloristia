@@ -6,9 +6,9 @@
             "slug": "default",
             "schedule": null,
             "layout": {
-                "font": "'Roboto', 'Helvetica Neue', Arial, sans-serif",
+                "font": "'GoogleSansFlex', system-ui, -apple-system, 'Segoe UI', sans-serif",
                 "fontSize": "16px",
-                "widthWindow": "1500px",
+                "widthWindow": "1480px",
                 "scrollbarWidth": "thin",
                 "scrollbarHide": "none",
                 "mediaQueries": [
@@ -39,49 +39,49 @@
                 ]
             },
             "light": {
-                "body": "#F4F6FA",
+                "body": "#EEEEF1",
                 "text": {
-                    "primary": "#0F172A",
-                    "secondary": "#475569",
-                    "inactive": "#64748B"
+                    "primary": "#141416",
+                    "secondary": "#4B4B54",
+                    "inactive": "#686873"
                 },
                 "colors": [
                     "#FFFFFF",
-                    "#F1F5F9",
-                    "#FFFFFF",
-                    "#CBD5E1",
-                    "#94A3B8",
+                    "#E8E8ED",
+                    "#F5F5F7",
+                    "#CFCFD7",
+                    "#A8A8B3",
                     "#B83238",
-                    "#881D21",
-                    "#E8EDF5"
+                    "#8F2328",
+                    "#E2E2E8"
                 ]
             },
             "dark": {
                 "auto": false,
-                "body": "#10172D",
+                "body": "#0E0E10",
                 "text": {
-                    "primary": "#F8FAFC",
-                    "secondary": "#CBD5E1",
-                    "inactive": "#94A3B8"
+                    "primary": "#F2F2F4",
+                    "secondary": "#A1A1AA",
+                    "inactive": "#7A7A85"
                 },
                 "colors": [
-                    "#12151F",
-                    "#171B27",
-                    "#1B202E",
-                    "#262C3D",
-                    "#3B445E",
-                    "#A33236",
-                    "#F1A7A9",
-                    "#0E111A"
+                    "#141416",
+                    "#1A1A1E",
+                    "#202025",
+                    "#2C2C33",
+                    "#3E3E48",
+                    "#C42127",
+                    "#F2A3A6",
+                    "#111113"
                 ]
             },
             "status": {
-                "success": "#10B981",
-                "hoverSuccess": "#059669",
-                "caution": "#F59E0B",
-                "hoverCaution": "#D97706",
-                "danger": "#EF4444",
-                "hoverDanger": "#DC2626"
+                "success": "#16A34A",
+                "hoverSuccess": "#15803D",
+                "caution": "#D97706",
+                "hoverCaution": "#B45309",
+                "danger": "#DC2626",
+                "hoverDanger": "#B91C1C"
             },
             "charts": {
                 "color": "texto",
@@ -121,20 +121,20 @@
                 "shadow": "soft",
                 "width": "100%",
                 "borderWidth": 1,
-                "focusOutline": false,
+                "focusOutline": true,
                 "radius": 8,
                 "touchSize": 44,
-                "fontSize": 18,
+                "fontSize": 15,
                 "placeholderSize": 14,
                 "secondaryFontSize": 12,
                 "gap": 8,
-                "fieldGap": 14,
+                "fieldGap": 12,
                 "boxPadding": 12,
                 "thumbSize": 80,
                 "hideScrollbar": false,
                 "scrollbarWidth": 6,
-                "blur": 10,
-                "transition": 250,
+                "blur": 0,
+                "transition": 160,
                 "mobileSheet": true
             }
         }

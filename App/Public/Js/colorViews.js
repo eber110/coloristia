@@ -765,10 +765,10 @@ function renderUiMockupView(system) {
     <div class="mockup-kpi-grid">
       <div class="mockup-mini-stat" style="background:${surface}; border: 1px solid ${borderCol}; border-top: 3px solid ${primary};">
         <div class="flex-row center-between gap8">
-          <span class="mockup-stat-label" style="color:${textMuted};">Conversión (${isMultiSeed ? "S1" : "Base"})</span>
-          <span class="mockup-status-pill bold600" style="background:${semSuccess}1c; color:${readableSuccess};">+6.2%</span>
+          <span class="mockup-stat-label" style="color:${textMuted};">Ejemplo conversión (${isMultiSeed ? "S1" : "Base"})</span>
+          ${/* unslop-anything-ignore invented-stat */""}<span class="mockup-status-pill medium font-mono tabular-nums" style="background:${semSuccess}1c; color:${readableSuccess};">+6.2%</span>
         </div>
-        <strong class="mockup-metric-val bold800" style="color:${readablePrimary};">${kpiValue}</strong>
+        <strong class="mockup-metric-val semibold font-mono tabular-nums" style="color:${readablePrimary};">${kpiValue}</strong>
         <span class="mockup-kpi-sub" style="color:${textMuted};">${kpiSub}</span>
         <div class="mockup-bar-track" style="background:${surfaceAlt};">
           <div style="width:${mockupInteractiveState.billing === "yearly" ? "84%" : "72%"}; height:100%; background:${multiBlendGradient}; border-radius:999px;"></div>
@@ -1050,7 +1050,12 @@ export function renderActiveViewMode(harmonyData) {
 
   Object.entries(panels).forEach(([key, id]) => {
     const el = document.getElementById(id);
-    if (el) el.style.display = key === activeView ? "block" : "none";
+    if (!el) return;
+    if (key === activeView) {
+      el.style.display = key === "strips" ? "flex" : "block";
+    } else {
+      el.style.display = "none";
+    }
   });
 
   const system = getActiveColorSystem(harmonyData);
@@ -1117,7 +1122,7 @@ export function initViewModesControls() {
     mockupToggle.addEventListener("click", () => {
       const next = mockupCanvas.dataset.mockupTheme === "dark" ? "light" : "dark";
       mockupCanvas.dataset.mockupTheme = next;
-      mockupToggle.textContent = next === "dark" ? "Cambiar a Tema Claro" : "Cambiar a Tema Oscuro";
+      mockupToggle.textContent = next === "dark" ? "Tema claro" : "Tema oscuro";
       refreshUiMockupOnly();
     });
   }

@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "targets": [
+    "App/Views",
+    "App/Public/Js"
+  ],
+  "items": [
+    {
+      "kind": "file",
+      "value": "App/Public/Js/colorCombiner.js",
+      "file": "App/Public/Js/colorCombiner.js",
+      "line": 1
+    },
+    {
+      "kind": "id",
+      "value": "heroDefaultSeedItem",
+      "line": 326,
+      "file": "App/Public/Js/colorCombiner.js"
+    },
+    {
+      "kind": "id",
+      "value": "heroColorSwatch",
+      "line": 328,
+      "file": "App/Public/Js/colorCombiner.js"
+    },
+    {
+      "kind": "id",
+      "value": "heroColorLabel",
+      "line": 340,
+      "file": "App/Public/Js/colorCombiner.js"
+    },
+    {
+      "kind": "id",
+      "value": "heroColorSwatch",
+      "line": 369,
+      "file": "App/Public/Js/colorCombiner.js"
+    },
+    {
+      "kind": "id",
+      "value": "heroColorLabel",
+      "line": 400,
+      "file": "App/Public/Js/colorCombiner.js"
+    },
+    {
+      "kind": "id",
+      "value": "heroAddSeedBtn",
+      "line": 414,
+      "file": "App/Public/Js/colorCombiner.js"
+    },
+    {
+      "kind": "file",
+      "value": "App/Public/Js/colorExporters.js",
+      "file": "App/Public/Js/colorExporters.js",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "App/Public/Js/colorImageExtractor.js",
+      "file": "App/Public/Js/colorImageExtractor.js",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "App/Public/Js/coloristia.js",
+      "file": "App/Public/Js/coloristia.js",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "App/Public/Js/colorMath.js",
+      "file": "App/Public/Js/colorMath.js",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "App/Public/Js/colorState.js",
+      "file": "App/Public/Js/colorState.js",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "App/Public/Js/colorStudioUi.js",
+      "file": "App/Public/Js/colorStudioUi.js",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "App/Public/Js/colorViews.js",
+      "file": "App/Public/Js/colorViews.js",
+      "line": 1
+    }
+  ]
+}

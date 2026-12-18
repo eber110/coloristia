@@ -2,12 +2,15 @@
     "priority": [
         "aaSvgStore.js",
         "querie.js",
+        "darkMode.js",
         "floatingScroll.js",
         "animations.js",
         "modal.js",
+        "drawer.js",
+        "tabs.js",
+        "tooltip.js",
         "accordion.js",
         "sidebar.js",
-        "hamburgerMenu.js",
         "sortableContent.js",
         "fileDropzone.js",
         "tagsInput.js",
@@ -29,10 +32,18 @@
         "notification.js"
     ],
     "exclude": [
-        "toast.js"
+        "toast.js",
+        "hamburgerMenu.js"
     ],
     "functions": {
         "defer": {
+            "initDarkMode": [
+                {
+                    "storageKey": "fme-theme",
+                    "toggleSelector": ".dark-mode-toggle",
+                    "autoDetect": true
+                }
+            ],
             "colorCombiner": [],
             "colorExporters": [],
             "colorImageExtractor": [],
@@ -44,16 +55,18 @@
             "animations": [],
             "codeBlock": [],
             "copyToClipboard": [],
+            "drawer": [],
             "fileDropzone": [],
-            "floatingScroll": [8, "color6", ""],
-            "hamburgerMenu": [],
+            "floatingScroll": [6, "color5", ""],
             "modal": [],
             "passwordInput": [],
             "scrollObserver": [],
             "sidebar": [],
             "sortableContent": [],
             "stepperInput": [],
-            "tagsInput": []
+            "tabs": [],
+            "tagsInput": [],
+            "tooltip": []
         },
         "async": {}
     }

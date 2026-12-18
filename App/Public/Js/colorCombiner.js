@@ -373,7 +373,7 @@ export function renderHeroTrackForWorkspace(seedsTrack) {
              data-seed-index="${idx}"
              data-hex="${seed.hex}"
              style="background-color: ${seed.hex};"
-             title="${escapeHtml(meta.name)} (${seed.hex}) — Haz clic para editar"
+             title="${escapeHtml(meta.name)} (${seed.hex}): clic para editar"
              aria-label="Seleccionar semilla ${escapeHtml(meta.name)} ${seed.hex}">
           <div class="hero-sphere-controls">
             <button type="button"

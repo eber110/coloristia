@@ -331,16 +331,11 @@ export function getMaxVariations() {
 }
 
 /**
- * Devuelve la cantidad efectiva de variaciones a renderizar.
- * En modo teléfono (<= 576px), donde no existen los controles globales, siempre se usa
- * el máximo permitido para el usuario (15 visitantes / 20 registrados).
+ * Devuelve la cantidad efectiva de variaciones a renderizar respetando el límite del usuario.
  *
  * @returns {number}
  */
 export function getEffectiveVariations() {
-  if (isPhoneViewport()) {
-    return getMaxVariations();
-  }
   return Math.max(6, Math.min(getMaxVariations(), Math.round(Number(state.variations) || 15)));
 }
 
@@ -643,14 +638,18 @@ export function redoColor() {
  */
 export function updateHistoryButtonsUI() {
   if (typeof document === "undefined") return;
+  const undoDisabled = state.historyIndex <= 0;
   const undoBtn = document.getElementById("undoColorBtn");
   const redoBtn = document.getElementById("redoColorBtn");
   if (undoBtn) {
-    undoBtn.disabled = state.historyIndex <= 0;
+    undoBtn.disabled = undoDisabled;
   }
   if (redoBtn) {
     redoBtn.disabled = state.historyIndex >= state.history.length - 1;
   }
+  document.querySelectorAll('[data-mobile-trigger="undo"]').forEach((btn) => {
+    btn.disabled = undoDisabled;
+  });
 }
 
 /**
@@ -961,7 +960,87 @@ export function bindCopyFeedback(el, textOrGetter, options = {}) {
 }
 
 /**
- * Inicializa y recalcula todas las instancias de `floatingScroll.js` dentro de un subárbol DOM.
+ * Determina si un contenedor `.floating-scroll` está actualmente visible y listo
+ * para mostrar su pista flotante (evita barras huérfanas durante/después de cerrar drawers o modales).
+ *
+ * @param {HTMLElement} el Contenedor con `.floating-scroll`.
+ * @returns {boolean} True si la pista flotante puede mostrarse.
+ */
+export function isFloatingScrollBoxReady(el) {
+  if (!el || typeof window === "undefined" || !el.isConnected) return false;
+
+  const drawerHost = el.matches(".fme-drawer, [data-drawer]")
+    ? el
+    : el.closest(".fme-drawer, [data-drawer]");
+  if (drawerHost) {
+    const cs = window.getComputedStyle(drawerHost);
+    if (cs.position !== "fixed") {
+      // En escritorio el panel es estático sin scroll interno propio
+      return false;
+    }
+    return (
+      drawerHost.classList.contains("is-open") &&
+      !drawerHost.classList.contains("hidden") &&
+      drawerHost.dataset.drawerScrollReady === "1"
+    );
+  }
+
+  const modalHost = el.closest(".modal");
+  if (modalHost && !modalHost.classList.contains("is-active")) {
+    return false;
+  }
+
+  const selfCs = window.getComputedStyle(el);
+  if (selfCs.display === "none" || selfCs.visibility === "hidden") {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Oculta o muestra de forma sincrónica la pista flotante de un contenedor `.floating-scroll`
+ * (y sus hijos `.floating-scroll`), garantizando que desaparezca al instante al cerrar overlays.
+ *
+ * @param {ParentNode} root Elemento o subárbol a sincronizar.
+ * @param {boolean|null} [forceHidden=null] True para ocultar sin consultar estado; null para evaluar automáticamente.
+ */
+export function syncFloatingScrollBoxVisibility(root, forceHidden = null) {
+  if (!root || typeof window === "undefined") return;
+  const boxes = [];
+  if (typeof HTMLElement !== "undefined" && root instanceof HTMLElement && root.classList.contains("floating-scroll")) {
+    boxes.push(root);
+  }
+  if (typeof root.querySelectorAll === "function") {
+    root.querySelectorAll(".floating-scroll").forEach((el) => boxes.push(el));
+  }
+
+  boxes.forEach((el) => {
+    const inst = el.__floatingScrollInstance;
+    if (!inst) return;
+    const shouldHide = forceHidden === true ? true : (forceHidden === false ? false : !isFloatingScrollBoxReady(el));
+    if (shouldHide) {
+      if (typeof inst.setHidden === "function") {
+        try { inst.setHidden(true); } catch (_) {}
+      }
+      if (inst.track) {
+        inst.track.hidden = true;
+        inst.track.style.visibility = "hidden";
+        inst.track.style.pointerEvents = "none";
+      }
+    } else {
+      if (typeof inst.setHidden === "function") {
+        try { inst.setHidden(false); } catch (_) {}
+      }
+      if (typeof inst.refresh === "function") {
+        try { inst.refresh(); } catch (_) {}
+      }
+    }
+  });
+}
+
+/**
+ * Inicializa y recalcula todas las instancias de `floatingScroll.js` dentro de un subárbol DOM,
+ * ocultando automáticamente pistas cuyos drawers o modales estén cerrados o en transición.
  *
  * @param {ParentNode} [root=document] Contenedor raíz a refrescar.
  */
@@ -972,18 +1051,7 @@ export function refreshFloatingScrolls(root = typeof document !== "undefined" ? 
     if (FS && typeof FS.initAll === "function") {
       try { FS.initAll(root); } catch (_) {}
     }
-    const boxes = [];
-    if (typeof HTMLElement !== "undefined" && root instanceof HTMLElement && root.classList.contains("floating-scroll")) {
-      boxes.push(root);
-    }
-    if (typeof root.querySelectorAll === "function") {
-      root.querySelectorAll(".floating-scroll").forEach((el) => boxes.push(el));
-    }
-    boxes.forEach((el) => {
-      if (el.__floatingScrollInstance && typeof el.__floatingScrollInstance.refresh === "function") {
-        try { el.__floatingScrollInstance.refresh(); } catch (_) {}
-      }
-    });
+    syncFloatingScrollBoxVisibility(root, null);
     if (window.__floatingScrollInstance && typeof window.__floatingScrollInstance.refresh === "function") {
       try { window.__floatingScrollInstance.refresh(); } catch (_) {}
     }
@@ -1017,6 +1085,8 @@ export function openModal(modalId) {
 export function closeModal(modalId) {
   const modal = document.getElementById(modalId);
   if (modal) {
+    // Oculta pistas flotantes del modal de forma sincrónica antes de retirarlo
+    syncFloatingScrollBoxVisibility(modal, true);
     modal.classList.remove("is-active");
     if (!document.querySelector(".modal.is-active")) {
       document.body.classList.remove("modal-open");

@@ -276,7 +276,7 @@ export function generatePaletteSvgString(colors, title = "Coloristia Palette", p
   if (payload) {
     const st = payload.surfaceText.light;
     const semMap = Object.fromEntries(payload.semantics.map((s) => [s.semanticKey, s.hex]));
-    const summary = `Body ${st.body} · Text Primary ${st.textPrimary} · Text Secondary ${st.textSecondary} · Success ${semMap.success} · Warning ${semMap.warning} · Danger ${semMap.danger}`;
+    const summary = `Body ${st.body} | Text Primary ${st.textPrimary} | Text Secondary ${st.textSecondary} | Success ${semMap.success} | Warning ${semMap.warning} | Danger ${semMap.danger}`;
     tokensFooter = `\n  <text x="20" y="250" font-family="monospace" font-size="10.5" fill="#94a3b8">${escapeHtml(summary)}</text>`;
   }
 

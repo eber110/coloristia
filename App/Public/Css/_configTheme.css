@@ -2,9 +2,9 @@
 
 :root {
   --theme-active: "default";
-  --font: 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+  --font: 'GoogleSansFlex', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-size: 16px;
-  --width-window: 1500px;
+  --width-window: 1480px;
   --scrollbar-width: thin;
   --scrollbar-hide: none;
 
@@ -13,21 +13,21 @@
   --mq-tablet: (min-width: 577px) and (max-width: 992px);
   --mq-desk: (min-width: 993px);
 
-  --body: #F4F6FA;
+  --body: #EEEEF1;
 
-  --text-primary:   #0F172A;
-  --text-secondary: #475569;
-  --text-inactive:   #64748B;
+  --text-primary:   #141416;
+  --text-secondary: #4B4B54;
+  --text-inactive:   #686873;
 
   /*Config color site*/
   --back-color: #FFFFFF;
-  --back-color2: #F1F5F9;
-  --back-color3: #FFFFFF;
-  --back-color4: #CBD5E1;
-  --back-color5: #94A3B8;
+  --back-color2: #E8E8ED;
+  --back-color3: #F5F5F7;
+  --back-color4: #CFCFD7;
+  --back-color5: #A8A8B3;
   --back-color6: #B83238;
-  --back-color7: #881D21;
-  --back-color8: #E8EDF5;
+  --back-color7: #8F2328;
+  --back-color8: #E2E2E8;
 
   --back-color-hover: oklch(from var(--back-color) calc(l * 1.2) calc(c - 0.02) h);
   --back-color2-hover: oklch(from var(--back-color2) calc(l * 1.2) calc(c - 0.02) h);
@@ -38,14 +38,14 @@
   --back-color7-hover: oklch(from var(--back-color7) calc(l * 1.2) calc(c - 0.02) h);
   --back-color8-hover: oklch(from var(--back-color8) calc(l * 1.2) calc(c - 0.02) h);
 
-  --success: #10B981;
-  --hover-success: #059669;
+  --success: #16A34A;
+  --hover-success: #15803D;
 
-  --caution: #F59E0B;
-  --hover-caution: #D97706;
+  --caution: #D97706;
+  --hover-caution: #B45309;
 
-  --danger: #EF4444;
-  --hover-danger: #DC2626;
+  --danger: #DC2626;
+  --hover-danger: #B91C1C;
 
   /* Variables de Formularios e Inputs UI (FormUiModule) */
   --ui-trigger-bg: var(--back-color3, #d3d3d3);
@@ -72,20 +72,20 @@
   --ui-thumb-bg: #ffffff;
   --ui-border-width: 1px;
   --ui-focus-ring: var(--back-color6, #d3d3d3);
-  --ui-focus-outline: none;
+  --ui-focus-outline: 2px solid var(--back-color6, #d3d3d3);
   --ui-radius: 8px;
   --ui-touch-size: 44px;
-  --ui-font-size: 18px;
+  --ui-font-size: 15px;
   --ui-width: 100%;
   --ui-gap: 8px;
-  --ui-field-gap: 14px;
+  --ui-field-gap: 12px;
   --ui-box-padding: 12px;
   --ui-thumb-size: 80px;
   --ui-scrollbar-display: block;
   --ui-scrollbar-color: var(--back-color5, #d3d3d3);
   --ui-scrollbar-width: 6px;
-  --ui-overlay-blur: 10px;
-  --ui-transition: 250ms;
+  --ui-overlay-blur: 0px;
+  --ui-transition: 160ms;
 
   --sepia: sepia(40%);
   --transition: all 0.15s ease-in-out;
@@ -118,20 +118,20 @@
 /* Modo oscuro - sobrescribe la paleta de colores */
 [data-theme="dark"] {
 
-  --body: #10172D;
+  --body: #0E0E10;
 
-  --text-primary:   #F8FAFC;
-  --text-secondary: #CBD5E1;
-  --text-inactive:   #94A3B8;
+  --text-primary:   #F2F2F4;
+  --text-secondary: #A1A1AA;
+  --text-inactive:   #7A7A85;
 
-  --back-color:  #12151F;
-  --back-color2: #171B27;
-  --back-color3: #1B202E;
-  --back-color4: #262C3D;
-  --back-color5: #3B445E;
-  --back-color6: #A33236;
-  --back-color7: #F1A7A9;
-  --back-color8: #0E111A;
+  --back-color:  #141416;
+  --back-color2: #1A1A1E;
+  --back-color3: #202025;
+  --back-color4: #2C2C33;
+  --back-color5: #3E3E48;
+  --back-color6: #C42127;
+  --back-color7: #F2A3A6;
+  --back-color8: #111113;
 
   --back-color-hover:  oklch(from var(--back-color) calc(l * 1.2) calc(c - 0.02) h);
   --back-color2-hover: oklch(from var(--back-color2) calc(l * 1.2) calc(c - 0.02) h);

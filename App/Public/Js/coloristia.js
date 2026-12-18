@@ -50,13 +50,14 @@ export function syncWorkspaceUiShell() {
   const prevWorkspace = wrapper ? wrapper.dataset.workspace : null;
   const isWorkspaceChanging = Boolean(prevWorkspace && prevWorkspace !== state.activeWorkspace);
 
-  // Evita que al volver de Multi-Semilla -> Paletas en Tablet el drawer cerrado haga una animación fantasma de cierre
-  if (isWorkspaceChanging && studioSidebarEl) {
-    document.body?.classList.remove("studio-drawer-ready");
-    studioSidebarEl.classList.add("is-no-transition");
-    studioSidebarEl.classList.add("hidden");
-    if (window.__fmeHamburgerMenuController && typeof window.__fmeHamburgerMenuController.closeAll === "function") {
-      window.__fmeHamburgerMenuController.closeAll(true);
+  // Cierra cualquier drawer abierto (drawer.js) al cambiar de estudio
+  if (isWorkspaceChanging) {
+    if (window.__fmeDrawerController && typeof window.__fmeDrawerController.close === "function") {
+      window.__fmeDrawerController.close();
+    }
+    if (studioSidebarEl) {
+      studioSidebarEl.classList.add("hidden");
+      studioSidebarEl.classList.remove("is-open");
     }
   }
 
@@ -64,37 +65,25 @@ export function syncWorkspaceUiShell() {
     wrapper.dataset.workspace = state.activeWorkspace;
   }
 
-  if (isWorkspaceChanging && studioSidebarEl) {
-    // Fuerza el estado cerrado inmediato sin transición y reactiva las transiciones en el siguiente frame
-    void studioSidebarEl.offsetWidth;
-    if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => {
-          studioSidebarEl.classList.remove("is-no-transition");
-        });
-      });
-    } else {
-      studioSidebarEl.classList.remove("is-no-transition");
-    }
+  // Sincroniza todas las pestañas segmentadas del conmutador (Desktop + Móvil) manteniéndolas siempre visibles
+  document.querySelectorAll("[data-switch-workspace]").forEach((btn) => {
+    const isTargetActive = btn.dataset.switchWorkspace === state.activeWorkspace;
+    btn.classList.toggle("is-active", isTargetActive);
+    btn.classList.toggle("back1", isTargetActive);
+    btn.classList.toggle("texto", isTargetActive);
+    btn.classList.toggle("textc", !isTargetActive);
+    btn.classList.remove("hidden");
+    btn.setAttribute("aria-selected", isTargetActive ? "true" : "false");
+  });
+
+  const tabletMenuToggle = document.getElementById("tabletStudioMenuToggle");
+  if (tabletMenuToggle) {
+    tabletMenuToggle.classList.toggle("hidden", isMulti);
   }
 
-  // En teléfono Multi-Semilla solo muestra Compositor (UI 60-30-10, Puente Perceptual y Armonización Cruzada)
-  if (isMulti && isPhoneViewport() && state.multi.viewMode !== "composer") {
-    state.multi.viewMode = "composer";
-    syncWorkspaceMirrors();
-  }
-
-  const tabPalettes = document.getElementById("workspaceTabPalettes");
-  const tabMulti = document.getElementById("workspaceTabMultiSeed");
-  if (tabPalettes) {
-    tabPalettes.classList.toggle("is-active", !isMulti);
-    tabPalettes.classList.toggle("hidden", !isMulti);
-    tabPalettes.setAttribute("aria-selected", !isMulti ? "true" : "false");
-  }
-  if (tabMulti) {
-    tabMulti.classList.toggle("is-active", isMulti);
-    tabMulti.classList.toggle("hidden", isMulti);
-    tabMulti.setAttribute("aria-selected", isMulti ? "true" : "false");
+  const mobileQuickHarmonyWrap = document.getElementById("mobileQuickHarmonyWrap");
+  if (mobileQuickHarmonyWrap) {
+    mobileQuickHarmonyWrap.classList.toggle("hidden", isMulti);
   }
 
   const contextBadge = document.getElementById("workspaceContextBadge");
@@ -103,12 +92,12 @@ export function syncWorkspaceUiShell() {
       const strategyLabels = {
         roles: "UI 60–30–10",
         bridge: "Puente OKLCH",
-        cross: "Armonización Cruzada"
+        cross: "Armonización cruzada"
       };
-      contextBadge.textContent = `${state.multi.seeds.length} semillas · ${strategyLabels[state.multi.activeStrategy] || "UI 60–30–10"}`;
+      contextBadge.textContent = `${state.multi.seeds.length} semillas / ${strategyLabels[state.multi.activeStrategy] || "UI 60–30–10"}`;
     } else {
       const ruleName = HARMONY_RULES[state.single.activeHarmony]?.name || "Monocromática";
-      contextBadge.textContent = `1 semilla · ${ruleName}`;
+      contextBadge.textContent = `${getEffectiveVariations()} tonos / ${ruleName}`;
     }
   }
 
@@ -171,22 +160,12 @@ export function syncWorkspaceUiShell() {
     countBadge.textContent = `${getEffectiveVariations()} tonos`;
   }
 
-  // Aviso de opciones avanzadas en escritorio (solo visible en teléfono)
-  const phoneNoticeText = document.getElementById("phoneDesktopNoticeText");
-  if (phoneNoticeText) {
-    const nextMsg = isMulti
-      ? (phoneNoticeText.dataset.multiseedMsg || phoneNoticeText.textContent)
-      : (phoneNoticeText.dataset.palettesMsg || phoneNoticeText.textContent);
-    if (nextMsg) phoneNoticeText.textContent = nextMsg;
-  }
-
-  // Limpieza y recalibración del sidebar sticky (sidebar.js) y drawer hamburguesa (hamburgerMenu.js) al alternar estudio
+  // Limpieza y recalibración del sidebar sticky (sidebar.js) y drawer (drawer.js) al alternar estudio
   const studioSidebar = document.getElementById("studioSidebar");
   if (studioSidebar) {
     if (isMulti) {
-      document.body?.classList.remove("studio-drawer-ready");
-      if (window.__fmeHamburgerMenuController && typeof window.__fmeHamburgerMenuController.closeAll === "function") {
-        window.__fmeHamburgerMenuController.closeAll(true);
+      if (window.__fmeDrawerController && typeof window.__fmeDrawerController.close === "function") {
+        window.__fmeDrawerController.close();
       }
       studioSidebar.style.removeProperty("position");
       studioSidebar.style.removeProperty("top");
@@ -223,11 +202,13 @@ export function syncWorkspaceUiShell() {
 export function setActiveWorkspace(workspace, options = {}) {
   const next = workspace === "multi-seed" ? "multi-seed" : "palettes";
   closeColorPicker();
+  closeGradientEditor();
   state.activeWorkspace = next;
   syncWorkspaceMirrors();
   syncWorkspaceUiShell();
   syncPickerFromColor(state.currentColor);
   renderHarmonies({ skipHistory: !!options.skipHistory });
+  refreshFloatingScrolls(document);
 }
 
 /**
@@ -315,28 +296,30 @@ export function renderHeroSeed(options = {}) {
 
   if (baseColorLabel) {
     if (state.activeWorkspace === "multi-seed") {
-      baseColorLabel.textContent = `${state.multi.seeds.length} semillas · ${state.multi.seeds[0]?.hex || activeHex}`;
+      baseColorLabel.textContent = `${state.multi.seeds.length} semillas (${state.multi.seeds[0]?.hex || activeHex})`;
     } else {
       baseColorLabel.textContent = isPureBlackOrWhite ? `${activeHex} (Neutro)` : activeHex;
     }
   }
   if (quickColorTrigger) {
     quickColorTrigger.style.backgroundColor = activeHex;
-    quickColorTrigger.style.boxShadow = `0 0 14px ${activeHex}88`;
   }
   if (quickColorCircle) {
     quickColorCircle.style.backgroundColor = activeHex;
   }
 
+  const singleSeedHex = state.single.hex || activeHex;
   const tabletSeedSwatch = document.getElementById("tabletSeedTabSwatch");
-  const tabletSeedToggle = document.getElementById("tabletStudioMenuToggle");
   if (tabletSeedSwatch) {
-    const singleSeedHex = state.single.hex || activeHex;
     tabletSeedSwatch.style.backgroundColor = singleSeedHex;
-    tabletSeedSwatch.style.boxShadow = `0 0 0 2px rgba(0, 0, 0, 0.28), 0 0 14px ${singleSeedHex}88`;
-    if (tabletSeedToggle) {
-      tabletSeedToggle.setAttribute("title", `Abrir menú del estudio (${singleSeedHex})`);
-    }
+  }
+  const mobileQuickDot = document.getElementById("mobileQuickSeedDot");
+  const mobileQuickHex = document.getElementById("mobileQuickSeedHex");
+  if (mobileQuickDot) {
+    mobileQuickDot.style.backgroundColor = singleSeedHex;
+  }
+  if (mobileQuickHex) {
+    mobileQuickHex.textContent = singleSeedHex;
   }
 
   if (clearPinnedBtn) {
@@ -365,13 +348,20 @@ export function renderHeroSeed(options = {}) {
  * @returns {HTMLButtonElement}
  */
 function createColorCard(colorObj, isColumnDisabled, index, animMode = null, harmonyKey = "") {
+  const prefersReducedMotion =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   const card = document.createElement("button");
   card.type = "button";
-  card.className = "color-card";
-  if (animMode === "initial") {
-    card.classList.add("card-initial-appear");
-  } else if (animMode === "add") {
-    card.classList.add("card-animate-in");
+  card.className = "color-card focus-ring6";
+  if (!prefersReducedMotion) {
+    if (animMode === "initial") {
+      card.classList.add("card-initial-appear");
+    } else if (animMode === "add") {
+      card.classList.add("card-animate-in");
+    }
   }
 
   const lockKey = harmonyKey ? `${harmonyKey}:${index}` : "";
@@ -396,9 +386,9 @@ function createColorCard(colorObj, isColumnDisabled, index, animMode = null, har
   card.dataset.formattedColor = formatted;
   card.dataset.hex = effectiveColor.hex;
   card.innerHTML = `
-    <span class="color-value font-mono">${formatted}</span>
-    <span class="copy-hint bold600">${isColumnDisabled ? "Inactiva" : "Copiar"}</span>
-    <span class="card-wcag-badge" title="Ratio WCAG: ${wcag.ratio}:1 (${wcag.level})">${wcag.level}</span>
+    <span class="color-value font-mono tabular-nums">${formatted}</span>
+    <span class="copy-hint medium">${isColumnDisabled ? "Inactiva" : "Copiar"}</span>
+    <span class="card-wcag-badge font-mono tabular-nums" title="Ratio WCAG: ${wcag.ratio}:1 (${wcag.level})">${wcag.level}</span>
   `;
 
   bindCopyFeedback(card, () => card.dataset.formattedColor || formatted, {
@@ -481,6 +471,7 @@ export function renderExtendedPalettes(harmonyData = null) {
   }
 
   if (gradientsGrid) {
+    closeGradientEditor();
     if (gradientsTitle) {
       gradientsTitle.textContent = isMulti ? "Gradientes Multi-Semilla" : "Gradientes Armónicos";
     }
@@ -578,8 +569,513 @@ function computeEffectiveGradientStops(grad, custom) {
 }
 
 /**
- * Construye una tarjeta interactiva de gradiente con todos los controles unificados
- * dentro de un solo contenedor flotante en la parte inferior.
+ * Estado del menú flotante de edición de gradientes (#gradientEditorPopover).
+ */
+const gradientEditorState = {
+  isOpen: false,
+  activeCard: null,
+  activeTrigger: null,
+  activeGrad: null,
+  activeCustom: null,
+  onUpdate: null,
+  onFlashFocus: null,
+  listenersBound: false,
+  repositionRaf: 0
+};
+
+/**
+ * Iconos SVG compactos compartidos entre tarjetas y menú flotante de gradientes.
+ */
+const GRADIENT_ICONS = {
+  edit: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>`,
+  cycleAngle: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>`,
+  rotateLeft: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>`,
+  rotateRight: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>`,
+  reverse: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 2 21 6 17 10"/><path d="M3 6h18"/><polyline points="7 22 3 18 7 14"/><path d="M21 18H3"/></svg>`,
+  reset: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>`,
+  close: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
+};
+
+/**
+ * Crea (si aún no existe) el popover flotante global para editar gradientes.
+ *
+ * @returns {HTMLElement} Elemento popover montado en document.body.
+ */
+function ensureGradientEditorPopover() {
+  let popover = document.getElementById("gradientEditorPopover");
+  if (popover) return popover;
+
+  popover = document.createElement("div");
+  popover.id = "gradientEditorPopover";
+  popover.className = "gradient-editor-popover back1 border4 br16";
+  popover.style.display = "none";
+  popover.setAttribute("role", "dialog");
+  popover.setAttribute("aria-label", "Editar gradiente");
+  document.body.appendChild(popover);
+
+  if (!gradientEditorState.listenersBound) {
+    gradientEditorState.listenersBound = true;
+
+    document.addEventListener("pointerdown", (e) => {
+      if (!gradientEditorState.isOpen) return;
+      const el = document.getElementById("gradientEditorPopover");
+      if (!el || el.style.display === "none") return;
+      if (el.contains(e.target)) return;
+      if (e.target.closest('[data-grad-action="open-editor"]')) return;
+      closeGradientEditor();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && gradientEditorState.isOpen) {
+        const triggerToRestore = gradientEditorState.activeTrigger;
+        closeGradientEditor();
+        triggerToRestore?.focus?.();
+      }
+    });
+
+    const scheduleGradientReposition = () => {
+      if (!gradientEditorState.isOpen || gradientEditorState.repositionRaf) return;
+      gradientEditorState.repositionRaf = requestAnimationFrame(() => {
+        gradientEditorState.repositionRaf = 0;
+        positionGradientEditor();
+      });
+    };
+    window.addEventListener("resize", scheduleGradientReposition, { passive: true });
+    window.addEventListener("scroll", scheduleGradientReposition, { passive: true });
+    window.addEventListener("orientationchange", scheduleGradientReposition, { passive: true });
+  }
+
+  return popover;
+}
+
+/**
+ * Posiciona el menú flotante de gradiente siempre fuera de la tarjeta en edición
+ * (preferentemente a la derecha o izquierda en desktop/tablet, o debajo/arriba sin
+ * solapar nunca el lienzo cromático del gradiente).
+ *
+ * @param {{ allowScrollAdjust?: boolean }} [options]
+ */
+function positionGradientEditor({ allowScrollAdjust = false } = {}) {
+  const popover = document.getElementById("gradientEditorPopover");
+  const card = gradientEditorState.activeCard;
+  if (!popover || !card || !gradientEditorState.isOpen) return;
+
+  if (!document.body.contains(card)) {
+    closeGradientEditor();
+    return;
+  }
+
+  const MARGIN = 12;
+  const GAP = 12;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const cardRect = card.getBoundingClientRect();
+
+  const maxW = Math.min(308, Math.max(248, vw - MARGIN * 2));
+  popover.style.maxWidth = `${maxW}px`;
+
+  const popWidth = popover.offsetWidth || maxW;
+  const popHeight = popover.offsetHeight || 290;
+
+  // Si la tarjeta salió por completo del área visible al desplazarse, cierra limpio
+  if (cardRect.bottom < -popHeight - 80 || cardRect.top > vh + 80) {
+    closeGradientEditor();
+    return;
+  }
+
+  const navEl = document.querySelector(".coloristia-nav");
+  const navBottom = navEl ? Math.max(0, navEl.getBoundingClientRect().bottom) : 0;
+  const safeTop = (vh - navBottom - MARGIN * 2 >= popHeight) ? (navBottom + MARGIN) : MARGIN;
+  const safeBottom = vh - MARGIN;
+
+  const spaceRight = vw - cardRect.right - MARGIN;
+  const spaceLeft = cardRect.left - MARGIN;
+  const spaceBelow = vh - cardRect.bottom - MARGIN;
+  const spaceAbove = cardRect.top - safeTop;
+
+  const cardCenterX = cardRect.left + cardRect.width / 2;
+  const cardCenterY = cardRect.top + cardRect.height / 2;
+
+  popover.classList.remove("is-right", "is-left", "is-below", "is-above");
+
+  // 1) Prioridad Desktop/Tablet: al costado derecho o izquierdo de la tarjeta (0% solapamiento)
+  if (spaceRight >= popWidth + GAP || spaceLeft >= popWidth + GAP) {
+    const placeRight = spaceRight >= popWidth + GAP;
+    const left = placeRight ? (cardRect.right + GAP) : (cardRect.left - popWidth - GAP);
+    const maxTop = Math.max(safeTop, safeBottom - popHeight);
+    const top = Math.max(safeTop, Math.min(maxTop, cardCenterY - popHeight / 2));
+    const arrowY = Math.round(Math.max(24, Math.min(popHeight - 24, cardCenterY - top)));
+
+    popover.style.position = "fixed";
+    popover.style.left = `${Math.round(left)}px`;
+    popover.style.top = `${Math.round(top)}px`;
+    popover.style.setProperty("--grad-arrow-y", `${arrowY}px`);
+    popover.classList.add(placeRight ? "is-right" : "is-left");
+    return;
+  }
+
+  const centeredLeft = Math.max(MARGIN, Math.min(vw - MARGIN - popWidth, cardCenterX - popWidth / 2));
+  const arrowX = Math.round(Math.max(24, Math.min(popWidth - 24, cardCenterX - centeredLeft)));
+  popover.style.setProperty("--grad-arrow-x", `${arrowX}px`);
+
+  // 2) Debajo completo de la tarjeta en viewport fijo (como el selector de semilla)
+  if (spaceBelow >= popHeight + GAP) {
+    popover.style.position = "fixed";
+    popover.style.left = `${Math.round(centeredLeft)}px`;
+    popover.style.top = `${Math.round(cardRect.bottom + GAP)}px`;
+    popover.classList.add("is-below");
+    return;
+  }
+
+  // 3) Encima completo de la tarjeta (sobre el borde superior, nunca tapando el gradiente)
+  if (spaceAbove >= popHeight + GAP) {
+    popover.style.position = "fixed";
+    popover.style.left = `${Math.round(centeredLeft)}px`;
+    popover.style.top = `${Math.round(cardRect.top - popHeight - GAP)}px`;
+    popover.classList.add("is-above");
+    return;
+  }
+
+  // 4) Fallback para móvil/ventanas bajas: en flujo absoluto justo debajo de la tarjeta (0% solapamiento)
+  const docTop = window.scrollY + cardRect.bottom + GAP;
+  const docLeft = window.scrollX + centeredLeft;
+  popover.style.position = "absolute";
+  popover.style.left = `${Math.round(docLeft)}px`;
+  popover.style.top = `${Math.round(docTop)}px`;
+  popover.classList.add("is-below");
+
+  if (allowScrollAdjust) {
+    const desiredScrollY = Math.max(0, window.scrollY + cardRect.top - navBottom - MARGIN);
+    window.scrollTo({ top: desiredScrollY, behavior: "smooth" });
+  }
+}
+
+/**
+ * Cierra el menú flotante de edición de gradiente.
+ */
+export function closeGradientEditor() {
+  const popover = document.getElementById("gradientEditorPopover");
+  if (popover) {
+    popover.style.display = "none";
+    popover.style.position = "fixed";
+    popover.classList.remove("is-right", "is-left", "is-below", "is-above");
+    popover.innerHTML = "";
+  }
+  if (gradientEditorState.activeTrigger) {
+    gradientEditorState.activeTrigger.setAttribute("aria-expanded", "false");
+    gradientEditorState.activeTrigger.classList.remove("is-open");
+  }
+  if (gradientEditorState.activeCard) {
+    gradientEditorState.activeCard.classList.remove("is-editing");
+  }
+  gradientEditorState.isOpen = false;
+  gradientEditorState.activeCard = null;
+  gradientEditorState.activeTrigger = null;
+  gradientEditorState.activeGrad = null;
+  gradientEditorState.activeCustom = null;
+  gradientEditorState.onUpdate = null;
+  gradientEditorState.onFlashFocus = null;
+}
+
+/**
+ * Abre o alterna el menú flotante de edición para una tarjeta de gradiente concreta.
+ *
+ * @param {Object} ctx Contexto de la tarjeta y callbacks de sincronización.
+ */
+function openGradientEditor(ctx) {
+  const { card, trigger, grad, custom, anglePresets, applyGradientView, flashRadialFocusDot } = ctx;
+
+  if (gradientEditorState.isOpen && gradientEditorState.activeTrigger === trigger) {
+    closeGradientEditor();
+    return;
+  }
+
+  closeColorPicker();
+  closeGradientEditor();
+
+  const popover = ensureGradientEditorPopover();
+  const isRadial = grad.type === "radial";
+  const radialPositions = [
+    { value: "center", label: "Centro" },
+    { value: "mid", label: "Intermedio" },
+    { value: "corner", label: "Esquina" }
+  ];
+
+  const initialStops = computeEffectiveGradientStops(grad, custom);
+
+  const orientationControlHtml = isRadial
+    ? `
+      <select class="select-control gradient-popover-select back3 border4 texto br8 x13 focus-ring6" data-grad-radial-pos="true" aria-label="Posición del foco radial">
+        ${radialPositions
+          .map((opt) => `<option value="${opt.value}"${custom.radialPosition === opt.value ? " selected" : ""}>${opt.label}</option>`)
+          .join("")}
+      </select>
+    `
+    : `
+      <select class="select-control gradient-popover-select back3 border4 texto br8 x13 focus-ring6" data-grad-angle-select="true" aria-label="Ángulo del gradiente">
+        ${anglePresets
+          .map((deg) => `<option value="${deg}"${custom.angle === deg ? " selected" : ""}>${deg}°</option>`)
+          .join("")}
+      </select>
+      <button type="button" class="gradient-pop-btn back2 border4 texto br8 pointer focus-ring6" data-grad-action="cycle-angle" title="Recorrer los 4 ángulos" aria-label="Recorrer los 4 ángulos">${GRADIENT_ICONS.cycleAngle}</button>
+    `;
+
+  const radialSliderHtml = isRadial
+    ? `
+      <div class="gradient-pop-slider-group gradient-radial-row">
+        <div class="flex-row center-between gap8">
+          <span class="x12 textc">Ángulo del foco</span>
+          <span class="gradient-degree-readout font-mono tabular-nums x12 medium texto" data-grad-radial-readout="true">${custom.radialAngle}°</span>
+        </div>
+        <input
+          type="range"
+          class="gradient-range-slider gradient-radial-slider"
+          data-grad-radial-angle="true"
+          min="0"
+          max="360"
+          step="1"
+          value="${custom.radialAngle}"
+          aria-label="Ángulo del foco radial en 360 grados"
+        >
+      </div>
+    `
+    : "";
+
+  const stopSlidersHtml = initialStops
+    .map(
+      (stop, idx) => `
+        <div class="gradient-pop-slider-group" data-stop-group="${idx}">
+          <div class="flex-row center-between gap8">
+            <span class="flex-row center-start gap6">
+              <span class="gradient-stop-swatch" data-stop-swatch="${idx}" style="background-color: ${stop.hex};" aria-hidden="true"></span>
+              <span class="font-mono tabular-nums x12 texto" data-stop-hex="${idx}">${stop.hex}</span>
+            </span>
+            <span class="font-mono tabular-nums x12 textc" data-stop-pct="${idx}">${stop.pos}%</span>
+          </div>
+          <input
+            type="range"
+            class="gradient-range-slider gradient-stop-slider"
+            data-stop-index="${idx}"
+            min="0"
+            max="100"
+            step="1"
+            value="${stop.pos}"
+            style="--stop-color: ${stop.hex}; --slider-pct: ${stop.pos}%;"
+            aria-label="Posición del color ${idx + 1}"
+          >
+        </div>
+      `
+    )
+    .join("");
+
+  popover.innerHTML = `
+    <div class="gradient-popover-header flex-row center-between gap8">
+      <div class="flex-column gap2 min-w0">
+        <strong class="gradient-popover-title texto x14 semibold truncate" data-grad-pop-title="true"></strong>
+        <span class="x12 textc">Ajusta dirección y paradas en vivo</span>
+      </div>
+      <div class="flex-row center-end gap6">
+        <button type="button" class="gradient-pop-btn gradient-reset-btn back2 border4 texto br8 pointer focus-ring6" data-grad-action="reset" title="Restablecer gradiente" aria-label="Restablecer gradiente">${GRADIENT_ICONS.reset}</button>
+        <button type="button" class="gradient-pop-btn back2 border4 texto br8 pointer focus-ring6" data-grad-action="close" title="Cerrar editor" aria-label="Cerrar editor">${GRADIENT_ICONS.close}</button>
+      </div>
+    </div>
+
+    <div class="gradient-panel-toolbar" role="toolbar" aria-label="Controles de dirección y orden de colores">
+      <div class="gradient-toolbar-group gradient-panel-left">
+        ${orientationControlHtml}
+      </div>
+      <div class="gradient-toolbar-group gradient-panel-right">
+        <button type="button" class="gradient-pop-btn back2 border4 texto br8 pointer focus-ring6" data-grad-action="rotate-left" title="Rotar colores a la izquierda" aria-label="Rotar colores a la izquierda">${GRADIENT_ICONS.rotateLeft}</button>
+        <button type="button" class="gradient-pop-btn back2 border4 texto br8 pointer focus-ring6" data-grad-action="rotate-right" title="Rotar colores a la derecha" aria-label="Rotar colores a la derecha">${GRADIENT_ICONS.rotateRight}</button>
+        <button type="button" class="gradient-pop-btn back2 border4 texto br8 pointer focus-ring6" data-grad-action="reverse" title="Invertir orden de colores" aria-label="Invertir orden de colores">${GRADIENT_ICONS.reverse}</button>
+      </div>
+    </div>
+
+    <div class="gradient-sliders-stack" aria-label="Deslizables de posición del gradiente">
+      ${radialSliderHtml}
+      ${stopSlidersHtml}
+    </div>
+
+    <div class="gradient-popover-footer flex-row center-between gap8 pt8 border-t-4">
+      <button type="button" class="btn-nav back2 border4 texto br8 x13 medium pointer flex-1 focus-ring6" data-grad-action="copy-css">Copiar CSS</button>
+      <button type="button" class="btn-primary back6 textw br8 border-none x13 medium pointer focus-ring6" data-grad-action="close">Listo</button>
+    </div>
+  `;
+
+  const popTitleEl = popover.querySelector('[data-grad-pop-title="true"]');
+  const resetBtn = popover.querySelector('[data-grad-action="reset"]');
+  const angleSelect = popover.querySelector('[data-grad-angle-select="true"]');
+  const cycleAngleBtn = popover.querySelector('[data-grad-action="cycle-angle"]');
+  const radialPosSelect = popover.querySelector('[data-grad-radial-pos="true"]');
+  const radialSlider = popover.querySelector('[data-grad-radial-angle="true"]');
+  const radialReadout = popover.querySelector('[data-grad-radial-readout="true"]');
+  const stopSliders = Array.from(popover.querySelectorAll("[data-stop-index]"));
+  const copyCssBtn = popover.querySelector('[data-grad-action="copy-css"]');
+
+  const syncPopoverView = (persist = false) => {
+    const { built, stops, modified } = applyGradientView(persist);
+
+    if (popTitleEl) popTitleEl.textContent = built.title;
+
+    if (angleSelect && angleSelect.value !== String(custom.angle)) {
+      angleSelect.value = String(custom.angle);
+    }
+    if (radialPosSelect && radialPosSelect.value !== custom.radialPosition) {
+      radialPosSelect.value = custom.radialPosition;
+    }
+    if (radialSlider) {
+      const radialPct = Math.round((custom.radialAngle / 360) * 100);
+      radialSlider.value = String(custom.radialAngle);
+      radialSlider.style.setProperty("--slider-pct", `${radialPct}%`);
+      radialSlider.closest(".gradient-radial-row")?.classList.toggle(
+        "is-centered",
+        custom.radialPosition === "center"
+      );
+    }
+    if (radialReadout) {
+      radialReadout.textContent = `${custom.radialAngle}°`;
+    }
+
+    stops.forEach((stop, idx) => {
+      const slider = stopSliders[idx];
+      if (!slider) return;
+      if (slider.value !== String(stop.pos)) {
+        slider.value = String(stop.pos);
+      }
+      slider.style.setProperty("--stop-color", stop.hex);
+      slider.style.setProperty("--slider-pct", `${stop.pos}%`);
+
+      const swatchEl = popover.querySelector(`[data-stop-swatch="${idx}"]`);
+      const hexEl = popover.querySelector(`[data-stop-hex="${idx}"]`);
+      const pctEl = popover.querySelector(`[data-stop-pct="${idx}"]`);
+      if (swatchEl) swatchEl.style.backgroundColor = stop.hex;
+      if (hexEl) hexEl.textContent = stop.hex;
+      if (pctEl) pctEl.textContent = `${stop.pos}%`;
+    });
+
+    if (resetBtn) {
+      resetBtn.classList.toggle("is-visible", modified);
+      resetBtn.disabled = !modified;
+    }
+  };
+
+  if (angleSelect) {
+    angleSelect.addEventListener("change", () => {
+      custom.angle = Number(angleSelect.value) || anglePresets[0];
+      syncPopoverView(true);
+    });
+  }
+
+  if (cycleAngleBtn) {
+    cycleAngleBtn.addEventListener("click", () => {
+      const currIdx = anglePresets.indexOf(custom.angle);
+      custom.angle = anglePresets[(currIdx + 1) % anglePresets.length];
+      syncPopoverView(true);
+    });
+  }
+
+  if (radialPosSelect) {
+    radialPosSelect.addEventListener("change", () => {
+      custom.radialPosition = radialPosSelect.value || "mid";
+      syncPopoverView(true);
+      flashRadialFocusDot(false);
+    });
+  }
+
+  if (radialSlider) {
+    radialSlider.addEventListener("pointerdown", () => flashRadialFocusDot(true));
+    radialSlider.addEventListener("input", () => {
+      if (custom.radialPosition === "center") {
+        custom.radialPosition = "mid";
+      }
+      custom.radialAngle = Number(radialSlider.value) || 0;
+      syncPopoverView(true);
+      flashRadialFocusDot(true);
+    });
+    const endRadialDrag = () => flashRadialFocusDot(false);
+    radialSlider.addEventListener("pointerup", endRadialDrag);
+    radialSlider.addEventListener("change", endRadialDrag);
+    radialSlider.addEventListener("blur", endRadialDrag);
+  }
+
+  stopSliders.forEach((slider) => {
+    const idx = Number(slider.dataset.stopIndex);
+    slider.addEventListener("input", () => {
+      custom.stopPositions[idx] = Math.max(0, Math.min(100, Number(slider.value) || 0));
+      syncPopoverView(true);
+    });
+  });
+
+  popover.querySelector('[data-grad-action="rotate-left"]')?.addEventListener("click", () => {
+    const len = (grad.stops || []).length || 1;
+    custom.rotationOffset = (custom.rotationOffset + 1) % len;
+    syncPopoverView(true);
+  });
+
+  popover.querySelector('[data-grad-action="rotate-right"]')?.addEventListener("click", () => {
+    const len = (grad.stops || []).length || 1;
+    custom.rotationOffset = (custom.rotationOffset - 1 + len) % len;
+    syncPopoverView(true);
+  });
+
+  popover.querySelector('[data-grad-action="reverse"]')?.addEventListener("click", () => {
+    custom.reversed = !custom.reversed;
+    syncPopoverView(true);
+  });
+
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      custom.angle = grad.angle ?? 135;
+      custom.radialAngle = grad.radialAngle ?? 315;
+      custom.radialPosition = grad.radialPosition ?? "mid";
+      custom.rotationOffset = 0;
+      custom.reversed = false;
+      custom.stopPositions = (grad.stops || []).map((s) => s.pos);
+      syncPopoverView(true);
+    });
+  }
+
+  if (copyCssBtn) {
+    copyCssBtn.addEventListener("click", () => {
+      const cssValue = `background: ${card.dataset.gradientCss || grad.css};`;
+      copyColorText(cssValue).then(() => {
+        const prev = copyCssBtn.textContent;
+        copyCssBtn.textContent = "¡Copiado!";
+        setTimeout(() => {
+          if (copyCssBtn.isConnected) copyCssBtn.textContent = prev;
+        }, 1200);
+      });
+    });
+  }
+
+  popover.querySelectorAll('[data-grad-action="close"]').forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const triggerToRestore = gradientEditorState.activeTrigger;
+      closeGradientEditor();
+      triggerToRestore?.focus?.();
+    });
+  });
+
+  gradientEditorState.isOpen = true;
+  gradientEditorState.activeCard = card;
+  gradientEditorState.activeTrigger = trigger;
+  gradientEditorState.activeGrad = grad;
+  gradientEditorState.activeCustom = custom;
+  gradientEditorState.onUpdate = syncPopoverView;
+  gradientEditorState.onFlashFocus = flashRadialFocusDot;
+
+  trigger.setAttribute("aria-expanded", "true");
+  trigger.classList.add("is-open");
+  card.classList.add("is-editing");
+
+  syncPopoverView(false);
+  popover.style.display = "flex";
+  positionGradientEditor({ allowScrollAdjust: true });
+}
+
+/**
+ * Construye una tarjeta limpia de gradiente que deja visible todo el lienzo cromático
+ * y delega la edición detallada al menú flotante #gradientEditorPopover.
  *
  * @param {Object} grad Especificación base del gradiente generada por colorMath.js.
  * @returns {HTMLElement} Elemento tarjeta listo para insertar en la grilla.
@@ -595,122 +1091,38 @@ function buildInteractiveGradientCard(grad) {
     custom.angle = anglePresets[0];
   }
 
-  const radialPositions = [
-    { value: "center", label: "Centro" },
-    { value: "mid", label: "Intermedio" },
-    { value: "corner", label: "Esquina" }
-  ];
-
   const card = document.createElement("div");
-  const initialStops = computeEffectiveGradientStops(grad, custom);
-  card.className = `gradient-preview-card flex-column w100 ar-square overflow-hidden pointer border4 border4-hover br12${initialStops.length >= 5 ? " has-many-stops" : ""}`;
+  card.className = "gradient-preview-card flex-column w100 ar-square overflow-hidden pointer border4 border4-hover br12";
   card.setAttribute("role", "button");
   card.tabIndex = 0;
-
-  // Iconos SVG compactos y consistentes con la proporción visual de Coloristia
-  const iconCycleAngle = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>`;
-  const iconRotateLeft = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>`;
-  const iconRotateRight = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>`;
-  const iconReverse = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 2 21 6 17 10"/><path d="M3 6h18"/><polyline points="7 22 3 18 7 14"/><path d="M21 18H3"/></svg>`;
-  const iconReset = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>`;
-
-  const orientationControlHtml = isRadial
-    ? `
-      <select class="gradient-select gradient-select-radial" data-grad-radial-pos="true" aria-label="Posición del foco radial">
-        ${radialPositions
-          .map(
-            (opt) => `<option value="${opt.value}"${custom.radialPosition === opt.value ? " selected" : ""}>${opt.label}</option>`
-          )
-          .join("")}
-      </select>
-    `
-    : `
-      <select class="gradient-select" data-grad-angle-select="true" aria-label="Ángulo del gradiente">
-        ${anglePresets
-          .map(
-            (deg) => `<option value="${deg}"${custom.angle === deg ? " selected" : ""}>${deg}°</option>`
-          )
-          .join("")}
-      </select>
-      <button type="button" class="gradient-ctrl-btn gradient-cycle-btn" data-grad-action="cycle-angle" title="Recorrer los 4 ángulos" aria-label="Recorrer los 4 ángulos">${iconCycleAngle}</button>
-    `;
-
-  const radialSliderHtml = isRadial
-    ? `
-      <label class="gradient-slider-row gradient-radial-row" title="Rotar foco radial en 360°">
-        <input
-          type="range"
-          class="gradient-range-slider gradient-radial-slider"
-          data-grad-radial-angle="true"
-          min="0"
-          max="360"
-          step="1"
-          value="${custom.radialAngle}"
-          aria-label="Ángulo del foco radial en 360 grados"
-        >
-        <span class="gradient-degree-readout font-mono" data-grad-radial-readout="true">${custom.radialAngle}°</span>
-      </label>
-    `
-    : "";
-
-  const stopSlidersHtml = initialStops
-    .map(
-      (stop, idx) => `
-        <label class="gradient-slider-row gradient-color-slider-row" title="Posición del color ${idx + 1} (${stop.hex})">
-          <input
-            type="range"
-            class="gradient-range-slider gradient-stop-slider"
-            data-stop-index="${idx}"
-            min="0"
-            max="100"
-            step="1"
-            value="${stop.pos}"
-            style="--stop-color: ${stop.hex}; --slider-pct: ${stop.pos}%;"
-            aria-label="Posición del color ${idx + 1}"
-          >
-        </label>
-      `
-    )
-    .join("");
 
   card.innerHTML = `
     ${isRadial ? `<span class="gradient-radial-focus-dot" aria-hidden="true"></span>` : ""}
     <div class="gradient-card-top">
-      <button type="button" class="copy-hint bold600" title="Copiar CSS del gradiente">Copiar</button>
+      <button type="button" class="copy-hint bold600 focus-ring6" title="Copiar CSS del gradiente">Copiar</button>
     </div>
-    <div class="gradient-floating-panel">
-      <div class="gradient-panel-toolbar" role="toolbar" aria-label="Controles de dirección y orden de colores">
-        <div class="gradient-toolbar-group gradient-panel-left">
-          ${orientationControlHtml}
-        </div>
-        <div class="gradient-toolbar-group gradient-panel-right">
-          <button type="button" class="gradient-ctrl-btn" data-grad-action="rotate-left" title="Rotar colores a la izquierda" aria-label="Rotar colores a la izquierda">${iconRotateLeft}</button>
-          <button type="button" class="gradient-ctrl-btn" data-grad-action="rotate-right" title="Rotar colores a la derecha" aria-label="Rotar colores a la derecha">${iconRotateRight}</button>
-          <button type="button" class="gradient-ctrl-btn" data-grad-action="reverse" title="Invertir orden de colores" aria-label="Invertir orden de colores">${iconReverse}</button>
-          <button type="button" class="gradient-ctrl-btn gradient-reset-btn" data-grad-action="reset" title="Restablecer gradiente" aria-label="Restablecer gradiente">${iconReset}</button>
-        </div>
+    <div class="gradient-card-footer">
+      <div class="gradient-preview-meta min-w0" title="Haz clic para copiar el CSS">
+        <span class="gradient-preview-title medium truncate"></span>
+        <span class="gradient-preview-css font-mono truncate"></span>
       </div>
-      <div class="gradient-sliders-stack" aria-label="Deslizables de posición del gradiente">
-        ${radialSliderHtml}
-        ${stopSlidersHtml}
-      </div>
-      <div class="gradient-preview-meta" title="Haz clic para copiar el CSS">
-        <span class="gradient-preview-title bold600"></span>
-        <span class="gradient-preview-css font-mono"></span>
-      </div>
+      <button
+        type="button"
+        class="gradient-edit-btn focus-ring6"
+        data-grad-action="open-editor"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+      >
+        ${GRADIENT_ICONS.edit}
+        <span>Editar gradiente</span>
+      </button>
     </div>
   `;
 
   const titleEl = card.querySelector(".gradient-preview-title");
   const cssEl = card.querySelector(".gradient-preview-css");
   const focusDotEl = card.querySelector(".gradient-radial-focus-dot");
-  const resetBtn = card.querySelector('[data-grad-action="reset"]');
-  const angleSelect = card.querySelector('[data-grad-angle-select="true"]');
-  const cycleAngleBtn = card.querySelector('[data-grad-action="cycle-angle"]');
-  const radialPosSelect = card.querySelector('[data-grad-radial-pos="true"]');
-  const radialSlider = card.querySelector('[data-grad-radial-angle="true"]');
-  const radialReadout = card.querySelector('[data-grad-radial-readout="true"]');
-  const stopSliders = Array.from(card.querySelectorAll("[data-stop-index]"));
+  const editBtn = card.querySelector('[data-grad-action="open-editor"]');
 
   let focusFadeTimer = null;
   const flashRadialFocusDot = (keepVisible = false) => {
@@ -752,45 +1164,9 @@ function buildInteractiveGradientCard(grad) {
       focusDotEl.style.top = `${clampedY}%`;
     }
 
-    if (angleSelect && angleSelect.value !== String(custom.angle)) {
-      angleSelect.value = String(custom.angle);
-    }
-
-    if (radialPosSelect && radialPosSelect.value !== custom.radialPosition) {
-      radialPosSelect.value = custom.radialPosition;
-    }
-
-    if (radialSlider) {
-      const radialPct = Math.round((custom.radialAngle / 360) * 100);
-      radialSlider.value = String(custom.radialAngle);
-      radialSlider.style.setProperty("--slider-pct", `${radialPct}%`);
-      radialSlider.closest(".gradient-radial-row")?.classList.toggle(
-        "is-centered",
-        custom.radialPosition === "center"
-      );
-    }
-    if (radialReadout) {
-      radialReadout.textContent = `${custom.radialAngle}°`;
-    }
-
-    stops.forEach((stop, idx) => {
-      const slider = stopSliders[idx];
-      if (!slider) return;
-      if (slider.value !== String(stop.pos)) {
-        slider.value = String(stop.pos);
-      }
-      slider.style.setProperty("--stop-color", stop.hex);
-      slider.style.setProperty("--slider-pct", `${stop.pos}%`);
-      const row = slider.closest(".gradient-slider-row");
-      if (row) {
-        row.title = `Posición del color ${idx + 1} (${stop.hex})`;
-      }
-    });
-
     const modified = isGradientCustomized(grad, custom);
-    if (resetBtn) {
-      resetBtn.classList.toggle("is-visible", modified);
-      resetBtn.disabled = !modified;
+    if (editBtn) {
+      editBtn.classList.toggle("is-customized", modified);
     }
 
     if (persist) {
@@ -808,100 +1184,22 @@ function buildInteractiveGradientCard(grad) {
         gradientCustomState.delete(stateKey);
       }
     }
+
+    return { built, stops, modified };
   };
 
-  // Evita que interactuar con selects o barras dispare la copia de la tarjeta
-  card.querySelector(".gradient-panel-toolbar")?.addEventListener("click", (e) => e.stopPropagation());
-  card.querySelector(".gradient-sliders-stack")?.addEventListener("click", (e) => e.stopPropagation());
-
-  if (angleSelect) {
-    angleSelect.addEventListener("pointerdown", (e) => e.stopPropagation());
-    angleSelect.addEventListener("change", (e) => {
+  if (editBtn) {
+    editBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      custom.angle = Number(angleSelect.value) || anglePresets[0];
-      applyGradientView(true);
-    });
-  }
-
-  if (cycleAngleBtn) {
-    cycleAngleBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const currIdx = anglePresets.indexOf(custom.angle);
-      custom.angle = anglePresets[(currIdx + 1) % anglePresets.length];
-      applyGradientView(true);
-    });
-  }
-
-  if (radialPosSelect) {
-    radialPosSelect.addEventListener("pointerdown", (e) => e.stopPropagation());
-    radialPosSelect.addEventListener("change", (e) => {
-      e.stopPropagation();
-      custom.radialPosition = radialPosSelect.value || "mid";
-      applyGradientView(true);
-      flashRadialFocusDot(false);
-    });
-  }
-
-  if (radialSlider) {
-    radialSlider.addEventListener("pointerdown", (e) => {
-      e.stopPropagation();
-      flashRadialFocusDot(true);
-    });
-    radialSlider.addEventListener("input", (e) => {
-      e.stopPropagation();
-      if (custom.radialPosition === "center") {
-        custom.radialPosition = "mid";
-      }
-      custom.radialAngle = Number(radialSlider.value) || 0;
-      applyGradientView(true);
-      flashRadialFocusDot(true);
-    });
-    const endRadialDrag = () => flashRadialFocusDot(false);
-    radialSlider.addEventListener("pointerup", endRadialDrag);
-    radialSlider.addEventListener("change", endRadialDrag);
-    radialSlider.addEventListener("blur", endRadialDrag);
-  }
-
-  stopSliders.forEach((slider) => {
-    const idx = Number(slider.dataset.stopIndex);
-    slider.addEventListener("pointerdown", (e) => e.stopPropagation());
-    slider.addEventListener("input", (e) => {
-      e.stopPropagation();
-      custom.stopPositions[idx] = Math.max(0, Math.min(100, Number(slider.value) || 0));
-      applyGradientView(true);
-    });
-  });
-
-  card.querySelector('[data-grad-action="rotate-left"]')?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const len = (grad.stops || []).length || 1;
-    custom.rotationOffset = (custom.rotationOffset + 1) % len;
-    applyGradientView(true);
-  });
-
-  card.querySelector('[data-grad-action="rotate-right"]')?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const len = (grad.stops || []).length || 1;
-    custom.rotationOffset = (custom.rotationOffset - 1 + len) % len;
-    applyGradientView(true);
-  });
-
-  card.querySelector('[data-grad-action="reverse"]')?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    custom.reversed = !custom.reversed;
-    applyGradientView(true);
-  });
-
-  if (resetBtn) {
-    resetBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      custom.angle = grad.angle ?? 135;
-      custom.radialAngle = grad.radialAngle ?? 315;
-      custom.radialPosition = grad.radialPosition ?? "mid";
-      custom.rotationOffset = 0;
-      custom.reversed = false;
-      custom.stopPositions = (grad.stops || []).map((s) => s.pos);
-      applyGradientView(true);
+      openGradientEditor({
+        card,
+        trigger: editBtn,
+        grad,
+        custom,
+        anglePresets,
+        applyGradientView,
+        flashRadialFocusDot
+      });
     });
   }
 
@@ -914,7 +1212,7 @@ function buildInteractiveGradientCard(grad) {
 
   applyGradientView(false);
   bindCopyFeedback(card, () => `background: ${card.dataset.gradientCss || grad.css};`, {
-    ignoreSelector: ".gradient-panel-toolbar, .gradient-sliders-stack, .gradient-ctrl-btn, select, option, input, label"
+    ignoreSelector: '.gradient-edit-btn, [data-grad-action="open-editor"]'
   });
 
   return card;
@@ -1873,7 +2171,7 @@ export function syncPickerUI() {
 
   // Sliders OKLCH visibles cuando el motor o el formato es OKLCH (solo tablet/escritorio; teléfono mantiene vista básica)
   if (oklchGroup) {
-    const showOklch = !isPhoneViewport() && (state.colorEngine === "oklch" || state.colorSystem === "oklch" || can("engine.oklch"));
+    const showOklch = state.colorEngine === "oklch" || state.colorSystem === "oklch" || can("engine.oklch");
     oklchGroup.style.display = showOklch ? "flex" : "none";
     if (showOklch && oklchLTrack && oklchLHandle && oklchCTrack && oklchCHandle) {
       const lch = hexToOklch(state.currentColor) || { L: 0.55, C: 0.16, h: pickerState.h };
@@ -1922,122 +2220,92 @@ export function positionColorPicker(triggerEl, options = {}) {
   const popover = document.getElementById("coloristiaPickerPopover");
   if (!popover || !triggerEl) return;
 
+  // Monta el popover directamente en document.body (position: fixed) para que ningún
+  // contenedor padre (drawer, sidebar, hero-seed-container) con overflow lo recorte jamás.
+  if (popover.parentElement !== document.body) {
+    document.body.appendChild(popover);
+  }
+
   const isSeedTrigger =
     triggerEl.id === "heroColorSwatch" ||
     triggerEl.id === "heroColorLabel" ||
     Boolean(triggerEl.closest(".hero-seed-item"));
 
-  const VIEWPORT_MARGIN = 12;
-  const GAP_Y = 12;
+  const anchorEl = isSeedTrigger
+    ? (
+        (triggerEl.isConnected && triggerEl.closest(".hero-seed-item")) ||
+        document.querySelector(".hero-seed-item.is-active-seed") ||
+        document.getElementById("heroDefaultSeedItem") ||
+        triggerEl
+      )
+    : triggerEl;
 
-  if (isSeedTrigger) {
-    const heroContainer = document.querySelector(".hero-seed-container");
-    if (!heroContainer) return;
-
-    const seedItem =
-      (triggerEl.isConnected && triggerEl.closest(".hero-seed-item")) ||
-      heroContainer.querySelector(".hero-seed-item.is-active-seed") ||
-      document.getElementById("heroDefaultSeedItem") ||
-      triggerEl;
-
-    if (popover.parentElement !== heroContainer) {
-      heroContainer.appendChild(popover);
-    }
-
-    let boundLeft = VIEWPORT_MARGIN;
-    let boundRight = window.innerWidth - VIEWPORT_MARGIN;
-    let activeDrawerScrollEl = null;
-
-    const sidebarInner = heroContainer.closest(".studio-sidebar-inner");
-    if (sidebarInner) {
-      const sbStyle = window.getComputedStyle(sidebarInner);
-      if (sbStyle.display !== "contents" && sbStyle.overflowX !== "visible") {
-        const sbRect = sidebarInner.getBoundingClientRect();
-        if (sbRect.width > 0) {
-          boundLeft = Math.max(boundLeft, sbRect.left + 8);
-          boundRight = Math.min(boundRight, sbRect.right - 8);
-          activeDrawerScrollEl = sidebarInner;
-        }
-      }
-    }
-
-    const availableWidth = Math.max(220, Math.floor(boundRight - boundLeft));
-    popover.style.maxWidth = `${Math.min(310, availableWidth)}px`;
-
-    const popoverWidth = popover.offsetWidth || Math.min(310, availableWidth);
-    const popoverHeight = popover.offsetHeight || 360;
-    const heroRect = heroContainer.getBoundingClientRect();
-    const anchorRect = seedItem.getBoundingClientRect();
-
-    const topInHero = Math.round(anchorRect.bottom - heroRect.top - heroContainer.clientTop + GAP_Y);
-    const anchorCenterX = anchorRect.left + anchorRect.width / 2;
-    const desiredLeftViewport = anchorCenterX - popoverWidth / 2;
-    const maxLeftViewport = Math.max(boundLeft, boundRight - popoverWidth);
-    const clampedLeftViewport = Math.max(boundLeft, Math.min(desiredLeftViewport, maxLeftViewport));
-    const leftInHero = Math.round(clampedLeftViewport - (heroRect.left + heroContainer.clientLeft));
-    const arrowX = Math.round(Math.max(22, Math.min(popoverWidth - 22, anchorCenterX - clampedLeftViewport)));
-
-    popover.style.top = `${topInHero}px`;
-    popover.style.left = `${leftInHero}px`;
-    popover.style.right = "auto";
-    popover.style.transform = "";
-    popover.style.setProperty("--picker-arrow-x", `${arrowX}px`);
-
-    if (options.scrollIntoView) {
-      const popoverBottomViewport = heroRect.top + heroContainer.clientTop + topInHero + popoverHeight;
-      if (activeDrawerScrollEl) {
-        const sbRect = activeDrawerScrollEl.getBoundingClientRect();
-        const headerEl = activeDrawerScrollEl.querySelector(".studio-drawer-header");
-        const headerH = headerEl ? headerEl.offsetHeight : 0;
-        const overflowBottom = popoverBottomViewport - (sbRect.bottom - 12);
-        if (overflowBottom > 4) {
-          const maxSafeDown = Math.max(0, anchorRect.top - (sbRect.top + headerH + 8));
-          const deltaY = Math.min(overflowBottom, maxSafeDown);
-          if (deltaY > 4) {
-            activeDrawerScrollEl.scrollBy({ top: Math.round(deltaY), behavior: "smooth" });
-          }
-        }
-      } else {
-        const overflowBottom = popoverBottomViewport - (window.innerHeight - 16);
-        if (overflowBottom > 4) {
-          const maxSafeDown = Math.max(0, anchorRect.top - 16);
-          const deltaY = Math.min(overflowBottom, maxSafeDown);
-          if (deltaY > 4) {
-            window.scrollBy({ top: Math.round(deltaY), behavior: "smooth" });
-          }
-        }
-      }
-    }
+  if (!anchorEl || !document.body.contains(anchorEl)) {
+    closeColorPicker();
     return;
   }
 
-  const parent = triggerEl.parentElement || triggerEl;
-  parent.style.position = "relative";
-  if (popover.parentElement !== parent) {
-    parent.appendChild(popover);
+  const VIEWPORT_MARGIN = 12;
+  const GAP_Y = 10;
+  const anchorRect = anchorEl.getBoundingClientRect();
+
+  // Si al hacer scroll la semilla salió por completo del viewport, cierra limpio
+  if (!options.scrollIntoView && (anchorRect.bottom < -24 || anchorRect.top > window.innerHeight + 24)) {
+    closeColorPicker();
+    return;
   }
 
-  const availableWidth = Math.max(220, window.innerWidth - VIEWPORT_MARGIN * 2);
-  popover.style.maxWidth = `${Math.min(310, availableWidth)}px`;
+  const availableWidth = Math.max(240, window.innerWidth - VIEWPORT_MARGIN * 2);
+  popover.style.maxWidth = `${Math.min(308, availableWidth)}px`;
 
-  const popoverWidth = popover.offsetWidth || Math.min(310, availableWidth);
-  const parentRect = parent.getBoundingClientRect();
-  const triggerRect = triggerEl.getBoundingClientRect();
-  const topInParent = Math.round(triggerRect.bottom - parentRect.top - parent.clientTop + GAP_Y);
-  const anchorCenterX = triggerRect.left + triggerRect.width / 2;
+  const popoverWidth = popover.offsetWidth || Math.min(308, availableWidth);
+  const popoverHeight = popover.offsetHeight || 390;
+
+  // Siempre ubicado directamente debajo de su semilla / disparador
+  const topViewport = Math.round(anchorRect.bottom + GAP_Y);
+  const anchorCenterX = anchorRect.left + anchorRect.width / 2;
   const desiredLeftViewport = anchorCenterX - popoverWidth / 2;
   const clampedLeftViewport = Math.max(
     VIEWPORT_MARGIN,
     Math.min(desiredLeftViewport, window.innerWidth - VIEWPORT_MARGIN - popoverWidth)
   );
-  const leftInParent = Math.round(clampedLeftViewport - (parentRect.left + parent.clientLeft));
   const arrowX = Math.round(Math.max(22, Math.min(popoverWidth - 22, anchorCenterX - clampedLeftViewport)));
 
-  popover.style.top = `${topInParent}px`;
-  popover.style.left = `${leftInParent}px`;
+  popover.style.top = `${topViewport}px`;
+  popover.style.left = `${Math.round(clampedLeftViewport)}px`;
   popover.style.right = "auto";
+  popover.style.bottom = "auto";
   popover.style.transform = "";
   popover.style.setProperty("--picker-arrow-x", `${arrowX}px`);
+
+  // Si queda parcialmente debajo del borde inferior del viewport, desplaza suavemente
+  // para mantenerlo siempre debajo de la semilla y 100% visible sin recortes.
+  if (options.scrollIntoView) {
+    const popoverBottomViewport = topViewport + popoverHeight;
+    const overflowBottom = popoverBottomViewport - (window.innerHeight - 16);
+    if (overflowBottom > 4) {
+      const sidebarDrawer = anchorEl.closest(".studio-sidebar.fme-drawer");
+      const isScrollableDrawer =
+        sidebarDrawer &&
+        window.getComputedStyle(sidebarDrawer).overflowY !== "visible" &&
+        sidebarDrawer.scrollHeight > sidebarDrawer.clientHeight + 4;
+
+      if (isScrollableDrawer) {
+        const sbRect = sidebarDrawer.getBoundingClientRect();
+        const maxSafeDown = Math.max(0, anchorRect.top - (sbRect.top + 16));
+        const deltaY = Math.min(overflowBottom, maxSafeDown);
+        if (deltaY > 4) {
+          sidebarDrawer.scrollBy({ top: Math.round(deltaY), behavior: "smooth" });
+        }
+      } else {
+        const maxSafeDown = Math.max(0, anchorRect.top - 72);
+        const deltaY = Math.min(overflowBottom, maxSafeDown);
+        if (deltaY > 4) {
+          window.scrollBy({ top: Math.round(deltaY), behavior: "smooth" });
+        }
+      }
+    }
+  }
 }
 
 /**
@@ -2067,6 +2335,7 @@ export function openColorPicker(triggerEl) {
   const popover = document.getElementById("coloristiaPickerPopover");
   if (!popover) return;
 
+  closeGradientEditor();
   pickerState.activeTrigger = triggerEl;
   pickerState.isOpen = true;
 
@@ -2260,7 +2529,13 @@ function initCustomPickerEvents() {
     const popover = document.getElementById("coloristiaPickerPopover");
     if (!popover || popover.style.display === "none") return;
     if (popover.contains(e.target)) return;
-    if (e.target.closest(".hero-seed-item") || e.target.closest("#quickColorTrigger")) return;
+    if (
+      e.target.closest(".hero-seed-item") ||
+      e.target.closest("#quickColorTrigger") ||
+      e.target.closest("#mobileQuickSeedBtn")
+    ) {
+      return;
+    }
     closeColorPicker();
   });
 
@@ -2277,7 +2552,9 @@ function initCustomPickerEvents() {
     });
   };
   window.addEventListener("resize", schedulePickerReposition, { passive: true });
+  window.addEventListener("scroll", schedulePickerReposition, { passive: true });
   window.addEventListener("orientationchange", schedulePickerReposition, { passive: true });
+  document.getElementById("studioSidebar")?.addEventListener("scroll", schedulePickerReposition, { passive: true });
 }
 
 /**
@@ -2287,6 +2564,26 @@ export function initColoristia() {
   if (window.__coloristiaInitialized) return;
   window.__coloristiaInitialized = true;
   syncCsrfFields();
+
+  // Migrar preferencia legada 'coloristia-theme' -> 'fme-theme' (clave sincrónica anti-FOUC del framework)
+  try {
+    const legacyTheme = localStorage.getItem("coloristia-theme");
+    if (legacyTheme === "light" || legacyTheme === "dark") {
+      if (!localStorage.getItem("fme-theme")) {
+        localStorage.setItem("fme-theme", legacyTheme);
+        if (legacyTheme === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        } else {
+          document.documentElement.removeAttribute("data-theme");
+        }
+        document.querySelectorAll(".dark-mode-toggle").forEach((btn) => {
+          btn.querySelector(".dm-icon-light")?.classList.toggle("hidden", legacyTheme === "dark");
+          btn.querySelector(".dm-icon-dark")?.classList.toggle("hidden", legacyTheme !== "dark");
+        });
+      }
+      localStorage.removeItem("coloristia-theme");
+    }
+  } catch (_) {}
 
   // 1. Hidratar capacidades, roles y preferencias inyectadas por servidor
   hydrateCapabilitiesFromDom();
@@ -2746,12 +3043,12 @@ export function initColoristia() {
     });
   });
 
-  // Inicializar plugins del framework
+  // Inicializar plugins del framework (floatingScroll global + cajas .floating-scroll)
   if (!window.__floatingScrollInstance) {
     if (typeof window.floatingScroll === "function") {
-      try { window.floatingScroll(8, "color6", ""); } catch (_) {}
+      try { window.floatingScroll(6, "color5", ""); } catch (_) {}
     } else if (typeof window.FloatingScroll === "function") {
-      try { new window.FloatingScroll(8, "color6", ""); } catch (_) {}
+      try { new window.FloatingScroll(6, "color5", ""); } catch (_) {}
     }
   }
   refreshFloatingScrolls(document);
@@ -2763,104 +3060,169 @@ export function initColoristia() {
   if (!window.__fmeAccordionBound && typeof accordion === "function") {
     try { accordion(); } catch (_) {}
   }
-  let hmController = null;
-  if (typeof hamburgerMenu === "function") {
+  if (typeof drawer === "function") {
     try {
-      hmController = hamburgerMenu();
-      window.__fmeHamburgerMenuController = hmController;
+      window.__fmeDrawerController = drawer();
     } catch (_) {}
+  }
+  if (typeof tooltip === "function") {
+    try { tooltip(); } catch (_) {}
   }
   if (!window.__fmeSidebarBound && typeof sidebar === "function") {
     try { sidebar(); } catch (_) {}
   }
 
-  // Sincronizar floatingScroll interno del drawer hamburguesa y liberar scroll de la página en Tablet:
-  // el drawer permite hacer scroll e interactuar con la página en vivo mientras está abierto.
-  const sidebarElForFs = document.getElementById("studioSidebar");
-  const sidebarInnerForFs = document.getElementById("studioSidebarInner");
-  if (sidebarElForFs && sidebarInnerForFs) {
-    let drawerFsTimer = null;
-    const hideDrawerScrollNow = () => {
-      if (drawerFsTimer) {
-        clearTimeout(drawerFsTimer);
-        drawerFsTimer = null;
-      }
-      document.body?.classList.remove("studio-drawer-ready");
-    };
-
-    const releaseStudioDrawerPageScroll = () => {
-      if (typeof window !== "undefined" && window.FmeUi && typeof window.FmeUi.releaseScrollLock === "function") {
-        window.FmeUi.releaseScrollLock("fme-hamburger-menu");
-      }
-      if (!document.querySelector(".modal.is-active")) {
-        if (document.documentElement?.style?.overflow === "hidden") {
-          document.documentElement.style.overflow = "";
-        }
-        if (document.body?.style?.overflow === "hidden") {
-          document.body.style.overflow = "";
-        }
-      }
-      refreshFloatingScrolls(document);
-    };
-
-    document.addEventListener("fme:scroll-lock", (ev) => {
-      if (ev?.detail?.owner === "fme-hamburger-menu" && !sidebarElForFs.classList.contains("hidden")) {
-        releaseStudioDrawerPageScroll();
-      }
+  // Botón CTA de iniciar sesión dentro del modal Mis Paletas (sin handler inline)
+  const projectsLoginCta = document.getElementById("projectsLoginCtaBtn");
+  if (projectsLoginCta) {
+    projectsLoginCta.addEventListener("click", () => {
+      closeModal("projectsModal");
+      openModal("loginModal");
     });
-
-    // Ocultar en pointerdown antes del clic en la X o el overlay para que desaparezca antes de empezar a cerrar
-    sidebarElForFs.addEventListener("pointerdown", (ev) => {
-      if (ev.target?.closest?.(".closed-hamburger, .hamburger-overlay")) {
-        hideDrawerScrollNow();
-      }
-    }, true);
-
-    document.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape") hideDrawerScrollNow();
-    }, true);
-
-    if (typeof MutationObserver !== "undefined") {
-      const drawerFsObserver = new MutationObserver(() => {
-        const isClosed = sidebarElForFs.classList.contains("hidden");
-        if (isClosed) {
-          hideDrawerScrollNow();
-          if (pickerState.isOpen) closeColorPicker();
-          return;
-        }
-        releaseStudioDrawerPageScroll();
-        hideDrawerScrollNow();
-        drawerFsTimer = setTimeout(() => {
-          if (!sidebarElForFs.classList.contains("hidden")) {
-            refreshFloatingScrolls(sidebarInnerForFs);
-            document.body?.classList.add("studio-drawer-ready");
-          }
-        }, 360);
-      });
-      drawerFsObserver.observe(sidebarElForFs, { attributes: true, attributeFilter: ["class"] });
-    }
   }
 
-  // En cambios de tamaño hacia/desde teléfono: cerrar drawer hamburguesa, asegurar Compositor en Multi-Semilla
-  // y re-renderizar para aplicar el máximo de variaciones en teléfono (15 invitado / 20 registrado)
+  // Cerrar cualquier modal activo al pulsar Escape
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape") return;
+    const activeModals = document.querySelectorAll(".modal.is-active");
+    if (activeModals.length > 0) {
+      const topModal = activeModals[activeModals.length - 1];
+      if (topModal?.id) closeModal(topModal.id);
+    }
+  });
+
+  // Disparador rápido de semilla en móvil (abre el color picker anclado al chip superior)
+  const mobileQuickSeedBtn = document.getElementById("mobileQuickSeedBtn");
+  if (mobileQuickSeedBtn) {
+    mobileQuickSeedBtn.addEventListener("click", () => toggleColorPicker(mobileQuickSeedBtn));
+  }
+
+  // Acciones táctiles de la barra inferior móvil y del bottom-sheet de ajustes
+  document.querySelectorAll("[data-mobile-trigger]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const action = btn.dataset.mobileTrigger;
+      const targetMap = {
+        random: "randomColorBtn",
+        undo: "undoColorBtn",
+        export: "openExportModalBtn",
+        projects: "openProjectsModalBtn",
+        image: "openImageExtractorBtn",
+        curated: "openCuratedGalleryBtn"
+      };
+      const targetId = targetMap[action];
+      if (!targetId) return;
+      const targetEl = document.getElementById(targetId);
+      if (targetEl && !targetEl.disabled) {
+        targetEl.click();
+      }
+    });
+  });
+
+  // Sincronización estricta de floatingScroll en drawers (.fme-drawer):
+  // - Al iniciar el cierre (pérdida de .is-open, clic en cierre/backdrop o Escape): oculta la pista en 0ms
+  // - Al abrir (.is-open): espera el fin de la transición de entrada para posicionar la pista sin saltos
+  const drawerScrollTimers = new WeakMap();
+  const hideDrawerFloatingScrollNow = (drawerEl) => {
+    if (!drawerEl) return;
+    const prevTimer = drawerScrollTimers.get(drawerEl);
+    if (prevTimer) {
+      clearTimeout(prevTimer);
+      drawerScrollTimers.delete(drawerEl);
+    }
+    delete drawerEl.dataset.drawerScrollReady;
+    syncFloatingScrollBoxVisibility(drawerEl, true);
+  };
+
+  const revealDrawerFloatingScrollWhenSettled = (drawerEl) => {
+    if (!drawerEl) return;
+    const prevTimer = drawerScrollTimers.get(drawerEl);
+    if (prevTimer) clearTimeout(prevTimer);
+    delete drawerEl.dataset.drawerScrollReady;
+    syncFloatingScrollBoxVisibility(drawerEl, true);
+
+    const finalizeReveal = () => {
+      const t = drawerScrollTimers.get(drawerEl);
+      if (t) {
+        clearTimeout(t);
+        drawerScrollTimers.delete(drawerEl);
+      }
+      if (!drawerEl.classList.contains("is-open") || drawerEl.classList.contains("hidden")) {
+        syncFloatingScrollBoxVisibility(drawerEl, true);
+        return;
+      }
+      drawerEl.dataset.drawerScrollReady = "1";
+      refreshFloatingScrolls(drawerEl);
+    };
+
+    const reducedMotion = typeof window.matchMedia === "function"
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      finalizeReveal();
+      return;
+    }
+
+    const onEnd = (ev) => {
+      if (ev.target !== drawerEl || ev.propertyName !== "transform") return;
+      drawerEl.removeEventListener("transitionend", onEnd);
+      finalizeReveal();
+    };
+    drawerEl.addEventListener("transitionend", onEnd);
+    const fallbackTimer = setTimeout(() => {
+      drawerEl.removeEventListener("transitionend", onEnd);
+      finalizeReveal();
+    }, 280);
+    drawerScrollTimers.set(drawerEl, fallbackTimer);
+  };
+
+  const managedDrawers = Array.from(document.querySelectorAll(".fme-drawer[data-drawer]"));
+  managedDrawers.forEach((drawerEl) => {
+    hideDrawerFloatingScrollNow(drawerEl);
+    if (typeof MutationObserver !== "undefined") {
+      let wasOpen = drawerEl.classList.contains("is-open");
+      const drawerStateObs = new MutationObserver(() => {
+        const isOpenNow = drawerEl.classList.contains("is-open") && !drawerEl.classList.contains("hidden");
+        if (!isOpenNow) {
+          hideDrawerFloatingScrollNow(drawerEl);
+          if (drawerEl.id === "studioSidebar" && pickerState.isOpen) {
+            closeColorPicker();
+          }
+        } else if (!wasOpen && isOpenNow) {
+          revealDrawerFloatingScrollWhenSettled(drawerEl);
+        }
+        wasOpen = isOpenNow;
+      });
+      drawerStateObs.observe(drawerEl, { attributes: true, attributeFilter: ["class"] });
+    }
+  });
+
+  // Captura inmediata de acciones de cierre de drawer (X, backdrop o Escape) antes de que inicie la animación
+  document.addEventListener("click", (ev) => {
+    const t = ev.target;
+    if (!t || typeof t.closest !== "function") return;
+    if (t.closest("[data-drawer-close]") || t.closest(".fme-drawer-backdrop")) {
+      managedDrawers.forEach((drawerEl) => hideDrawerFloatingScrollNow(drawerEl));
+    }
+  }, true);
+
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") {
+      managedDrawers.forEach((drawerEl) => hideDrawerFloatingScrollNow(drawerEl));
+    }
+  }, true);
+
+  // En cambios de viewport: cerrar drawers abiertos para evitar estados huérfanos y re-sincronizar
   if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
-    const phoneMq = window.matchMedia("(max-width: 576px)");
-    const onPhoneViewportChange = (ev) => {
-      if (ev.matches) {
-        if (hmController && typeof hmController.closeAll === "function") {
-          hmController.closeAll(true);
-        }
-        if (state.activeWorkspace === "multi-seed" && state.multi.viewMode !== "composer") {
-          state.multi.viewMode = "composer";
-          syncWorkspaceMirrors();
-        }
+    const deskMq = window.matchMedia("(min-width: 993px)");
+    const onViewportTierChange = () => {
+      managedDrawers.forEach((drawerEl) => hideDrawerFloatingScrollNow(drawerEl));
+      if (window.__fmeDrawerController && typeof window.__fmeDrawerController.close === "function") {
+        window.__fmeDrawerController.close();
       }
       renderHarmonies({ skipHistory: true });
+      refreshFloatingScrolls(document);
     };
-    if (typeof phoneMq.addEventListener === "function") {
-      phoneMq.addEventListener("change", onPhoneViewportChange);
-    } else if (typeof phoneMq.addListener === "function") {
-      phoneMq.addListener(onPhoneViewportChange);
+    if (typeof deskMq.addEventListener === "function") {
+      deskMq.addEventListener("change", onViewportTierChange);
     }
   }
 

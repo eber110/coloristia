@@ -1,0 +1,9 @@
+{
+  "ignoreRules": [],
+  "ignorePaths": [
+    "App/Public/Min",
+    "App/Public/Css/jit-compiled.css",
+    "App/Public/Css/_configTheme.css",
+    "vendor"
+  ]
+}
