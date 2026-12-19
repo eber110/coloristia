@@ -84,7 +84,7 @@
             "dist": {
                 "type": "path",
                 "url": "C:/Users/eber/Proyectos/frame",
-                "reference": "bf204cc257bb9609f559df3f960e6bd6193263f6"
+                "reference": "0de0767c5af6f3d5e9777875c1125058b18ad7f3"
             },
             "require": {
                 "geoip2/geoip2": "*",
@@ -189,6 +189,24 @@
                 ],
                 "remote:sync-receiver": [
                     "php Base/ScriptComposer/RemoteCli.php sync-receiver"
+                ],
+                "cf:status": [
+                    "php Base/ScriptComposer/CloudflareCli.php status"
+                ],
+                "cf:purge": [
+                    "php Base/ScriptComposer/CloudflareCli.php purge"
+                ],
+                "cf:under-attack": [
+                    "php Base/ScriptComposer/CloudflareCli.php under-attack"
+                ],
+                "cf:sync-proxies": [
+                    "php Base/ScriptComposer/CloudflareCli.php sync-proxies"
+                ],
+                "cf:sync-bans": [
+                    "php Base/ScriptComposer/CloudflareCli.php sync-bans"
+                ],
+                "cf:dns-mail-audit": [
+                    "php Base/ScriptComposer/CloudflareCli.php dns-mail-audit"
                 ],
                 "convert-image": [
                     "php Base/ScriptComposer/ConvertImage.php"
