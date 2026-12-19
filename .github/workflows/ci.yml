@@ -1,0 +1,49 @@
+name: Proyecto Eber Framework CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  verify:
+    name: PHP 8.3 — Sintaxis, Tests, i18n, Rutas y Seguridad
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar PHP 8.3 con hardening recomendado
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, mbstring, zip, gd, openssl
+          ini-values: session.upload_progress.enabled=0, date.timezone=UTC, zend.exception_ignore_args=1, cgi.fix_pathinfo=0, expose_php=0, display_errors=0
+          tools: composer:v2
+
+      - name: Instalar dependencias de Composer
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Verificar sintaxis PHP en App/ y tests/ (php -l)
+        run: |
+          if [ -d "App" ]; then
+            find App -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+          fi
+          if [ -d "tests" ]; then
+            find tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+          fi
+
+      - name: Ejecutar suite de pruebas (frame test)
+        run: php vendor/eber/framework/Base/ScriptComposer/FrameCli.php test
+
+      - name: Verificar diccionarios i18n (frame lang:check)
+        run: php vendor/eber/framework/Base/ScriptComposer/FrameCli.php lang:check
+
+      - name: Validar y escanear rutas (frame routes:scan)
+        run: php vendor/eber/framework/Base/ScriptComposer/FrameCli.php routes:scan
+
+      - name: Ejecutar auditoría de seguridad (frame security:audit)
+        run: php vendor/eber/framework/Base/ScriptComposer/FrameCli.php security:audit --strict
+        continue-on-error: true
