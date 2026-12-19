@@ -15,9 +15,11 @@ use Base\Control\Control;
 use Base\Module\AuthModule;
 use Base\Module\CookieModule;
 use Base\Module\ResponseModule;
+use Base\Module\Security\SessionRegistry;
 use Base\Module\SecurityModule;
 use Base\Module\Session;
 use Base\Module\TokenModule;
+use Core\Request;
 
 /**
  * Controlador de autenticación, registro y preferencias del sistema de color.
@@ -113,27 +115,35 @@ class AuthControllers extends Control
     $user = AuthModule::user();
     $userId = AuthModule::id();
     $dbUser = UserModels::findById($userId);
+
+    if (!$dbUser || !in_array($dbUser["status"] ?? "", ["active", "1", 1, true], true)) {
+      AuthModule::logout();
+      Session::session_end_all();
+      LogModels::record("warning", "auth.inactive", "Blocked login attempt for inactive account: {$identifier}", null, is_numeric($userId) ? (int)$userId : null);
+      ResponseModule::json([
+        "status"  => "error",
+        "message" => "Tu cuenta no se encuentra activa. Contacta al administrador.",
+      ], 403);
+      return;
+    }
+
     $colorSystem = $dbUser["color_system"] ?? "hex";
     $roleSummary = RoleModels::getEffectiveRoleSummary(is_numeric($userId) ? (int)$userId : null);
 
-    if ($dbUser) {
-      $dbUser["roles"] = $roleSummary["roles"];
-      $dbUser["capabilities"] = $roleSummary["capabilities"];
-      Session::create_user_session($dbUser, ["password"]);
-    } elseif (isset($_SESSION["user"])) {
-      $_SESSION["user"]["color_system"] = $colorSystem;
-      $_SESSION["user"]["roles"] = $roleSummary["roles"];
-      $_SESSION["user"]["capabilities"] = $roleSummary["capabilities"];
-    }
+    $dbUser["roles"] = $roleSummary["roles"];
+    $dbUser["capabilities"] = $roleSummary["capabilities"];
+    Session::create_user_session($dbUser, ["password"]);
 
-    $jwtUser = $dbUser;
-    if (is_array($jwtUser)) {
-      unset($jwtUser["password"]);
-      $jwtUser["roles"] = $roleSummary["roles"];
-      $jwtUser["capabilities"] = $roleSummary["capabilities"];
-    }
-    $jwtToken = (class_exists(TokenModule::class) && $jwtUser)
-      ? TokenModule::configJWT($jwtUser)
+    $sid = isset($_SESSION["_frame_sid"]) && is_string($_SESSION["_frame_sid"]) ? $_SESSION["_frame_sid"] : null;
+    $jwtClaims = array_filter([
+      "id"       => (int)$userId,
+      "user_id"  => (int)$userId,
+      "username" => $dbUser["username"] ?? null,
+      "status"   => $dbUser["status"] ?? "active",
+      "sid"      => $sid,
+    ], static fn(mixed $v): bool => $v !== null && $v !== "");
+    $jwtToken = (class_exists(TokenModule::class) && !empty($jwtClaims))
+      ? TokenModule::configJWT($jwtClaims)
       : null;
 
     LogModels::record("info", "auth.login", "User successfully authenticated: " . ($user["username"] ?? ""), null, (int)$userId);
@@ -256,14 +266,16 @@ class AuthControllers extends Control
       Session::create_user_session($registeredUser, ["password"]);
     }
 
-    $jwtRegUser = $registeredUser;
-    if (is_array($jwtRegUser)) {
-      unset($jwtRegUser["password"]);
-      $jwtRegUser["roles"] = $roleSummary["roles"];
-      $jwtRegUser["capabilities"] = $roleSummary["capabilities"];
-    }
-    $jwtToken = (class_exists(TokenModule::class) && $jwtRegUser)
-      ? TokenModule::configJWT($jwtRegUser)
+    $sid = isset($_SESSION["_frame_sid"]) && is_string($_SESSION["_frame_sid"]) ? $_SESSION["_frame_sid"] : null;
+    $jwtClaims = array_filter([
+      "id"       => (int)$userId,
+      "user_id"  => (int)$userId,
+      "username" => $username,
+      "status"   => $registeredUser["status"] ?? "active",
+      "sid"      => $sid,
+    ], static fn(mixed $v): bool => $v !== null && $v !== "");
+    $jwtToken = (class_exists(TokenModule::class) && !empty($jwtClaims))
+      ? TokenModule::configJWT($jwtClaims)
       : null;
 
     LogModels::record("info", "auth.register", "New user registered: {$username}", null, (int)$userId);
@@ -293,14 +305,46 @@ class AuthControllers extends Control
   }
 
   /**
-   * Cierra la sesión activa del usuario.
+   * Cierra la sesión activa del usuario y revoca el sid de sesión/JWT.
    *
+   * @param mixed $requestData Datos de la solicitud actual.
    * @return void
    */
-  public function logout(): void
+  public function logout(mixed $requestData = null): void
   {
     if (PHP_SAPI !== "cli" && session_status() === PHP_SESSION_NONE) {
       Session::start();
+    }
+
+    $input = $this->resolveInput($requestData);
+    $isAjax = (!empty($_SERVER["HTTP_X_REQUESTED_WITH"]) && strtolower($_SERVER["HTTP_X_REQUESTED_WITH"]) === "xmlhttprequest")
+      || str_contains($_SERVER["HTTP_ACCEPT"] ?? "", "application/json");
+
+    if (!SecurityModule::verifyCsrf(false, null, $input)) {
+      if ($isAjax) {
+        ResponseModule::json([
+          "status"  => "error",
+          "message" => "Token de seguridad inválido.",
+        ], 403);
+        return;
+      }
+      ResponseModule::redirect("/", "Token de seguridad inválido.", 2);
+      return;
+    }
+
+    // Revocar también un posible Bearer JWT enviado en la cabecera Authorization
+    if (class_exists(TokenModule::class) && class_exists(SessionRegistry::class)) {
+      $bearer = class_exists(Request::class) ? Request::current()->bearerToken() : null;
+      if ($bearer !== null && $bearer !== "") {
+        try {
+          $claims = TokenModule::validateJWT($bearer);
+          if (is_array($claims) && !empty($claims["sid"]) && is_string($claims["sid"])) {
+            SessionRegistry::markLoggedOut(trim($claims["sid"]));
+          }
+        } catch (\Throwable) {
+          // Ignorar token inválido en cierre de sesión
+        }
+      }
     }
 
     if (AuthModule::check()) {
@@ -310,12 +354,10 @@ class AuthControllers extends Control
     }
 
     Session::session_end_all();
+    AuthMiddleware::reset();
     if (class_exists(CookieModule::class)) {
       CookieModule::delete("auth_token");
     }
-
-    $isAjax = (!empty($_SERVER["HTTP_X_REQUESTED_WITH"]) && strtolower($_SERVER["HTTP_X_REQUESTED_WITH"]) === "xmlhttprequest")
-      || str_contains($_SERVER["HTTP_ACCEPT"] ?? "", "application/json");
 
     if ($isAjax) {
       ResponseModule::json([

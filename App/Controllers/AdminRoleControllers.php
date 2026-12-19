@@ -7,11 +7,11 @@ use App\Models\LogModels;
 use App\Models\RoleModels;
 use App\Models\UserModels;
 use App\Requests\AssignRoleRequest;
-use Base\Builder\Builder;
 use Base\Control\Control;
 use Base\Module\ResponseModule;
 use Base\Module\SecurityModule;
 use Base\Module\Session;
+use Core\Request;
 
 /**
  * Controlador exclusivo para administradores que gestiona roles aditivos de usuarios.
@@ -42,32 +42,41 @@ class AdminRoleControllers extends Control
    */
   public function index(): void
   {
-    $userBuilder = new Builder("users");
-    $users = $userBuilder->select("id", "username", "email", "preferred_mode", "status", "created_at")
-      ->orderBy("id", "ASC")
-      ->get();
+    $req = Request::current();
+    $rawLimit = $req->input("limit");
+    $rawPage = $req->input("page");
+    $limit = is_numeric($rawLimit) ? max(1, min(200, (int)$rawLimit)) : 100;
+    $page = is_numeric($rawPage) ? max(1, (int)$rawPage) : 1;
+    $offset = ($page - 1) * $limit;
+
+    $users = UserModels::listUsersPaginated($limit, $offset);
+    $totalUsers = UserModels::countAll();
 
     $enrichedUsers = [];
-    if (is_array($users)) {
-      foreach ($users as $u) {
-        $uid = (int)$u["id"];
-        $summary = RoleModels::getUserRoleSummary($uid);
-        $enrichedUsers[] = [
-          "id"             => $uid,
-          "username"       => (string)$u["username"],
-          "email"          => (string)$u["email"],
-          "preferred_mode" => (string)($u["preferred_mode"] ?? "standard"),
-          "roles"          => $summary["roles"],
-          "is_premium"     => $summary["is_premium"],
-          "is_admin"       => $summary["is_admin"],
-        ];
-      }
+    foreach ($users as $u) {
+      $uid = (int)$u["id"];
+      $summary = RoleModels::getUserRoleSummary($uid);
+      $enrichedUsers[] = [
+        "id"             => $uid,
+        "username"       => (string)$u["username"],
+        "email"          => (string)$u["email"],
+        "preferred_mode" => (string)($u["preferred_mode"] ?? "standard"),
+        "roles"          => $summary["roles"],
+        "is_premium"     => $summary["is_premium"],
+        "is_admin"       => $summary["is_admin"],
+      ];
     }
 
     ResponseModule::json([
-      "status" => "success",
-      "roles"  => RoleModels::listAllRoles(),
-      "users"  => $enrichedUsers,
+      "status"     => "success",
+      "roles"      => RoleModels::listAllRoles(),
+      "users"      => $enrichedUsers,
+      "pagination" => [
+        "page"        => $page,
+        "limit"       => $limit,
+        "total"       => $totalUsers,
+        "total_pages" => (int)ceil($totalUsers / $limit),
+      ],
     ]);
   }
 
@@ -113,6 +122,19 @@ class AdminRoleControllers extends Control
     $roleSlug = (string)$validation["validated"]["role_slug"];
     $source = (string)($validation["validated"]["source"] ?? "manual");
     $expiresAt = $validation["validated"]["expires_at"] ?? null;
+
+    if ($expiresAt !== null && $expiresAt !== "") {
+      $normalizedDate = strlen($expiresAt) === 10 ? ($expiresAt . " 23:59:59") : $expiresAt;
+      $dt = \DateTimeImmutable::createFromFormat("Y-m-d H:i:s", $normalizedDate);
+      if ($dt === false || $dt->format("Y-m-d H:i:s") !== $normalizedDate) {
+        ResponseModule::json([
+          "status"  => "error",
+          "message" => "La fecha de expiración no es una fecha calendario válida.",
+        ], 422);
+        return;
+      }
+      $expiresAt = $normalizedDate;
+    }
 
     if (!UserModels::findById($targetUserId)) {
       ResponseModule::json([

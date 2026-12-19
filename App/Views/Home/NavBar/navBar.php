@@ -163,7 +163,7 @@ $currentMode = $activeMode ?? "standard";
         <span class="nav-user-pill no-phone-css back2 border4 br8 pl10 pr10 textc x13 medium truncate">
           <?= e($user['username'] ?? 'Usuario') ?>
         </span>
-        <form action="/autenticacion/salir" method="POST" class="m0 inline">
+        <form action="<?= e(route('auth.logout')) ?>" method="POST" class="m0 inline">
           <?= csrf_field() ?>
           <button type="submit" class="btn-nav back2 border4 texto br8 x13 medium pointer touch-target focus-ring6">
             <?= e(__('coloristia.nav_logout')) ?>

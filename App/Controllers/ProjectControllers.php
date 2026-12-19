@@ -9,6 +9,7 @@ use App\Models\ProjectModels;
 use App\Requests\DeleteProjectRequest;
 use App\Requests\RenameProjectRequest;
 use App\Requests\SaveProjectRequest;
+use App\Requests\UpdateProjectRequest;
 use Base\Control\Control;
 use Base\Module\AuthModule;
 use Base\Module\ResponseModule;
@@ -127,9 +128,26 @@ class ProjectControllers extends Control
       }
     }
 
-    // Valida límites de semillas: hasta 3 en modo estándar, hasta 6 en Estudio Pro
-    $decodedSeeds = !empty($validationInput["seeds_json"]) ? json_decode($validationInput["seeds_json"], true) : null;
-    if (is_array($decodedSeeds)) {
+    // Valida motor cromático OKLCH según capacidad del usuario
+    if (($validationInput["color_engine"] ?? null) === "oklch" && !CapabilityMiddleware::hasCapability("engine.oklch")) {
+      ResponseModule::json([
+        "status"              => "error",
+        "message"             => "El motor perceptual OKLCH requiere acceso al Estudio Pro.",
+        "required_capability" => "engine.oklch",
+      ], 403);
+      return;
+    }
+
+    // Valida formato y límites de semillas: hasta 3 en modo estándar, hasta 6 en Estudio Pro
+    if ($validationInput["seeds_json"] !== null && trim($validationInput["seeds_json"]) !== "") {
+      $decodedSeeds = json_decode($validationInput["seeds_json"], true);
+      if (!is_array($decodedSeeds)) {
+        ResponseModule::json([
+          "status"  => "error",
+          "message" => "El formato de semillas JSON no es válido.",
+        ], 422);
+        return;
+      }
       if (count($decodedSeeds) > 6) {
         ResponseModule::json([
           "status"  => "error",
@@ -143,6 +161,17 @@ class ProjectControllers extends Control
           "message"             => "Guardar proyectos con 4 o más semillas requiere el Estudio Pro (máximo 3 en modo estándar).",
           "required_capability" => "seeds.multi.pro",
         ], 403);
+        return;
+      }
+    }
+
+    if ($validationInput["tags_json"] !== null && trim($validationInput["tags_json"]) !== "") {
+      $decodedTags = json_decode($validationInput["tags_json"], true);
+      if (!is_array($decodedTags)) {
+        ResponseModule::json([
+          "status"  => "error",
+          "message" => "El formato de etiquetas JSON no es válido.",
+        ], 422);
         return;
       }
     }
@@ -280,7 +309,34 @@ class ProjectControllers extends Control
       return;
     }
 
-    $projectId = (int)($input["id"] ?? 0);
+    $validationInput = [
+      "id"           => $input["id"] ?? 0,
+      "project_name" => array_key_exists("project_name", $input) && $input["project_name"] !== null ? trim((string)$input["project_name"]) : null,
+      "hex_color"    => array_key_exists("hex_color", $input) && trim((string)$input["hex_color"]) !== "" ? trim((string)$input["hex_color"]) : null,
+      "seeds_json"   => array_key_exists("seeds_json", $input) && $input["seeds_json"] !== null ? (string)$input["seeds_json"] : null,
+      "harmony_key"  => array_key_exists("harmony_key", $input) && $input["harmony_key"] !== null ? trim((string)$input["harmony_key"]) : null,
+      "combine_mode" => array_key_exists("combine_mode", $input) && $input["combine_mode"] !== null ? trim((string)$input["combine_mode"]) : null,
+      "color_engine" => array_key_exists("color_engine", $input) && $input["color_engine"] !== null ? trim((string)$input["color_engine"]) : null,
+      "variations"   => array_key_exists("variations", $input) && $input["variations"] !== "" && $input["variations"] !== null ? (int)$input["variations"] : null,
+      "folder"       => array_key_exists("folder", $input) && $input["folder"] !== null ? trim((string)$input["folder"]) : null,
+      "tags_json"    => array_key_exists("tags_json", $input) && $input["tags_json"] !== null ? (string)$input["tags_json"] : null,
+      "notes"        => array_key_exists("notes", $input) && $input["notes"] !== null ? trim((string)$input["notes"]) : null,
+      "is_favorite"  => array_key_exists("is_favorite", $input) && $input["is_favorite"] !== "" && $input["is_favorite"] !== null ? (int)$input["is_favorite"] : null,
+    ];
+
+    $request = new UpdateProjectRequest();
+    $validation = $request->validate($validationInput);
+
+    if (!$validation["valid"]) {
+      ResponseModule::json([
+        "status"  => "error",
+        "message" => $this->firstValidationError($validation["errors"], "Datos inválidos para actualizar el proyecto."),
+        "errors"  => $validation["errors"],
+      ], 422);
+      return;
+    }
+
+    $projectId = (int)$validation["validated"]["id"];
     $userId = AuthMiddleware::id();
     if ($projectId <= 0 || !ProjectModels::getById($projectId, $userId)) {
       ResponseModule::json([
@@ -290,17 +346,63 @@ class ProjectControllers extends Control
       return;
     }
 
+    if (($validationInput["color_engine"] ?? null) === "oklch" && !CapabilityMiddleware::hasCapability("engine.oklch")) {
+      ResponseModule::json([
+        "status"              => "error",
+        "message"             => "El motor perceptual OKLCH requiere acceso al Estudio Pro.",
+        "required_capability" => "engine.oklch",
+      ], 403);
+      return;
+    }
+
+    if (array_key_exists("seeds_json", $input) && $validationInput["seeds_json"] !== null && trim($validationInput["seeds_json"]) !== "") {
+      $decodedSeeds = json_decode($validationInput["seeds_json"], true);
+      if (!is_array($decodedSeeds)) {
+        ResponseModule::json([
+          "status"  => "error",
+          "message" => "El formato de semillas JSON no es válido.",
+        ], 422);
+        return;
+      }
+      if (count($decodedSeeds) > 6) {
+        ResponseModule::json([
+          "status"  => "error",
+          "message" => "El máximo permitido es de 6 semillas por proyecto.",
+        ], 422);
+        return;
+      }
+      if (count($decodedSeeds) > 3 && !CapabilityMiddleware::hasCapability("seeds.multi.pro")) {
+        ResponseModule::json([
+          "status"              => "error",
+          "message"             => "Guardar proyectos con 4 o más semillas requiere el Estudio Pro (máximo 3 en modo estándar).",
+          "required_capability" => "seeds.multi.pro",
+        ], 403);
+        return;
+      }
+    }
+
+    if (array_key_exists("tags_json", $input) && $validationInput["tags_json"] !== null && trim($validationInput["tags_json"]) !== "") {
+      $decodedTags = json_decode($validationInput["tags_json"], true);
+      if (!is_array($decodedTags)) {
+        ResponseModule::json([
+          "status"  => "error",
+          "message" => "El formato de etiquetas JSON no es válido.",
+        ], 422);
+        return;
+      }
+    }
+
     $updateFields = [];
     foreach (["project_name", "hex_color", "seeds_json", "harmony_key", "combine_mode", "color_engine", "variations", "is_favorite"] as $f) {
-      if (array_key_exists($f, $input)) {
-        $updateFields[$f] = $input[$f];
+      if (array_key_exists($f, $input) && $validationInput[$f] !== null) {
+        $updateFields[$f] = $validationInput[$f];
       }
     }
 
     if (CapabilityMiddleware::hasCapability("project.tags")) {
       foreach (["folder", "tags_json", "notes"] as $f) {
         if (array_key_exists($f, $input)) {
-          $updateFields[$f] = $input[$f];
+          $updateFields[$f] = $validationInput[$f];
         }
       }
     }

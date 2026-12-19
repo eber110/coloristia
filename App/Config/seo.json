@@ -16,12 +16,14 @@
         "/autenticacion*",
         "/proyectos*",
         "/usuario*",
+        "/admin*",
+        "/curadas*",
         "/sitemap.xml",
         "/robots.txt",
         "/llms.txt",
         "/test*"
     ],
-    "auto_routes_enabled": true,
+    "auto_routes_enabled": false,
     "robots": {
         "user_agent": "*",
         "allow": [
@@ -32,6 +34,8 @@
             "/autenticacion/",
             "/proyectos/",
             "/usuario/",
+            "/admin/",
+            "/curadas",
             "/_frame/"
         ],
         "include_sitemap": true,
@@ -42,6 +46,8 @@
             "/autenticacion*",
             "/proyectos*",
             "/usuario*",
+            "/admin*",
+            "/curadas*",
             "/sitemap.xml",
             "/robots.txt",
             "/llms.txt",

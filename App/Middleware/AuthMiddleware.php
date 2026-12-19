@@ -6,6 +6,7 @@ use App\Middleware\MiddlewareInterface\MiddlewareInterface;
 use App\Models\UserModels;
 use Base\Module\AuthModule;
 use Base\Module\ResponseModule;
+use Base\Module\Security\SessionRegistry;
 use Base\Module\TokenModule;
 use Core\Request;
 
@@ -107,8 +108,14 @@ class AuthMiddleware implements MiddlewareInterface
         }
 
         if ($userData && is_array($userData)) {
+          $sid = isset($userData["sid"]) && is_string($userData["sid"]) ? trim($userData["sid"]) : "";
+          $strictSessionOk = true;
+          if (class_exists(SessionRegistry::class) && SessionRegistry::isStrictMode() && SessionRegistry::isAvailable()) {
+            $strictSessionOk = $sid !== "" && SessionRegistry::isSessionActive($sid);
+          }
+
           $status = $userData["user_status"] ?? $userData["status"] ?? "";
-          if (in_array($status, ["active", "1", 1, true], true) || empty($status)) {
+          if ($strictSessionOk && (in_array($status, ["active", "1", 1, true], true) || empty($status))) {
             $userId = $userData["id"] ?? $userData["user_id"] ?? null;
             if ($userId) {
               $dbUser = UserModels::findById($userId);
@@ -124,7 +131,9 @@ class AuthMiddleware implements MiddlewareInterface
 
     if (!self::check()) {
       $uri = (string)(parse_url($_SERVER["REQUEST_URI"] ?? "/", PHP_URL_PATH) ?? "/");
-      $isApiRoute = str_starts_with($uri, "/proyectos/") || str_starts_with($uri, "/usuario/");
+      $isApiRoute = str_starts_with($uri, "/proyectos/")
+        || str_starts_with($uri, "/usuario/")
+        || str_starts_with($uri, "/admin");
       $isAjax = $isApiRoute
         || (!empty($_SERVER["HTTP_X_REQUESTED_WITH"]) && strtolower($_SERVER["HTTP_X_REQUESTED_WITH"]) === "xmlhttprequest")
         || str_contains($_SERVER["HTTP_ACCEPT"] ?? "", "application/json")

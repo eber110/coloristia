@@ -22,6 +22,8 @@ class SeoControllers extends Control
       "/autenticacion*",
       "/proyectos*",
       "/usuario*",
+      "/admin*",
+      "/curadas*",
       "/sitemap.xml",
       "/robots.txt",
       "/llms.txt",
@@ -52,7 +54,7 @@ class SeoControllers extends Control
       "robots" => [
         "user_agent"      => "*",
         "allow"           => ["/", "/App/Public/"],
-        "disallow"        => ["/autenticacion/", "/proyectos/", "/usuario/", "/_frame/"],
+        "disallow"        => ["/autenticacion/", "/proyectos/", "/usuario/", "/admin/", "/curadas", "/_frame/"],
         "include_sitemap" => true,
       ],
     ]);

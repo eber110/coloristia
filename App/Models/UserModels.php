@@ -194,4 +194,35 @@ class UserModels extends Builder
   {
     return self::findByUsername($username) !== null;
   }
+
+  /**
+   * Lista usuarios paginados sin exponer contraseñas para administración.
+   *
+   * @param int $limit Límite de registros (acotado entre 1 y 200).
+   * @param int $offset Desplazamiento (>= 0).
+   * @return array<int, array<string, mixed>>
+   */
+  public static function listUsersPaginated(int $limit = 100, int $offset = 0): array
+  {
+    $safeLimit = max(1, min(200, $limit));
+    $safeOffset = max(0, $offset);
+
+    $instance = new self();
+    $rows = $instance->rawQuery(
+      "SELECT id, username, email, preferred_mode, status, created_at FROM users ORDER BY id ASC LIMIT {$safeLimit} OFFSET {$safeOffset}"
+    );
+
+    return is_array($rows) ? $rows : [];
+  }
+
+  /**
+   * Cuenta el total de usuarios registrados.
+   *
+   * @return int
+   */
+  public static function countAll(): int
+  {
+    $instance = new self();
+    return $instance->countRows();
+  }
 }

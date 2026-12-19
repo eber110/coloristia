@@ -9,6 +9,7 @@ use App\Controllers\ProjectControllers;
 use App\Controllers\SeoControllers;
 use App\Middleware\AdminMiddleware;
 use App\Middleware\AuthMiddleware;
+use App\Middleware\StrictRateLimitMiddleware;
 use App\Middleware\VisitMiddleware;
 use Base\Middleware\RateLimitMiddleware;
 
@@ -28,24 +29,26 @@ Route::public()->group(function () {
   Route::get("/llms.txt", [SeoControllers::class, "llms"])->name("seo.llms");
 });
 
-// Rutas de autenticación con protección contra fuerza bruta
+// Rutas de autenticación con protección contra fuerza bruta y abuso de registro
 Route::prefix("/autenticacion")->group(function () {
   Route::middleware([RateLimitMiddleware::class])->group(function () {
     Route::post("/ingresar", [AuthControllers::class, "login"])->name("auth.login");
-    Route::post("/registro", [AuthControllers::class, "register"])->name("auth.register");
+    Route::post("/salir", [AuthControllers::class, "logout"])->name("auth.logout");
   });
 
-  Route::post("/salir", [AuthControllers::class, "logout"])->name("auth.logout");
+  Route::middleware([StrictRateLimitMiddleware::class])->group(function () {
+    Route::post("/registro", [AuthControllers::class, "register"])->name("auth.register");
+  });
 });
 
 // Preferencias de usuario autenticado (Sesión o Bearer JWT)
-Route::middleware([AuthMiddleware::class])->group(function () {
+Route::middleware([RateLimitMiddleware::class, AuthMiddleware::class])->group(function () {
   Route::post("/usuario/sistema-color", [AuthControllers::class, "updateColorSystem"])->name("user.colorSystem");
   Route::post("/usuario/preferencias", [AuthControllers::class, "updatePreferences"])->name("user.preferences");
 });
 
 // Gestión de paletas/proyectos del usuario autenticado (Sesión o Bearer JWT)
-Route::prefix("/proyectos")->middleware([AuthMiddleware::class])->group(function () {
+Route::prefix("/proyectos")->middleware([RateLimitMiddleware::class, AuthMiddleware::class])->group(function () {
   Route::post("/guardar", [ProjectControllers::class, "save"])->name("projects.save");
   Route::get("/listar", [ProjectControllers::class, "list"])->name("projects.list");
   Route::post("/renombrar", [ProjectControllers::class, "rename"])->name("projects.rename");
@@ -53,11 +56,13 @@ Route::prefix("/proyectos")->middleware([AuthMiddleware::class])->group(function
   Route::post("/eliminar", [ProjectControllers::class, "delete"])->name("projects.delete");
 });
 
-// Galería curada de inspiración (pública con detección de capacidades)
-Route::get("/curadas", [CuratedControllers::class, "list"])->name("curated.list")->public();
+// Galería curada de inspiración (dinámica por sesión/capacidades: sin caché pública)
+Route::middleware([RateLimitMiddleware::class])->group(function () {
+  Route::get("/curadas", [CuratedControllers::class, "list"])->name("curated.list");
+});
 
 // Administración de roles aditivos (exclusivo admin)
-Route::prefix("/admin")->middleware([AuthMiddleware::class, AdminMiddleware::class])->group(function () {
+Route::prefix("/admin")->middleware([RateLimitMiddleware::class, AuthMiddleware::class, AdminMiddleware::class])->group(function () {
   Route::get("/roles", [AdminRoleControllers::class, "index"])->name("admin.roles.index");
   Route::post("/roles/asignar", [AdminRoleControllers::class, "assign"])->name("admin.roles.assign");
   Route::post("/roles/revocar", [AdminRoleControllers::class, "revoke"])->name("admin.roles.revoke");

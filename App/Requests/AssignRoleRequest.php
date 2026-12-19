@@ -20,7 +20,7 @@ class AssignRoleRequest extends FormRequest
       "user_id"    => "required|integer|min:1",
       "role_slug"  => "required|string|in:guest,subscriber,premium,admin",
       "source"     => "nullable|string|in:system,manual,subscription,promo",
-      "expires_at" => "nullable|string|max_length:32",
+      "expires_at" => "nullable|regex:/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}:\d{2})?$/",
     ];
   }
 
@@ -36,6 +36,7 @@ class AssignRoleRequest extends FormRequest
       "user_id.integer"    => "El ID de usuario debe ser numérico.",
       "role_slug.required" => "Debes seleccionar un rol válido.",
       "role_slug.in"       => "El rol especificado no es válido.",
+      "expires_at.regex"   => "La fecha de expiración debe usar formato YYYY-MM-DD o YYYY-MM-DD HH:MM:SS.",
     ];
   }
 }
