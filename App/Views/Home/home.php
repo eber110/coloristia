@@ -60,7 +60,7 @@ $isProModeFlag = $hasFullStudioFlag;
     <div class="studio-shell" id="studioShell">
       <!-- Rail lateral sticky en Escritorio (>= 993px) y drawer.js izquierdo en Tablet/Móvil (<= 992px) -->
       <aside
-        class="studio-sidebar fme-drawer floating-scroll hidden flex-column gap12"
+        class="studio-sidebar fme-drawer hidden flex-column gap12"
         id="studioSidebar"
         data-drawer
         data-position="left"
@@ -68,8 +68,6 @@ $isProModeFlag = $hasFullStudioFlag;
         data-top-gap="72"
         data-bottom-gap="20"
         data-mobile-width="992"
-        data-fs-width="6"
-        data-fs-color="color5"
         aria-label="<?= e(__('coloristia.tablet_menu_title')) ?>"
       >
         <div id="studioSidebarInner" class="studio-sidebar-inner flex-column gap12">

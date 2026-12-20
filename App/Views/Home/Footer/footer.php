@@ -9,7 +9,7 @@
       <div class="flex-column gap8 wpx-max420">
         <div class="flex-row center-start gap8">
           <figure class="hpx26 brand-logo-wrap m0">
-            <img src="<?= LOGOPAG ?>" alt="Coloristia" class="brand-logo-img" height="26">
+            <img src="<?= LOGOPAG ?>" alt="Coloristia" class="brand-logo-img" width="26" height="26">
           </figure>
           <span class="x16 semibold texto">Coloristia</span>
         </div>

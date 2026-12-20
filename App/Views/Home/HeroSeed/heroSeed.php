@@ -43,6 +43,8 @@
     class="custom-picker-popover back1 border4 br16"
     style="display: none;"
     role="dialog"
+    aria-modal="false"
+    aria-hidden="true"
     aria-label="<?= e(__('coloristia.picker_dialog_label')) ?>"
   >
     <div

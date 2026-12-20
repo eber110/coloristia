@@ -324,21 +324,19 @@ export function renderHeroTrackForWorkspace(seedsTrack) {
     const hex = state.single.hex || state.currentColor || "#C42127";
     seedsTrack.innerHTML = `
       <div id="heroDefaultSeedItem" class="hero-seed-item is-active-seed" data-seed-index="0">
-        <div class="hero-color-circle hero-circle-active"
-             id="heroColorSwatch"
-             role="button"
-             tabindex="0"
-             data-multi-action="select"
-             data-seed-index="0"
-             data-hex="${hex}"
-             style="background-color: ${hex};"
-             title="Semilla principal ${hex} — Haz clic para abrir el selector"
-             aria-label="Seleccionar color base ${hex}">
-        </div>
+        <button type="button"
+                class="hero-color-circle hero-circle-active border-none focus-ring6"
+                id="heroColorSwatch"
+                data-multi-action="select"
+                data-seed-index="0"
+                data-hex="${hex}"
+                style="background-color: ${hex};"
+                title="Semilla principal ${hex} — Haz clic para abrir el selector"
+                aria-label="Seleccionar color base ${hex}"></button>
         <div class="hero-seed-label-wrap">
           <button type="button"
                   id="heroColorLabel"
-                  class="hero-seed-hex-btn font-mono texto pointer"
+                  class="hero-seed-hex-btn font-mono texto pointer focus-ring6"
                   data-multi-action="select"
                   data-seed-index="0">${hex}</button>
           <div class="hero-seed-underline back5"></div>
@@ -366,15 +364,17 @@ export function renderHeroTrackForWorkspace(seedsTrack) {
       <div class="hero-seed-item ${isAct ? "is-active-seed" : ""}" data-seed-index="${idx}">
         <span class="x12 bold600 textc mb4">${escapeHtml(meta.name)}</span>
         <div class="hero-color-circle ${isAct ? "hero-circle-active" : ""} ${seed.locked ? "is-seed-locked" : ""}"
-             ${isAct ? 'id="heroColorSwatch"' : ""}
-             role="button"
-             tabindex="0"
-             data-multi-action="select"
              data-seed-index="${idx}"
              data-hex="${seed.hex}"
-             style="background-color: ${seed.hex};"
-             title="${escapeHtml(meta.name)} (${seed.hex}): clic para editar"
-             aria-label="Seleccionar semilla ${escapeHtml(meta.name)} ${seed.hex}">
+             style="background-color: ${seed.hex};">
+          <button type="button"
+                  class="hero-circle-hitarea focus-ring6"
+                  ${isAct ? 'id="heroColorSwatch"' : ""}
+                  data-multi-action="select"
+                  data-seed-index="${idx}"
+                  data-hex="${seed.hex}"
+                  title="${escapeHtml(meta.name)} (${seed.hex}): clic para editar"
+                  aria-label="Seleccionar semilla ${escapeHtml(meta.name)} ${seed.hex}"></button>
           <div class="hero-sphere-controls">
             <button type="button"
                     class="sphere-action-btn sphere-lock-btn ${seed.locked ? "is-locked" : ""}"
@@ -398,7 +398,7 @@ export function renderHeroTrackForWorkspace(seedsTrack) {
         <div class="hero-seed-label-wrap">
           <button type="button"
                   ${isAct ? 'id="heroColorLabel"' : ""}
-                  class="hero-seed-hex-btn font-mono texto pointer"
+                  class="hero-seed-hex-btn font-mono texto pointer focus-ring6"
                   data-multi-action="select"
                   data-seed-index="${idx}">${seed.hex}</button>
           <div class="hero-seed-underline back5"></div>
@@ -502,7 +502,26 @@ export function handleMultiSeedClick(e) {
  * @param {Array<Object>} colors Colores generados.
  */
 function renderCombinedResultGrid(gridEl, colors) {
+  const existing = gridEl.children;
+  if (existing.length === colors.length && existing.length > 0) {
+    colors.forEach((c, idx) => {
+      const chip = existing[idx];
+      const formatted = formatColorValue(c, state.colorSystem);
+      chip.style.backgroundColor = c.hex;
+      chip.style.color = c.textColor;
+      chip.dataset.copyValue = formatted;
+      chip.title = `${c.name} (${formatted}) — Clic para copiar`;
+      if (chip._valEl) chip._valEl.textContent = formatted;
+      if (chip._roleEl) {
+        chip._roleEl.textContent = c.roleTag || "";
+        chip._roleEl.style.display = c.roleTag ? "" : "none";
+      }
+    });
+    return;
+  }
+
   gridEl.innerHTML = "";
+  const frag = document.createDocumentFragment();
   colors.forEach((c) => {
     const formatted = formatColorValue(c, state.colorSystem);
     const chip = document.createElement("button");
@@ -510,15 +529,19 @@ function renderCombinedResultGrid(gridEl, colors) {
     chip.className = "color-card multi-seed-result-card";
     chip.style.backgroundColor = c.hex;
     chip.style.color = c.textColor;
+    chip.dataset.copyValue = formatted;
     chip.innerHTML = `
       <span class="color-value font-mono">${formatted}</span>
       <span class="copy-hint bold600">Copiar</span>
-      ${c.roleTag ? `<span class="multi-seed-role-tag">${escapeHtml(c.roleTag)}</span>` : ""}
+      <span class="multi-seed-role-tag"${c.roleTag ? "" : ' style="display:none;"'}>${c.roleTag ? escapeHtml(c.roleTag) : ""}</span>
     `;
+    chip._valEl = chip.querySelector(".color-value");
+    chip._roleEl = chip.querySelector(".multi-seed-role-tag");
     chip.title = `${c.name} (${formatted}) — Clic para copiar`;
-    bindCopyFeedback(chip, formatted);
-    gridEl.appendChild(chip);
+    bindCopyFeedback(chip, () => chip.dataset.copyValue || formatted);
+    frag.appendChild(chip);
   });
+  gridEl.appendChild(frag);
 }
 
 /**
@@ -638,7 +661,16 @@ export function renderCombinedPalettePanel() {
     });
   }
 
-  renderMultiSeedRoleScalesAccordion();
+  const accordionEl = document.getElementById("multiSeedRoleScalesAccordion");
+  const accordionContent = accordionEl?.querySelector(".accordion-content");
+  if (!accordionContent || !accordionContent.classList.contains("hidden")) {
+    renderMultiSeedRoleScalesAccordion();
+  } else if (accordionEl && accordionEl.dataset.lazyScalesBound !== "1") {
+    accordionEl.dataset.lazyScalesBound = "1";
+    accordionEl.querySelector(".accordion-header")?.addEventListener("click", () => {
+      requestAnimationFrame(() => renderMultiSeedRoleScalesAccordion());
+    });
+  }
 }
 
 /**

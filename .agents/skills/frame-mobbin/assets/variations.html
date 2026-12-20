@@ -1,0 +1,290 @@
+<!doctype html>
+<!--
+  Tablero de Variaciones (--explore) para la skill oficial frame-mobbin (Eber Framework).
+  Completa únicamente el JSON en #board-data. No edites el CSS ni el renderizador.
+  Antes de entregar, incrusta las imágenes locales con:
+    php .agents/skills/frame-mobbin/scripts/embed_board_images.php variations.html
+-->
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Variaciones estructurales</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --bg-subtle: #f7f7f8;
+        --bg-muted: #efefef;
+        --fg1: #111114;
+        --fg2: #52525b;
+        --fg3: #71717a;
+        --border: #e4e4e7;
+        --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        --board-width: 1360px;
+        --board-zoom: 1;
+        --cols: 4;
+      }
+      :root[data-theme="dark"] {
+        --bg: #0c0c0f;
+        --bg-subtle: #141418;
+        --bg-muted: #202026;
+        --fg1: #f4f4f5;
+        --fg2: #a1a1aa;
+        --fg3: #71717a;
+        --border: #27272a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--bg-subtle);
+        color: var(--fg1);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+      }
+      body {
+        display: flex;
+        justify-content: safe center;
+        padding: 36px 16px;
+      }
+      .board {
+        width: var(--board-width);
+        flex: none;
+        zoom: var(--board-zoom);
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 28px 32px 32px;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--border);
+      }
+      .title-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+      .title {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .axis {
+        margin: 6px 0 0;
+        font-size: 13px;
+        color: var(--fg2);
+      }
+      .meta {
+        font-size: 12px;
+        color: var(--fg2);
+        font-family: var(--font-mono);
+        white-space: nowrap;
+        padding-top: 4px;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--bg-subtle);
+        color: var(--fg2);
+        font-size: 11px;
+        text-decoration: none;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+        gap: 20px;
+        margin-top: 24px;
+        align-items: start;
+      }
+      .col-tag {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--fg3);
+        margin: 0 0 6px;
+      }
+      .col-name {
+        font-size: 14px;
+        font-weight: 600;
+        margin: 0 0 4px;
+      }
+      .col-summary {
+        font-size: 12px;
+        color: var(--fg2);
+        margin: 0 0 6px;
+        line-height: 1.45;
+      }
+      .col-refs {
+        font-size: 11px;
+        color: var(--fg3);
+        margin: 0 0 12px;
+      }
+      .col-refs a {
+        color: var(--fg1);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .frame {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--bg-muted);
+      }
+      .frame img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .before-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .scroll-cap {
+        font-size: 11px;
+        color: var(--fg3);
+        margin: 0 0 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <article class="board" id="board"></article>
+
+    <script type="application/json" id="board-data">
+{
+  "title": "Variaciones de vista",
+  "axis": "Elige cómo se resuelve la decisión principal.",
+  "meta": "Web · 0 variaciones · 0 referencias",
+  "theme": "light",
+  "columns": 2,
+  "collections": [],
+  "before": "before.png",
+  "variations": []
+}
+    </script>
+
+    <script>
+      (function () {
+        var raw = document.getElementById("board-data");
+        var data = JSON.parse(raw ? raw.textContent : "{}");
+        if (data.theme === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+        if (data.columns) {
+          document.documentElement.style.setProperty("--cols", String(data.columns));
+        }
+        document.title = data.title || "Variaciones estructurales";
+
+        function el(tag, className, text) {
+          var node = document.createElement(tag);
+          if (className) node.className = className;
+          if (text !== undefined && text !== null) node.textContent = text;
+          return node;
+        }
+
+        var board = document.getElementById("board");
+        var head = el("header", "head");
+        var left = el("div");
+        var titleRow = el("div", "title-row");
+        titleRow.appendChild(el("h1", "title", data.title || "Variaciones"));
+
+        if (Array.isArray(data.collections) && data.collections.length > 0) {
+          var chips = el("div", "chips");
+          data.collections.forEach(function (col) {
+            var chip = col.url ? el("a", "chip", col.name) : el("span", "chip", col.name);
+            if (col.url) {
+              chip.href = col.url;
+              chip.target = "_blank";
+              chip.rel = "noopener noreferrer";
+            }
+            chips.appendChild(chip);
+          });
+          titleRow.appendChild(chips);
+        }
+
+        left.appendChild(titleRow);
+        if (data.axis) {
+          left.appendChild(el("p", "axis", data.axis));
+        }
+        head.appendChild(left);
+        head.appendChild(el("div", "meta", data.meta || ""));
+        board.appendChild(head);
+
+        var grid = el("section", "grid");
+
+        var beforeCol = el("div");
+        beforeCol.appendChild(el("p", "col-tag", "ANTES"));
+        beforeCol.appendChild(el("p", "col-name", "Línea base actual"));
+        var stack = el("div", "before-stack");
+        var beforeItems = Array.isArray(data.before)
+          ? data.before
+          : [{ image: data.before, label: "" }];
+        beforeItems.forEach(function (item) {
+          var block = el("div");
+          if (item.label) block.appendChild(el("p", "scroll-cap", item.label));
+          var frame = el("div", "frame");
+          var img = document.createElement("img");
+          img.alt = item.label || "ANTES";
+          img.src = item.image || "";
+          frame.appendChild(img);
+          block.appendChild(frame);
+          stack.appendChild(block);
+        });
+        beforeCol.appendChild(stack);
+        grid.appendChild(beforeCol);
+
+        (data.variations || []).forEach(function (v) {
+          var col = el("div");
+          col.appendChild(el("p", "col-tag", v.letter || ""));
+          col.appendChild(el("p", "col-name", v.name || ""));
+          if (v.summary) col.appendChild(el("p", "col-summary", v.summary));
+          if (Array.isArray(v.refs) && v.refs.length > 0) {
+            var refs = el("p", "col-refs");
+            refs.appendChild(document.createTextNode("Referencias: "));
+            v.refs.forEach(function (ref, idx) {
+              if (idx > 0) refs.appendChild(document.createTextNode(" · "));
+              if (ref.url) {
+                var a = el("a", "", ref.name || ref.app || "");
+                a.href = ref.url;
+                a.target = "_blank";
+                a.rel = "noopener noreferrer";
+                refs.appendChild(a);
+              } else {
+                refs.appendChild(document.createTextNode(ref.name || ref.app || ""));
+              }
+            });
+            col.appendChild(refs);
+          }
+          var frame = el("div", "frame");
+          var img = document.createElement("img");
+          img.alt = (v.letter ? v.letter + " " : "") + (v.name || "");
+          img.src = v.image || "";
+          frame.appendChild(img);
+          col.appendChild(frame);
+          grid.appendChild(col);
+        });
+
+        board.appendChild(grid);
+      })();
+    </script>
+  </body>
+</html>

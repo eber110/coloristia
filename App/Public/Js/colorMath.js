@@ -961,6 +961,45 @@ export function generatePalette(
 }
 
 /**
+ * Genera únicamente la armonía cromática activa (12× más rápido en renders interactivos).
+ *
+ * @param {string} seedHex Color semilla HEX.
+ * @param {string} [harmonyKey='monochromatic'] Clave de armonía activa.
+ * @param {number} [variations=6] Cantidad de variaciones.
+ * @param {string} [sortMode='family'] Orden ('family' | 'luminance').
+ * @param {string} [engine='hsv'] Motor cromático ('hsv' | 'oklch').
+ * @returns {Object}
+ */
+export function generateSingleHarmony(seedHex, harmonyKey = "monochromatic", variations = 6, sortMode = "family", engine = "hsv") {
+  const rgb = hexToRgb(seedHex) || { r: 196, g: 33, b: 39 };
+  const hsv = rgbToHsvNorm(rgb.r, rgb.g, rgb.b);
+  const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+  const oklch = rgbToOklch(rgb.r, rgb.g, rgb.b);
+  const cleanHex = rgbToHex(rgb.r, rgb.g, rgb.b);
+  const key = HARMONY_RULES[harmonyKey] ? harmonyKey : "monochromatic";
+  const rule = HARMONY_RULES[key];
+
+  return {
+    seed: {
+      hex: cleanHex,
+      rgb,
+      hsv,
+      hsl,
+      oklch,
+      textColor: getAccessibleTextColor(rgb.r, rgb.g, rgb.b)
+    },
+    engine,
+    variations,
+    harmonies: {
+      [key]: {
+        rule,
+        colors: generatePalette(hsv.h, hsv.s, hsv.v, key, variations, sortMode, engine, cleanHex)
+      }
+    }
+  };
+}
+
+/**
  * Genera las 12 paletas de armonías para un color semilla dado.
  *
  * @param {string} seedHex Color semilla HEX.

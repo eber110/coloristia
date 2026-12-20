@@ -766,11 +766,46 @@ export function hydrateStateFromUrl() {
   }
 }
 
+let _workspacePersistTimer = null;
+
+/**
+ * Programa la persistencia del estado en localStorage y URL con debounce para evitar
+ * bloqueos de `history.replaceState` y escritura síncrona durante arrastres rápidos.
+ *
+ * @param {number} [delayMs=240] Retraso en milisegundos.
+ */
+export function scheduleWorkspacePersistence(delayMs = 240) {
+  if (typeof window === "undefined") {
+    saveWorkspaceToStorage();
+    return;
+  }
+  if (_workspacePersistTimer !== null) {
+    clearTimeout(_workspacePersistTimer);
+  }
+  _workspacePersistTimer = setTimeout(() => {
+    _workspacePersistTimer = null;
+    saveWorkspaceToStorage();
+    serializeStateToUrl();
+  }, delayMs);
+}
+
+/**
+ * Ejecuta inmediatamente cualquier persistencia pendiente en localStorage y URL.
+ */
+export function flushWorkspacePersistence() {
+  if (_workspacePersistTimer !== null) {
+    clearTimeout(_workspacePersistTimer);
+    _workspacePersistTimer = null;
+  }
+  saveWorkspaceToStorage();
+  serializeStateToUrl();
+}
+
 /**
  * Copia la URL compartible actual al portapapeles.
  */
 export async function copyShareUrl() {
-  serializeStateToUrl();
+  flushWorkspacePersistence();
   const url = typeof window !== "undefined" ? window.location.href : "";
   if (url) {
     await copyColorText(url);
@@ -1048,8 +1083,23 @@ export function refreshFloatingScrolls(root = typeof document !== "undefined" ? 
   if (!root || typeof window === "undefined") return;
   const run = () => {
     const FS = window.FloatingScroll;
-    if (FS && typeof FS.initAll === "function") {
-      try { FS.initAll(root); } catch (_) {}
+    if (FS && typeof FS.attach === "function" && typeof root.querySelectorAll === "function") {
+      const candidates = [];
+      if (typeof HTMLElement !== "undefined" && root instanceof HTMLElement && root.classList.contains("floating-scroll")) {
+        candidates.push(root);
+      }
+      root.querySelectorAll(".floating-scroll").forEach((el) => candidates.push(el));
+      candidates.forEach((el) => {
+        if (!isFloatingScrollBoxReady(el)) return;
+        const ds = el.dataset || {};
+        const opts = {};
+        if (ds.fsWidth !== undefined) opts.width = parseFloat(ds.fsWidth);
+        if (ds.fsColor !== undefined) opts.color = ds.fsColor;
+        if (ds.fsResponsive !== undefined) opts.responsive = ds.fsResponsive;
+        if (ds.fsAutohide !== undefined) opts.autoHide = ds.fsAutohide === "true" || ds.fsAutohide === "1";
+        if (ds.fsHidden !== undefined) opts.hidden = ds.fsHidden === "true" || ds.fsHidden === "1";
+        try { FS.attach(el, opts); } catch (_) {}
+      });
     }
     syncFloatingScrollBoxVisibility(root, null);
     if (window.__floatingScrollInstance && typeof window.__floatingScrollInstance.refresh === "function") {
@@ -1071,7 +1121,12 @@ export function refreshFloatingScrolls(root = typeof document !== "undefined" ? 
 export function openModal(modalId) {
   const modal = document.getElementById(modalId);
   if (modal) {
+    const active = document.activeElement;
+    if (active && active !== document.body && typeof active.focus === "function") {
+      modal._prevFocus = active;
+    }
     modal.classList.add("is-active");
+    modal.setAttribute("aria-hidden", "false");
     document.body.classList.add("modal-open");
     refreshFloatingScrolls(modal);
   }
@@ -1088,10 +1143,15 @@ export function closeModal(modalId) {
     // Oculta pistas flotantes del modal de forma sincrónica antes de retirarlo
     syncFloatingScrollBoxVisibility(modal, true);
     modal.classList.remove("is-active");
+    modal.setAttribute("aria-hidden", "true");
     if (!document.querySelector(".modal.is-active")) {
       document.body.classList.remove("modal-open");
     }
-    refreshFloatingScrolls(modal);
+    const prev = modal._prevFocus;
+    modal._prevFocus = null;
+    if (prev && prev.isConnected && typeof prev.focus === "function") {
+      try { prev.focus(); } catch (_) {}
+    }
   }
 }
 

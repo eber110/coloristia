@@ -84,7 +84,7 @@
             "dist": {
                 "type": "path",
                 "url": "C:/Users/eber/Proyectos/frame",
-                "reference": "0de0767c5af6f3d5e9777875c1125058b18ad7f3"
+                "reference": "7dbaaec57e09e53ee2887e6426c5080f25a802eb"
             },
             "require": {
                 "geoip2/geoip2": "*",
@@ -103,6 +103,7 @@
                 "files": [
                     "Base/Helpers/Svg.php",
                     "Base/Helpers/Part.php",
+                    "Base/Helpers/View.php",
                     "Base/Helpers/Number.php",
                     "Base/Helpers/Lang.php",
                     "Base/Cookie/CookieConfiguration.php"
@@ -207,6 +208,21 @@
                 ],
                 "cf:dns-mail-audit": [
                     "php Base/ScriptComposer/CloudflareCli.php dns-mail-audit"
+                ],
+                "mcp:lemonsqueezy": [
+                    "php Base/ScriptComposer/McpLemonSqueezyEntrypoint.php"
+                ],
+                "ls:status": [
+                    "php Base/ScriptComposer/LemonSqueezyCli.php status"
+                ],
+                "ls:products": [
+                    "php Base/ScriptComposer/LemonSqueezyCli.php products"
+                ],
+                "ls:webhooks": [
+                    "php Base/ScriptComposer/LemonSqueezyCli.php webhooks"
+                ],
+                "ls:webhook-test": [
+                    "php Base/ScriptComposer/LemonSqueezyCli.php webhook-test"
                 ],
                 "convert-image": [
                     "php Base/ScriptComposer/ConvertImage.php"

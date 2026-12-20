@@ -13,7 +13,7 @@ $showProOptions = isset($showStudioFeatures) ? (bool)$showStudioFeatures : ($isP
 $showProLabels = !empty($showPremiumUi) && !$isPro;
 $seedRange = $isPro ? "2–6" : "2–3";
 ?>
-<div id="imageExtractorModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="imageExtractorModalTitle">
+<div id="imageExtractorModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="imageExtractorModalTitle">
   <div class="modal-backdrop" data-close-modal="imageExtractorModal"></div>
   <div class="modal-card modal-card-export back1 border4 br16">
     <div class="modal-card-head border-b-4 flex-row center-between pt16 pb16 pl20 pr20">

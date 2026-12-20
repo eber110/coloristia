@@ -133,9 +133,13 @@ export function getActiveColorSystem(harmonyData = null) {
     };
   }
 
-  const data = harmonyData || generateAllHarmonies(state.single.hex, getEffectiveVariations(), "family", state.colorEngine);
   const key = HARMONY_RULES[state.single.activeHarmony] ? state.single.activeHarmony : "monochromatic";
-  const item = data.harmonies[key] || data.harmonies.monochromatic;
+  const data = (harmonyData && harmonyData.harmonies && harmonyData.harmonies[key])
+    ? harmonyData
+    : (typeof generateSingleHarmony === "function"
+        ? generateSingleHarmony(state.single.hex, key, getEffectiveVariations(), "family", state.colorEngine)
+        : generateAllHarmonies(state.single.hex, getEffectiveVariations(), "family", state.colorEngine));
+  const item = data.harmonies[key] || data.harmonies.monochromatic || Object.values(data.harmonies)[0];
   const anchorHex = data.seed.hex;
   const colors = item.colors.map((c, idx) => state.single.lockedSwatches[`${key}:${idx}`] || c);
   const harmonyAnchors = extractHarmonyAnchorHexes(anchorHex, key, state.colorEngine, 3);
@@ -181,13 +185,61 @@ function renderStripsView(system) {
 
   const colors = Array.isArray(system.colors) ? system.colors.slice(0, 20) : [];
   const lockMap = system.workspace === "multi-seed" ? state.multi.lockedSwatches : state.single.lockedSwatches;
+  const existingList = container.firstElementChild;
+
+  if (existingList && existingList.classList.contains("strips-sortable-grid") && existingList.children.length === colors.length && colors.length > 0) {
+    existingList.dataset.systemKey = system.key;
+    const cards = existingList.children;
+    for (let idx = 0; idx < colors.length; idx += 1) {
+      const c = colors[idx];
+      const strip = cards[idx];
+      const lockKey = `${system.key}:${idx}`;
+      const isLocked = !!lockMap[lockKey];
+      const formatted = formatColorValue(c, state.colorSystem);
+      const wcag = getWcagContrast(c.r, c.g, c.b, c.textColor);
+
+      strip._colorObj = c;
+      strip._systemKey = system.key;
+      strip._formattedValue = formatted;
+      strip.style.backgroundColor = c.hex;
+      strip.style.color = c.textColor;
+      strip.classList.toggle("is-locked", isLocked);
+      strip.dataset.index = String(idx);
+
+      if (strip._lockBtn) {
+        strip._lockBtn.classList.toggle("is-active", isLocked);
+        strip._lockBtn.title = isLocked ? "Soltar tono" : "Fijar tono al regenerar";
+        strip._lockBtn.setAttribute("aria-pressed", isLocked ? "true" : "false");
+        if (strip._wasLocked !== isLocked) {
+          strip._lockBtn.innerHTML = getPinIconSvg(isLocked);
+          strip._wasLocked = isLocked;
+        }
+      }
+      if (strip._nameEl) {
+        strip._nameEl.textContent = c.roleTag || c.name || getApproximateColorName(c.hex);
+      }
+      if (strip._valEl) {
+        strip._valEl.textContent = formatted;
+      }
+      if (strip._wcagEl) {
+        strip._wcagEl.textContent = `${wcag.ratio}:1 ${wcag.level}`;
+      }
+    }
+    return;
+  }
+
+  if (existingList && typeof existingList.__scDestroy === "function") {
+    try { existingList.__scDestroy(); } catch (_) {}
+  }
   container.innerHTML = "";
 
   const list = document.createElement("div");
   list.className = "strips-sortable-grid sortable-list";
   list.setAttribute("data-sortable", "true");
   list.setAttribute("data-axis", "horizontal");
+  list.dataset.systemKey = system.key;
 
+  const frag = document.createDocumentFragment();
   colors.forEach((c, idx) => {
     const lockKey = `${system.key}:${idx}`;
     const isLocked = !!lockMap[lockKey];
@@ -200,11 +252,15 @@ function renderStripsView(system) {
     strip.style.color = c.textColor;
     strip.setAttribute("draggable", "true");
     strip.dataset.index = String(idx);
+    strip._colorObj = c;
+    strip._systemKey = system.key;
+    strip._formattedValue = formatted;
+    strip._wasLocked = isLocked;
 
     strip.innerHTML = `
       <div class="strip-top-actions">
-        <span class="strip-drag-handle sortable-handle" title="Arrastra para reordenar">⋮⋮</span>
-        <button type="button" class="strip-lock-btn ${isLocked ? "is-active" : ""}" title="${isLocked ? "Soltar tono" : "Fijar tono al regenerar"}" aria-label="Fijar tono">
+        <span class="strip-drag-handle sortable-handle" aria-hidden="true" title="Arrastra para reordenar">⋮⋮</span>
+        <button type="button" class="strip-lock-btn ${isLocked ? "is-active" : ""}" title="${isLocked ? "Soltar tono" : "Fijar tono al regenerar"}" aria-label="Fijar tono" aria-pressed="${isLocked ? "true" : "false"}">
           ${getPinIconSvg(isLocked)}
         </button>
       </div>
@@ -218,12 +274,17 @@ function renderStripsView(system) {
       </div>
     `;
 
-    strip.querySelector(".strip-lock-btn").addEventListener("click", (e) => {
+    strip._lockBtn = strip.querySelector(".strip-lock-btn");
+    strip._nameEl = strip.querySelector(".strip-color-name");
+    strip._valEl = strip.querySelector(".strip-copy-val");
+    strip._wcagEl = strip.querySelector(".strip-wcag-pill");
+
+    strip._lockBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      toggleSwatchLock(system.key, idx, c);
+      toggleSwatchLock(strip._systemKey || system.key, Number(strip.dataset.index), strip._colorObj || c);
     });
 
-    bindCopyFeedback(strip, formatted, {
+    bindCopyFeedback(strip, () => strip._formattedValue || formatted, {
       stateTarget: strip,
       ignoreSelector: ".strip-lock-btn, .strip-drag-handle"
     });
@@ -231,7 +292,7 @@ function renderStripsView(system) {
     // Fallback HTML5 Drag & Drop para reordenamiento instantáneo si sortableContent aún no capturó el nodo
     strip.addEventListener("dragstart", (e) => {
       e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData("text/plain", String(idx));
+      e.dataTransfer.setData("text/plain", String(strip.dataset.index));
       strip.classList.add("is-dragging");
     });
     strip.addEventListener("dragend", () => strip.classList.remove("is-dragging"));
@@ -242,26 +303,36 @@ function renderStripsView(system) {
     strip.addEventListener("drop", (e) => {
       e.preventDefault();
       const fromIdx = Number(e.dataTransfer.getData("text/plain"));
-      if (isNaN(fromIdx) || fromIdx === idx) return;
+      const toIdx = Number(strip.dataset.index);
+      if (isNaN(fromIdx) || fromIdx === toIdx) return;
       const items = Array.from(list.children);
       const moving = items[fromIdx];
       if (!moving) return;
-      if (fromIdx < idx) {
+      if (fromIdx < toIdx) {
         list.insertBefore(moving, strip.nextSibling);
       } else {
         list.insertBefore(moving, strip);
       }
+      Array.from(list.children).forEach((child, i) => {
+        child.dataset.index = String(i);
+      });
     });
 
-    list.appendChild(strip);
+    frag.appendChild(strip);
   });
 
+  list.appendChild(frag);
   container.appendChild(list);
 
-  // Activar módulo nativo sortableContent.js del framework si está disponible
-  if (typeof window !== "undefined" && typeof window.sortableContent === "function") {
+  // Activar módulo nativo sortableContent.js del framework si está disponible (sin reinicializar listeners globales)
+  if (typeof window !== "undefined") {
     try {
-      window.sortableContent();
+      if (window.SortableContent && typeof window.SortableContent.initContainer === "function") {
+        list.dataset.sortableBound = "true";
+        window.SortableContent.initContainer(list);
+      } else if (typeof window.sortableContent === "function") {
+        window.sortableContent();
+      }
     } catch (_) {}
   }
 }
@@ -299,26 +370,38 @@ function renderColorWheelView(harmonyData) {
     return { idx, shift, angleDeg: Math.round(angleDeg), x, y, hex };
   });
 
-  // Anillo de 36 segmentos cromáticos
-  const ringSegments = [];
-  for (let d = 0; d < 360; d += 10) {
-    const a1 = ((d - 90) * Math.PI) / 180;
-    const a2 = ((d + 10.5 - 90) * Math.PI) / 180;
-    const rOuter = 144;
-    const rInner = 118;
-    const x1 = cx + rOuter * Math.cos(a1);
-    const y1 = cy + rOuter * Math.sin(a1);
-    const x2 = cx + rOuter * Math.cos(a2);
-    const y2 = cy + rOuter * Math.sin(a2);
-    const x3 = cx + rInner * Math.cos(a2);
-    const y3 = cy + rInner * Math.sin(a2);
-    const x4 = cx + rInner * Math.cos(a1);
-    const y4 = cy + rInner * Math.sin(a1);
-    const segRgb = hsvNormToRgb(d, 0.9, 0.92);
-    const segHex = rgbToHex(segRgb.r, segRgb.g, segRgb.b);
-    ringSegments.push(
-      `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${rOuter} ${rOuter} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} L ${x3.toFixed(1)} ${y3.toFixed(1)} A ${rInner} ${rInner} 0 0 0 ${x4.toFixed(1)} ${y4.toFixed(1)} Z" fill="${segHex}" />`
-    );
+  let dynamicLayer = svg.querySelector("[data-wheel-dynamic]");
+  if (!dynamicLayer) {
+    // Anillo estático de 36 segmentos cromáticos (se construye una única vez)
+    const ringSegments = [];
+    for (let d = 0; d < 360; d += 10) {
+      const a1 = ((d - 90) * Math.PI) / 180;
+      const a2 = ((d + 10.5 - 90) * Math.PI) / 180;
+      const rOuter = 144;
+      const rInner = 118;
+      const x1 = cx + rOuter * Math.cos(a1);
+      const y1 = cy + rOuter * Math.sin(a1);
+      const x2 = cx + rOuter * Math.cos(a2);
+      const y2 = cy + rOuter * Math.sin(a2);
+      const x3 = cx + rInner * Math.cos(a2);
+      const y3 = cy + rInner * Math.sin(a2);
+      const x4 = cx + rInner * Math.cos(a1);
+      const y4 = cy + rInner * Math.sin(a1);
+      const segRgb = hsvNormToRgb(d, 0.9, 0.92);
+      const segHex = rgbToHex(segRgb.r, segRgb.g, segRgb.b);
+      ringSegments.push(
+        `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${rOuter} ${rOuter} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} L ${x3.toFixed(1)} ${y3.toFixed(1)} A ${rInner} ${rInner} 0 0 0 ${x4.toFixed(1)} ${y4.toFixed(1)} Z" fill="${segHex}" />`
+      );
+    }
+    svg.innerHTML = `
+      <g data-wheel-static="1">
+        <circle cx="${cx}" cy="${cy}" r="146" fill="var(--back-color, #12151F)" stroke="var(--back-color4, #262C3D)" stroke-width="1" />
+        ${ringSegments.join("")}
+        <circle cx="${cx}" cy="${cy}" r="114" fill="var(--back-color, #12151F)" />
+      </g>
+      <g data-wheel-dynamic="1"></g>
+    `;
+    dynamicLayer = svg.querySelector("[data-wheel-dynamic]");
   }
 
   const polygonPoints = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
@@ -340,29 +423,47 @@ function renderColorWheelView(harmonyData) {
     />
   `).join("");
 
-  svg.innerHTML = `
-    <circle cx="${cx}" cy="${cy}" r="146" fill="var(--back-color, #12151F)" stroke="var(--back-color4, #262C3D)" stroke-width="1" />
-    ${ringSegments.join("")}
-    <circle cx="${cx}" cy="${cy}" r="114" fill="var(--back-color, #12151F)" />
-    ${points.length > 1 ? `<polygon points="${polygonPoints}" fill="color-mix(in srgb, var(--text-primary, #F8FAFC) 7%, transparent)" stroke="color-mix(in srgb, var(--text-primary, #F8FAFC) 55%, transparent)" stroke-width="1.8" />` : ""}
-    ${linesSvg}
-    <circle cx="${cx}" cy="${cy}" r="5" fill="var(--text-primary, #F8FAFC)" opacity="0.65" />
-    ${nodesSvg}
-  `;
+  if (dynamicLayer) {
+    dynamicLayer.innerHTML = `
+      ${points.length > 1 ? `<polygon points="${polygonPoints}" fill="color-mix(in srgb, var(--text-primary, #F8FAFC) 7%, transparent)" stroke="color-mix(in srgb, var(--text-primary, #F8FAFC) 55%, transparent)" stroke-width="1.8" />` : ""}
+      ${linesSvg}
+      <circle cx="${cx}" cy="${cy}" r="5" fill="var(--text-primary, #F8FAFC)" opacity="0.65" />
+      ${nodesSvg}
+    `;
+  }
 
   if (infoList) {
-    infoList.innerHTML = points.map((p) => `
-      <button type="button" class="wheel-angle-chip back2 border4 texto br10" data-copy-hex="${p.hex}">
-        <span class="wheel-angle-dot" style="background:${p.hex};"></span>
-        <span class="wheel-angle-val font-mono bold600">${p.hex}</span>
-        <span class="wheel-angle-deg textc">${p.angleDeg}°</span>
-        <span class="copy-hint bold600">Copiar</span>
-      </button>
-    `).join("");
-
-    infoList.querySelectorAll(".wheel-angle-chip").forEach((btn) => {
-      bindCopyFeedback(btn, btn.dataset.copyHex);
-    });
+    const existingChips = infoList.children;
+    if (existingChips.length === points.length && points.length > 0) {
+      points.forEach((p, idx) => {
+        const btn = existingChips[idx];
+        btn.dataset.copyHex = p.hex;
+        if (btn._dotEl) btn._dotEl.style.background = p.hex;
+        if (btn._valEl) btn._valEl.textContent = p.hex;
+        if (btn._degEl) btn._degEl.textContent = `${p.angleDeg}°`;
+      });
+    } else {
+      infoList.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      points.forEach((p) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "wheel-angle-chip back2 border4 texto br10";
+        btn.dataset.copyHex = p.hex;
+        btn.innerHTML = `
+          <span class="wheel-angle-dot" style="background:${p.hex};"></span>
+          <span class="wheel-angle-val font-mono bold600">${p.hex}</span>
+          <span class="wheel-angle-deg textc">${p.angleDeg}°</span>
+          <span class="copy-hint bold600">Copiar</span>
+        `;
+        btn._dotEl = btn.querySelector(".wheel-angle-dot");
+        btn._valEl = btn.querySelector(".wheel-angle-val");
+        btn._degEl = btn.querySelector(".wheel-angle-deg");
+        bindCopyFeedback(btn, () => btn.dataset.copyHex);
+        frag.appendChild(btn);
+      });
+      infoList.appendChild(frag);
+    }
   }
 }
 
@@ -999,7 +1100,7 @@ function renderWcagMatrixAndVisionView(system) {
  *
  * @param {Object} harmonyData Resultado completo de generateAllHarmonies.
  */
-export function renderActiveViewMode(harmonyData) {
+export function renderActiveViewMode(harmonyData, precomputedSystem = null) {
   const isMulti = state.activeWorkspace === "multi-seed";
   let activeView = isMulti ? (state.multi.viewMode || "composer") : (state.single.viewMode || "strips");
 
@@ -1028,6 +1129,8 @@ export function renderActiveViewMode(harmonyData) {
     btn.classList.toggle("textw", isActive);
     btn.classList.toggle("bold600", isActive);
     btn.classList.toggle("textc", !isActive);
+    btn.setAttribute("aria-selected", isActive ? "true" : "false");
+    btn.setAttribute("tabindex", isActive ? "0" : "-1");
   });
 
   // En Estudio de Paletas la paleta seleccionada vive siempre visible en el menú lateral
@@ -1058,7 +1161,7 @@ export function renderActiveViewMode(harmonyData) {
     }
   });
 
-  const system = getActiveColorSystem(harmonyData);
+  const system = precomputedSystem || getActiveColorSystem(harmonyData);
   if (activeView === "strips") renderStripsView(system);
   else if (activeView === "mockup") renderUiMockupView(system);
   else if (activeView === "matrix") renderWcagMatrixAndVisionView(system);
@@ -1073,9 +1176,31 @@ export function initViewModesControls() {
     window.__colorViewsInitialized = true;
   }
 
+  const switcher = document.getElementById("viewModesSwitcher");
   document.querySelectorAll("[data-view-mode]").forEach((btn) => {
     btn.addEventListener("click", () => setViewMode(btn.dataset.viewMode));
   });
+
+  // Navegación por teclado WAI-ARIA para tablist (#viewModesSwitcher)
+  if (switcher) {
+    switcher.addEventListener("keydown", (e) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+      const visibleTabs = Array.from(switcher.querySelectorAll('[role="tab"]'))
+        .filter((t) => !t.hidden && !t.classList.contains("hidden"));
+      if (visibleTabs.length < 2) return;
+      const idx = visibleTabs.indexOf(document.activeElement);
+      if (idx === -1) return;
+      e.preventDefault();
+      let nextIdx = idx;
+      if (e.key === "ArrowRight") nextIdx = (idx + 1) % visibleTabs.length;
+      else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + visibleTabs.length) % visibleTabs.length;
+      else if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = visibleTabs.length - 1;
+      const targetTab = visibleTabs[nextIdx];
+      targetTab.focus();
+      setViewMode(targetTab.dataset.viewMode);
+    });
+  }
 
   // Arrastrar nodo principal en la Rueda Cromática SVG
   const wheelSvg = document.getElementById("colorWheelSvg");
@@ -1091,7 +1216,12 @@ export function initViewModesControls() {
       const hsv = rgbToHsvNorm(rgb.r, rgb.g, rgb.b);
       const distRatio = Math.min(1, Math.max(0.25, Math.hypot(dx, dy) / (rect.width * 0.42)));
       const newRgb = hsvNormToRgb(angle, distRatio, Math.max(0.45, hsv.v));
-      setSeedColor(rgbToHex(newRgb.r, newRgb.g, newRgb.b), true, { skipHistory: !commit });
+      const nextHex = rgbToHex(newRgb.r, newRgb.g, newRgb.b);
+      if (typeof scheduleLiveSeedColor === "function") {
+        scheduleLiveSeedColor(nextHex, true, commit);
+      } else {
+        setSeedColor(nextHex, true, { skipHistory: !commit, isLiveDrag: !commit });
+      }
     };
 
     wheelSvg.addEventListener("pointerdown", (e) => {

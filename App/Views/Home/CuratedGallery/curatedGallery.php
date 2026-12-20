@@ -3,7 +3,7 @@
  * Modal modular de Galería Curada de Paletas de Inspiración.
  */
 ?>
-<div id="curatedGalleryModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="curatedGalleryModalTitle">
+<div id="curatedGalleryModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="curatedGalleryModalTitle">
   <div class="modal-backdrop" data-close-modal="curatedGalleryModal"></div>
   <div class="modal-card modal-card-export back1 border4 br16">
     <div class="modal-card-head border-b-4 flex-row center-between pt16 pb16 pl20 pr20">

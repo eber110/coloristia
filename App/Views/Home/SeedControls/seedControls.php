@@ -18,11 +18,9 @@ $maxVar = $isProActive ? 20 : 15;
 ?>
 <section
   id="seedControlsDock"
-  class="seed-controls-dock fme-drawer floating-scroll hidden back1 border4 br12 p12 pl16 pr16 flex-row center-between wrap gap12"
+  class="seed-controls-dock fme-drawer hidden back1 border4 br12 p12 pl16 pr16 flex-row center-between wrap gap12"
   data-drawer
   data-position="bottom"
-  data-fs-width="6"
-  data-fs-color="color5"
   aria-label="<?= e(__('coloristia.controls_drawer_title')) ?>"
 >
   <!-- Cabecera de cierre exclusiva del bottom-sheet en Móvil -->
@@ -78,7 +76,7 @@ $maxVar = $isProActive ? 20 : 15;
         class="stepper-input font-mono tabular-nums back3 border4 texto br8"
         value="15"
         min="6"
-        max="<?= $maxVar ?>"
+        max="<?= e((string)$maxVar) ?>"
         step="1"
         aria-labelledby="variationsLabel"
         ui-trigger="br8"

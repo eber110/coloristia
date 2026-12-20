@@ -21,7 +21,7 @@ $isPremiumDormant = empty($premiumEnabled);
 ?>
 
 <!-- MODAL: MIS PALETAS -->
-<div id="projectsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="projectsModalTitle">
+<div id="projectsModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="projectsModalTitle">
   <div class="modal-backdrop" data-close-modal="projectsModal"></div>
   <div class="modal-card back1 border4 br16">
     <div class="modal-card-head border-b-4 flex-row center-between pt16 pb16 pl20 pr20">
@@ -55,7 +55,7 @@ $isPremiumDormant = empty($premiumEnabled);
 </div>
 
 <!-- MODAL: INICIAR SESIÓN -->
-<div id="loginModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+<div id="loginModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="loginModalTitle">
   <div class="modal-backdrop" data-close-modal="loginModal"></div>
   <div class="modal-card back1 border4 br16">
     <div class="modal-card-head border-b-4 flex-row center-between pt16 pb16 pl20 pr20">
@@ -94,7 +94,7 @@ $isPremiumDormant = empty($premiumEnabled);
 </div>
 
 <!-- MODAL: REGISTRO -->
-<div id="registerModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="registerModalTitle">
+<div id="registerModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="registerModalTitle">
   <div class="modal-backdrop" data-close-modal="registerModal"></div>
   <div class="modal-card back1 border4 br16">
     <div class="modal-card-head border-b-4 flex-row center-between pt16 pb16 pl20 pr20">
@@ -156,7 +156,7 @@ $isPremiumDormant = empty($premiumEnabled);
 </div>
 
 <!-- MODAL: EXPORTAR CÓDIGO -->
-<div id="exportModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+<div id="exportModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="exportModalTitle">
   <div class="modal-backdrop" data-close-modal="exportModal"></div>
   <div class="modal-card modal-card-export back1 border4 br16">
     <div class="modal-card-head border-b-4 flex-row center-between pt16 pb16 pl20 pr20">
@@ -257,7 +257,7 @@ $isPremiumDormant = empty($premiumEnabled);
 
 <?php if ($showProModalUi): ?>
 <!-- MODAL: PRO TEASER -->
-<div id="premiumTeaserModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="premiumTeaserTitle">
+<div id="premiumTeaserModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="premiumTeaserTitle">
   <div class="modal-backdrop" data-close-modal="premiumTeaserModal"></div>
   <div class="modal-card back1 border4 br16">
     <div class="modal-card-head border-b-4 flex-row center-between pt16 pb16 pl20 pr20">
@@ -284,7 +284,7 @@ $isPremiumDormant = empty($premiumEnabled);
 
 <?php if ($isAdminModal): ?>
 <!-- MODAL: ADMIN ROLES ADITIVOS -->
-<div id="adminRolesModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="adminRolesTitle">
+<div id="adminRolesModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="adminRolesTitle">
   <div class="modal-backdrop" data-close-modal="adminRolesModal"></div>
   <div class="modal-card modal-card-export back1 border4 br16">
     <div class="modal-card-head border-b-4 flex-row center-between pt16 pb16 pl20 pr20">

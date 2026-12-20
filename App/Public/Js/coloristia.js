@@ -41,6 +41,63 @@ function applySwatchShadow(el, hex, isActive) {
 }
 
 /**
+ * Sincroniza roles y atributos ARIA de los paneles responsivos (#studioSidebar y #seedControlsDock):
+ * - En modo inline/estático (escritorio/tablet o Multi-Semilla): conserva su semántica nativa
+ *   (<aside>/<section>), visibles sin role="dialog", sin aria-modal y sin aria-hidden="true".
+ * - En modo drawer overlay (móvil/tablet): aplica role="dialog", aria-modal="true" y aria-hidden según estado.
+ */
+export function syncResponsiveDrawerA11y() {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+
+  const vw = window.innerWidth || document.documentElement?.clientWidth || 1280;
+  const isMulti = state.activeWorkspace === "multi-seed";
+  const sidebarEl = document.getElementById("studioSidebar");
+  const dockEl = document.getElementById("seedControlsDock");
+
+  const applyPanelState = (el, isInline) => {
+    if (!el) return;
+    const prevMode = el.dataset.drawerLayoutMode || "";
+    const nextMode = isInline ? "inline" : "overlay";
+    if (prevMode !== nextMode) {
+      el.dataset.drawerLayoutMode = nextMode;
+    }
+
+    if (isInline) {
+      if (el.hasAttribute("role")) el.removeAttribute("role");
+      if (el.hasAttribute("aria-modal")) el.removeAttribute("aria-modal");
+      if (el.hasAttribute("aria-hidden")) el.removeAttribute("aria-hidden");
+      if (el.hasAttribute("tabindex")) el.removeAttribute("tabindex");
+      if ("inert" in el && el.inert) el.inert = false;
+      if (el.classList.contains("hidden")) el.classList.remove("hidden");
+      if (el.classList.contains("is-open")) el.classList.remove("is-open");
+    } else {
+      // Al pasar de inline (escritorio) a overlay (tablet/móvil), asegurar estado cerrado oculto
+      if (prevMode === "inline") {
+        if (el.classList.contains("is-open")) el.classList.remove("is-open");
+        if (!el.classList.contains("hidden")) el.classList.add("hidden");
+      }
+      const isOpeningOrOpen = el.classList.contains("is-open")
+        || (!el.classList.contains("hidden") && el.getAttribute("aria-hidden") === "false");
+      if (el.getAttribute("role") !== "dialog") el.setAttribute("role", "dialog");
+      if (el.getAttribute("aria-modal") !== "true") el.setAttribute("aria-modal", "true");
+      if (!el.hasAttribute("tabindex")) {
+        el.tabIndex = -1;
+      }
+      const nextAriaHidden = isOpeningOrOpen ? "false" : "true";
+      if (el.getAttribute("aria-hidden") !== nextAriaHidden) {
+        el.setAttribute("aria-hidden", nextAriaHidden);
+      }
+      if ("inert" in el && el.inert !== !isOpeningOrOpen) {
+        el.inert = !isOpeningOrOpen;
+      }
+    }
+  };
+
+  applyPanelState(sidebarEl, vw >= 993 || isMulti);
+  applyPanelState(dockEl, vw >= 577);
+}
+
+/**
  * Sincroniza todos los elementos de interfaz del conmutador de estudios (Estudio de Paletas vs Estudio Multi-Semilla).
  */
 export function syncWorkspaceUiShell() {
@@ -49,13 +106,14 @@ export function syncWorkspaceUiShell() {
   const studioSidebarEl = document.getElementById("studioSidebar");
   const prevWorkspace = wrapper ? wrapper.dataset.workspace : null;
   const isWorkspaceChanging = Boolean(prevWorkspace && prevWorkspace !== state.activeWorkspace);
+  const isDesktopViewport = typeof window === "undefined" ? true : window.innerWidth >= 993;
 
   // Cierra cualquier drawer abierto (drawer.js) al cambiar de estudio
   if (isWorkspaceChanging) {
     if (window.__fmeDrawerController && typeof window.__fmeDrawerController.close === "function") {
       window.__fmeDrawerController.close();
     }
-    if (studioSidebarEl) {
+    if (studioSidebarEl && !isDesktopViewport && !isMulti) {
       studioSidebarEl.classList.add("hidden");
       studioSidebarEl.classList.remove("is-open");
     }
@@ -65,7 +123,7 @@ export function syncWorkspaceUiShell() {
     wrapper.dataset.workspace = state.activeWorkspace;
   }
 
-  // Sincroniza todas las pestañas segmentadas del conmutador (Desktop + Móvil) manteniéndolas siempre visibles
+  // Sincroniza los botones segmentados del conmutador (Desktop + Móvil) manteniéndolos siempre visibles
   document.querySelectorAll("[data-switch-workspace]").forEach((btn) => {
     const isTargetActive = btn.dataset.switchWorkspace === state.activeWorkspace;
     btn.classList.toggle("is-active", isTargetActive);
@@ -73,7 +131,7 @@ export function syncWorkspaceUiShell() {
     btn.classList.toggle("texto", isTargetActive);
     btn.classList.toggle("textc", !isTargetActive);
     btn.classList.remove("hidden");
-    btn.setAttribute("aria-selected", isTargetActive ? "true" : "false");
+    btn.setAttribute("aria-pressed", isTargetActive ? "true" : "false");
   });
 
   const tabletMenuToggle = document.getElementById("tabletStudioMenuToggle");
@@ -146,6 +204,9 @@ export function syncWorkspaceUiShell() {
     const scope = el.dataset.studioScope;
     const show = scope === "both" || (isMulti ? scope === "multi" : scope === "palettes");
     el.classList.toggle("hidden", !show);
+    if (el.getAttribute("role") === "tab") {
+      el.hidden = !show;
+    }
   });
 
   // Panel lateral de paleta activa (siempre visible en Estudio de Paletas, oculto en Multi-Semilla)
@@ -175,7 +236,6 @@ export function syncWorkspaceUiShell() {
         if (window.__fmeSidebarController && typeof window.__fmeSidebarController.refresh === "function") {
           window.__fmeSidebarController.refresh();
         }
-        window.dispatchEvent(new Event("resize"));
       });
     }
   }
@@ -191,6 +251,8 @@ export function syncWorkspaceUiShell() {
     textCollapse.classList.remove("hidden");
     textCard.dataset.lastWorkspace = state.activeWorkspace;
   }
+
+  syncResponsiveDrawerA11y();
 }
 
 /**
@@ -208,7 +270,6 @@ export function setActiveWorkspace(workspace, options = {}) {
   syncWorkspaceUiShell();
   syncPickerFromColor(state.currentColor);
   renderHarmonies({ skipHistory: !!options.skipHistory });
-  refreshFloatingScrolls(document);
 }
 
 /**
@@ -390,6 +451,9 @@ function createColorCard(colorObj, isColumnDisabled, index, animMode = null, har
     <span class="copy-hint medium">${isColumnDisabled ? "Inactiva" : "Copiar"}</span>
     <span class="card-wcag-badge font-mono tabular-nums" title="Ratio WCAG: ${wcag.ratio}:1 (${wcag.level})">${wcag.level}</span>
   `;
+  card._valEl = card.querySelector(".color-value");
+  card._hintEl = card.querySelector(".copy-hint");
+  card._wcagEl = card.querySelector(".card-wcag-badge");
 
   bindCopyFeedback(card, () => card.dataset.formattedColor || formatted, {
     disabledLabel: "Inactiva"
@@ -402,8 +466,10 @@ function createColorCard(colorObj, isColumnDisabled, index, animMode = null, har
  * Renderiza la sección extendida (Neutrales Tintados 50-950, Semánticos y Gradientes Armónicos).
  *
  * @param {Object|null} [harmonyData=null] Datos precalculados de armonías.
+ * @param {Object|null} [precomputedSystem=null] ActiveColorSystem ya calculado.
+ * @param {Object} [options={}] Opciones de render (`isLiveDrag`).
  */
-export function renderExtendedPalettes(harmonyData = null) {
+export function renderExtendedPalettes(harmonyData = null, precomputedSystem = null, options = {}) {
   const neutralsGrid = document.getElementById("tintedNeutralsGrid");
   const semanticsGrid = document.getElementById("semanticColorsGrid");
   const gradientsGrid = document.getElementById("harmonicGradientsGrid");
@@ -411,9 +477,9 @@ export function renderExtendedPalettes(harmonyData = null) {
   const gradientsTitle = document.getElementById("extendedGradientsTitle");
   if (!neutralsGrid && !semanticsGrid && !gradientsGrid) return;
 
-  const system = typeof getActiveColorSystem === "function"
+  const system = precomputedSystem || (typeof getActiveColorSystem === "function"
     ? getActiveColorSystem(harmonyData)
-    : null;
+    : null);
   const isMulti = state.activeWorkspace === "multi-seed";
   const anchorHex = system ? system.neutralsAnchorHex : (isMulti ? (state.multi.seeds[0]?.hex || state.single.hex) : state.single.hex);
 
@@ -425,52 +491,92 @@ export function renderExtendedPalettes(harmonyData = null) {
 
   if (neutralsGrid) {
     const neutrals = system ? system.neutrals : generateTintedNeutrals(anchorHex);
-    neutralsGrid.innerHTML = "";
-    neutrals.forEach((n) => {
-      const formatted = formatColorValue(n, state.colorSystem);
-      const chip = document.createElement("button");
-      chip.type = "button";
-      chip.className = "neutral-swatch-chip";
-      chip.style.backgroundColor = n.hex;
-      chip.style.color = n.textColor;
-      chip.title = `Neutral ${n.token}: ${formatted}`;
-      chip.innerHTML = `
-        <span class="neutral-token font-mono">${n.token}</span>
-        <span class="neutral-val-wrap">
-          <span class="neutral-val font-mono">${formatted}</span>
-          <span class="copy-hint bold600">Copiar</span>
-        </span>
-      `;
-      bindCopyFeedback(chip, formatted);
-      neutralsGrid.appendChild(chip);
-    });
+    const existingChips = neutralsGrid.children;
+    if (existingChips.length === neutrals.length && neutrals.length > 0) {
+      neutrals.forEach((n, idx) => {
+        const chip = existingChips[idx];
+        const formatted = formatColorValue(n, state.colorSystem);
+        chip.style.backgroundColor = n.hex;
+        chip.style.color = n.textColor;
+        chip.title = `Neutral ${n.token}: ${formatted}`;
+        chip.dataset.copyValue = formatted;
+        if (chip._tokenEl) chip._tokenEl.textContent = n.token;
+        if (chip._valEl) chip._valEl.textContent = formatted;
+      });
+    } else {
+      neutralsGrid.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      neutrals.forEach((n) => {
+        const formatted = formatColorValue(n, state.colorSystem);
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "neutral-swatch-chip";
+        chip.style.backgroundColor = n.hex;
+        chip.style.color = n.textColor;
+        chip.title = `Neutral ${n.token}: ${formatted}`;
+        chip.dataset.copyValue = formatted;
+        chip.innerHTML = `
+          <span class="neutral-token font-mono">${n.token}</span>
+          <span class="neutral-val-wrap">
+            <span class="neutral-val font-mono">${formatted}</span>
+            <span class="copy-hint bold600">Copiar</span>
+          </span>
+        `;
+        chip._tokenEl = chip.querySelector(".neutral-token");
+        chip._valEl = chip.querySelector(".neutral-val");
+        bindCopyFeedback(chip, () => chip.dataset.copyValue || formatted);
+        frag.appendChild(chip);
+      });
+      neutralsGrid.appendChild(frag);
+    }
   }
 
   if (semanticsGrid) {
     const semantics = system ? system.semantics : generateSemanticColors(anchorHex);
-    semanticsGrid.innerHTML = "";
-    semantics.forEach((s) => {
-      const formatted = formatColorValue(s, state.colorSystem);
-      const wcag = getWcagContrast(s.r, s.g, s.b, s.textColor);
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "semantic-swatch-card";
-      card.style.backgroundColor = s.hex;
-      card.style.color = s.textColor;
-      card.innerHTML = `
-        <span class="semantic-card-top">
-          <span class="semantic-label bold600">${escapeHtml(s.semanticLabel)}</span>
-          <span class="copy-hint bold600">Copiar</span>
-        </span>
-        <span class="semantic-val font-mono">${formatted}</span>
-        <span class="semantic-wcag font-mono">${wcag.ratio}:1 ${wcag.level}</span>
-      `;
-      bindCopyFeedback(card, formatted);
-      semanticsGrid.appendChild(card);
-    });
+    const existingCards = semanticsGrid.children;
+    if (existingCards.length === semantics.length && semantics.length > 0) {
+      semantics.forEach((s, idx) => {
+        const card = existingCards[idx];
+        const formatted = formatColorValue(s, state.colorSystem);
+        const wcag = getWcagContrast(s.r, s.g, s.b, s.textColor);
+        card.style.backgroundColor = s.hex;
+        card.style.color = s.textColor;
+        card.dataset.copyValue = formatted;
+        if (card._labelEl) card._labelEl.textContent = s.semanticLabel;
+        if (card._valEl) card._valEl.textContent = formatted;
+        if (card._wcagEl) card._wcagEl.textContent = `${wcag.ratio}:1 ${wcag.level}`;
+      });
+    } else {
+      semanticsGrid.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      semantics.forEach((s) => {
+        const formatted = formatColorValue(s, state.colorSystem);
+        const wcag = getWcagContrast(s.r, s.g, s.b, s.textColor);
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "semantic-swatch-card";
+        card.style.backgroundColor = s.hex;
+        card.style.color = s.textColor;
+        card.dataset.copyValue = formatted;
+        card.innerHTML = `
+          <span class="semantic-card-top">
+            <span class="semantic-label bold600">${escapeHtml(s.semanticLabel)}</span>
+            <span class="copy-hint bold600">Copiar</span>
+          </span>
+          <span class="semantic-val font-mono">${formatted}</span>
+          <span class="semantic-wcag font-mono">${wcag.ratio}:1 ${wcag.level}</span>
+        `;
+        card._labelEl = card.querySelector(".semantic-label");
+        card._valEl = card.querySelector(".semantic-val");
+        card._wcagEl = card.querySelector(".semantic-wcag");
+        bindCopyFeedback(card, () => card.dataset.copyValue || formatted);
+        frag.appendChild(card);
+      });
+      semanticsGrid.appendChild(frag);
+    }
   }
 
-  if (gradientsGrid) {
+  if (gradientsGrid && !(options.isLiveDrag && gradientsGrid.children.length > 0)) {
     closeGradientEditor();
     if (gradientsTitle) {
       gradientsTitle.textContent = isMulti ? "Gradientes Multi-Semilla" : "Gradientes Armónicos";
@@ -481,9 +587,11 @@ export function renderExtendedPalettes(harmonyData = null) {
       : generateHarmonicGradients(anchorHex, system?.colors || [], state.colorEngine, activeHarmonyKey);
 
     gradientsGrid.innerHTML = "";
+    const frag = document.createDocumentFragment();
     gradients.forEach((grad) => {
-      gradientsGrid.appendChild(buildInteractiveGradientCard(grad));
+      frag.appendChild(buildInteractiveGradientCard(grad));
     });
+    gradientsGrid.appendChild(frag);
   }
 }
 
@@ -1093,13 +1201,11 @@ function buildInteractiveGradientCard(grad) {
 
   const card = document.createElement("div");
   card.className = "gradient-preview-card flex-column w100 ar-square overflow-hidden pointer border4 border4-hover br12";
-  card.setAttribute("role", "button");
-  card.tabIndex = 0;
 
   card.innerHTML = `
     ${isRadial ? `<span class="gradient-radial-focus-dot" aria-hidden="true"></span>` : ""}
     <div class="gradient-card-top">
-      <button type="button" class="copy-hint bold600 focus-ring6" title="Copiar CSS del gradiente">Copiar</button>
+      <button type="button" class="copy-hint bold600 focus-ring6" title="Copiar CSS del gradiente" aria-label="Copiar CSS del gradiente">Copiar</button>
     </div>
     <div class="gradient-card-footer">
       <div class="gradient-preview-meta min-w0" title="Haz clic para copiar el CSS">
@@ -1121,6 +1227,7 @@ function buildInteractiveGradientCard(grad) {
 
   const titleEl = card.querySelector(".gradient-preview-title");
   const cssEl = card.querySelector(".gradient-preview-css");
+  const copyBtn = card.querySelector(".copy-hint");
   const focusDotEl = card.querySelector(".gradient-radial-focus-dot");
   const editBtn = card.querySelector('[data-grad-action="open-editor"]');
 
@@ -1156,6 +1263,7 @@ function buildInteractiveGradientCard(grad) {
     card.dataset.gradientCss = built.css;
     if (titleEl) titleEl.textContent = built.title;
     if (cssEl) cssEl.textContent = built.css;
+    if (copyBtn) copyBtn.setAttribute("aria-label", `Copiar CSS de ${built.title}`);
 
     if (focusDotEl) {
       const clampedX = Math.max(4, Math.min(96, built.focusX));
@@ -1203,13 +1311,6 @@ function buildInteractiveGradientCard(grad) {
     });
   }
 
-  card.addEventListener("keydown", (e) => {
-    if (e.target === card && (e.key === "Enter" || e.key === " ")) {
-      e.preventDefault();
-      card.click();
-    }
-  });
-
   applyGradientView(false);
   bindCopyFeedback(card, () => `background: ${card.dataset.gradientCss || grad.css};`, {
     ignoreSelector: '.gradient-edit-btn, [data-grad-action="open-editor"]'
@@ -1220,17 +1321,39 @@ function buildInteractiveGradientCard(grad) {
 
 /**
  * Renderiza el dashboard de armonías cromáticas, vistas alternativas y secciones auxiliares.
+ * Optimizado para renderizar únicamente la armonía activa (15–20 nodos en vez de 180–240)
+ * y calcular ActiveColorSystem una única vez por ciclo.
  *
- * @param {Object} [options={}] Opciones de renderizado.
+ * @param {Object} [options={}] Opciones de renderizado (`isInitial`, `skipHistory`, `skipHeroRebuild`, `isLiveDrag`).
  */
 export function renderHarmonies(options = {}) {
   syncWorkspaceMirrors();
   syncWorkspaceUiShell();
 
-  const ambientHex = state.activeWorkspace === "multi-seed"
+  const isMulti = state.activeWorkspace === "multi-seed";
+  const isLiveDrag = !!options.isLiveDrag;
+  const activeKey = HARMONY_RULES[state.single.activeHarmony] ? state.single.activeHarmony : "monochromatic";
+  const ambientHex = isMulti
     ? (state.multi.seeds[0]?.hex || state.currentColor)
     : state.single.hex;
-  const data = generateAllHarmonies(state.single.hex, getEffectiveVariations(), "family", state.colorEngine);
+  const effectiveVars = getEffectiveVariations();
+
+  const data = isMulti
+    ? {
+        seed: {
+          hex: ambientHex,
+          hsl: (() => {
+            const rgb = hexToRgb(ambientHex) || { r: 196, g: 33, b: 39 };
+            return rgbToHsl(rgb.r, rgb.g, rgb.b);
+          })()
+        },
+        engine: state.colorEngine,
+        variations: effectiveVars,
+        harmonies: {}
+      }
+    : (typeof generateSingleHarmony === "function"
+        ? generateSingleHarmony(state.single.hex, activeKey, effectiveVars, "family", state.colorEngine)
+        : generateAllHarmonies(state.single.hex, effectiveVars, "family", state.colorEngine));
 
   updateAmbientLighting(ambientHex);
 
@@ -1239,62 +1362,61 @@ export function renderHarmonies(options = {}) {
   }
 
   renderHeroSeed({ skipTrackRebuild: !!options.skipHeroRebuild });
-  syncVariationsStepper();
+  if (!isLiveDrag) {
+    syncVariationsStepper();
+  }
   if (typeof renderCombinedPalettePanel === "function") {
     renderCombinedPalettePanel();
   }
-  renderTextColorsCard(data);
-  renderExtendedPalettes(data);
+
+  // Calcular el contrato ActiveColorSystem UNA sola vez por ciclo de renderizado
+  const activeSystem = typeof getActiveColorSystem === "function"
+    ? getActiveColorSystem(data)
+    : null;
+
+  renderTextColorsCard(data, activeSystem);
+  renderExtendedPalettes(data, activeSystem, options);
 
   if (!options.skipHistory && !state.isRestoringHistory) {
     pushHistory();
   }
-  saveWorkspaceToStorage();
-  serializeStateToUrl();
+  if (isLiveDrag) {
+    scheduleWorkspacePersistence(240);
+  } else {
+    flushWorkspacePersistence();
+  }
 
   const projectNameInput = document.getElementById("projectNameInput");
   if (projectNameInput && (!projectNameInput.value || projectNameInput.dataset.auto === "true")) {
-    projectNameInput.value = state.activeWorkspace === "multi-seed"
+    projectNameInput.value = isMulti
       ? `Sistema Multi-Semilla ${state.multi.seeds[0]?.hex || state.currentColor}`
       : `Paleta Base ${data.seed.hex}`;
     projectNameInput.dataset.auto = "true";
   }
 
-  const isPureBlackOrWhite = (data.seed.hsl.l <= 2) || (data.seed.hsl.l >= 98);
-  const primaryKeys = ["monochromatic", "complementary", "analogousStandard", "triad", "splitComplementary"];
-  const extraKeys = ["analogousExtended", "analogousAccented", "tetradRectangular", "tetradSquare", "pentagon", "hexagon", "goldenRatio"];
-  const allKeys = [...primaryKeys, ...extraKeys];
-
   const container = document.getElementById("harmoniesGrid");
-  if (container) {
+  if (container && !isMulti) {
     const isInitial = options.isInitial || state.isInitialRender;
     const variationChange = options.variationChange || null;
-    const existingColumns = container.querySelectorAll(".harmony-column");
-    const columnKeyMap = {};
-    existingColumns.forEach((col) => {
-      if (col.dataset.harmonyKey) columnKeyMap[col.dataset.harmonyKey] = col;
-    });
+    const isPureBlackOrWhite = (data.seed.hsl.l <= 2) || (data.seed.hsl.l >= 98);
+    const item = data.harmonies[activeKey];
 
-    const columnsMatch = allKeys.length === existingColumns.length && allKeys.every((k) => !!columnKeyMap[k]);
+    if (item) {
+      const isColumnDisabled = isPureBlackOrWhite && activeKey !== "monochromatic";
+      let column = container.firstElementChild;
+      const needsRebuild = !column || container.children.length !== 1 || !column.classList.contains("harmony-column");
 
-    if (!columnsMatch) {
-      container.innerHTML = "";
-      allKeys.forEach((key) => {
-        const item = data.harmonies[key];
-        if (!item) return;
-
-        const isColumnDisabled = isPureBlackOrWhite && key !== "monochromatic";
-        const isSelectedCol = key === state.single.activeHarmony;
-
-        const column = document.createElement("div");
-        column.className = `harmony-column flex-column gap10 ${isColumnDisabled ? "harmony-column-disabled" : ""} ${!isSelectedCol ? "desktop-hidden" : ""} ${isSelectedCol ? "is-mobile-visible is-harmony-selected" : ""}`;
-        column.dataset.harmonyKey = key;
+      if (needsRebuild) {
+        container.innerHTML = "";
+        column = document.createElement("div");
+        column.className = `harmony-column flex-column gap10 ${isColumnDisabled ? "harmony-column-disabled" : ""} is-mobile-visible is-harmony-selected`;
+        column.dataset.harmonyKey = activeKey;
 
         const title = document.createElement("h3");
         title.className = "harmony-title harmony-column-title x18 bold600 texto text-center m0 mb10 pointer";
         if (isColumnDisabled) {
           title.innerHTML = `${item.rule.name} <span class="badge-disabled">(Desactivada)</span>`;
-        } else if (isPureBlackOrWhite && key === "monochromatic") {
+        } else if (isPureBlackOrWhite && activeKey === "monochromatic") {
           title.innerHTML = `${item.rule.name} <span class="badge-mono">(Modo Neutro)</span>`;
         } else {
           title.textContent = item.rule.name;
@@ -1303,103 +1425,101 @@ export function renderHarmonies(options = {}) {
 
         const cardsContainer = document.createElement("div");
         cardsContainer.className = "cards-stack flex-column gap8 w100";
-
+        const frag = document.createDocumentFragment();
         item.colors.forEach((colorObj, m) => {
-          cardsContainer.appendChild(createColorCard(colorObj, isColumnDisabled, m, isInitial ? "initial" : null, key));
+          frag.appendChild(createColorCard(colorObj, isColumnDisabled, m, isInitial ? "initial" : null, activeKey));
         });
-
+        cardsContainer.appendChild(frag);
         column.appendChild(cardsContainer);
+        column._titleEl = title;
+        column._cardsContainer = cardsContainer;
         container.appendChild(column);
-      });
-    } else {
-      allKeys.forEach((key) => {
-        const item = data.harmonies[key];
-        const column = columnKeyMap[key];
-        if (!item || !column) return;
-
-        const isColumnDisabled = isPureBlackOrWhite && key !== "monochromatic";
+      } else {
+        column.dataset.harmonyKey = activeKey;
         column.classList.toggle("harmony-column-disabled", isColumnDisabled);
+        column.classList.remove("desktop-hidden");
+        column.classList.add("is-mobile-visible", "is-harmony-selected");
 
-        const isSelectedCol = key === state.single.activeHarmony;
-        column.classList.toggle("desktop-hidden", !isSelectedCol);
-        column.classList.toggle("is-mobile-visible", isSelectedCol);
-        column.classList.toggle("is-harmony-selected", isSelectedCol);
-
-        const title = column.querySelector(".harmony-title");
+        const title = column._titleEl || column.querySelector(".harmony-title");
         if (title) {
-          title.className = "harmony-title harmony-column-title x18 bold600 texto text-center m0 mb10 pointer";
           if (isColumnDisabled) {
             title.innerHTML = `${item.rule.name} <span class="badge-disabled">(Desactivada)</span>`;
-          } else if (isPureBlackOrWhite && key === "monochromatic") {
+          } else if (isPureBlackOrWhite && activeKey === "monochromatic") {
             title.innerHTML = `${item.rule.name} <span class="badge-mono">(Modo Neutro)</span>`;
           } else {
             title.textContent = item.rule.name;
           }
         }
 
-        const cardsContainer = column.querySelector(".cards-stack");
-        if (!cardsContainer) return;
+        const cardsContainer = column._cardsContainer || column.querySelector(".cards-stack");
+        if (cardsContainer) {
+          const existingCards = cardsContainer.children;
+          const existingCount = existingCards.length;
+          const newCount = item.colors.length;
 
-        const existingCards = cardsContainer.children;
-        const existingCount = existingCards.length;
-        const newCount = item.colors.length;
+          for (let m = 0; m < newCount; m += 1) {
+            const colorObj = item.colors[m];
+            const lockKey = `${activeKey}:${m}`;
+            const effectiveColor = state.lockedSwatches[lockKey] || colorObj;
+            const isLocked = !!state.lockedSwatches[lockKey];
+            const formatted = formatColorValue(effectiveColor, state.colorSystem);
 
-        item.colors.forEach((colorObj, m) => {
-          const lockKey = `${key}:${m}`;
-          const effectiveColor = state.lockedSwatches[lockKey] || colorObj;
-          const formatted = formatColorValue(effectiveColor, state.colorSystem);
+            if (m < existingCount) {
+              const card = existingCards[m];
+              card.style.backgroundColor = effectiveColor.hex;
+              card.style.color = effectiveColor.textColor;
+              card.style.setProperty("--card-index", m);
+              card.dataset.formattedColor = formatted;
+              card.dataset.hex = effectiveColor.hex;
+              card.classList.toggle("is-locked", isLocked);
+              if (card.classList.contains("card-initial-appear") || card.classList.contains("card-animate-in")) {
+                card.classList.remove("card-initial-appear", "card-animate-in");
+                card.style.animation = "none";
+              }
 
-          if (m < existingCount) {
-            const card = existingCards[m];
-            card.style.backgroundColor = effectiveColor.hex;
-            card.style.color = effectiveColor.textColor;
-            card.style.setProperty("--card-index", m);
-            card.dataset.formattedColor = formatted;
-            card.dataset.hex = effectiveColor.hex;
-            card.classList.remove("card-initial-appear", "card-animate-in");
-            card.style.animation = "none";
+              if (isColumnDisabled) {
+                card.setAttribute("disabled", "true");
+                card.setAttribute("aria-disabled", "true");
+                card.title = "Esta paleta está desactivada para tonos neutros.";
+              } else if (card.hasAttribute("disabled")) {
+                card.removeAttribute("disabled");
+                card.removeAttribute("aria-disabled");
+                card.title = "";
+              }
 
-            if (isColumnDisabled) {
-              card.setAttribute("disabled", "true");
-              card.setAttribute("aria-disabled", "true");
-              card.title = "Esta paleta está desactivada para tonos neutros.";
+              const valEl = card._valEl || card.querySelector(".color-value");
+              if (valEl) valEl.textContent = formatted;
+              const hintEl = card._hintEl || card.querySelector(".copy-hint");
+              if (hintEl) hintEl.textContent = isColumnDisabled ? "Inactiva" : "Copiar";
+
+              const wcag = getWcagContrast(effectiveColor.r, effectiveColor.g, effectiveColor.b, effectiveColor.textColor);
+              let wcagEl = card._wcagEl || card.querySelector(".card-wcag-badge");
+              if (!wcagEl) {
+                wcagEl = document.createElement("span");
+                wcagEl.className = "card-wcag-badge font-mono tabular-nums";
+                card.appendChild(wcagEl);
+                card._wcagEl = wcagEl;
+              }
+              wcagEl.textContent = wcag.level;
+              wcagEl.title = `Ratio WCAG: ${wcag.ratio}:1 (${wcag.level})`;
             } else {
-              card.removeAttribute("disabled");
-              card.removeAttribute("aria-disabled");
-              card.title = "";
+              cardsContainer.appendChild(createColorCard(colorObj, isColumnDisabled, m, variationChange === "add" ? "add" : null, activeKey));
             }
-
-            const valEl = card.querySelector(".color-value");
-            if (valEl) valEl.textContent = formatted;
-            const hintEl = card.querySelector(".copy-hint");
-            if (hintEl) hintEl.textContent = isColumnDisabled ? "Inactiva" : "Copiar";
-
-            const wcag = getWcagContrast(effectiveColor.r, effectiveColor.g, effectiveColor.b, effectiveColor.textColor);
-            let wcagEl = card.querySelector(".card-wcag-badge");
-            if (!wcagEl) {
-              wcagEl = document.createElement("span");
-              wcagEl.className = "card-wcag-badge";
-              card.appendChild(wcagEl);
-            }
-            wcagEl.textContent = wcag.level;
-            wcagEl.title = `Ratio WCAG: ${wcag.ratio}:1 (${wcag.level})`;
-          } else {
-            cardsContainer.appendChild(createColorCard(colorObj, isColumnDisabled, m, variationChange === "add" ? "add" : null, key));
           }
-        });
 
-        while (cardsContainer.children.length > newCount) {
-          cardsContainer.lastElementChild.remove();
+          while (cardsContainer.children.length > newCount) {
+            cardsContainer.lastElementChild.remove();
+          }
         }
-      });
+      }
     }
 
-    container.dataset.mobileActive = state.mobileSelectedHarmony;
+    container.dataset.mobileActive = activeKey;
   }
 
-  // Si existe renderizador de vistas alternativas (Fase 4), sincronizarlo
+  // Sincronizar vistas alternativas reutilizando el ActiveColorSystem ya calculado
   if (typeof renderActiveViewMode === "function") {
-    renderActiveViewMode(data);
+    renderActiveViewMode(data, activeSystem);
   }
 
   state.isInitialRender = false;
@@ -1423,18 +1543,18 @@ export function updateMobileHarmonyVisibility() {
  *
  * @param {Object|null} [harmonyData=null] Datos precalculados.
  */
-export function renderTextColorsCard(harmonyData = null) {
+export function renderTextColorsCard(harmonyData = null, precomputedSystem = null) {
   const card = document.getElementById("paletteTextColorsCard");
   if (!card) return;
 
-  const system = typeof getActiveColorSystem === "function"
+  const system = precomputedSystem || (typeof getActiveColorSystem === "function"
     ? getActiveColorSystem(harmonyData)
     : {
         workspace: state.activeWorkspace,
         name: HARMONY_RULES[state.single.activeHarmony]?.name || "Monocromática",
         neutralsAnchorHex: state.single.hex,
         surfaceText: computeSystemSurfaceAndTextTokens(state.single.hex, [])
-      };
+      });
 
   const isMulti = system.workspace === "multi-seed";
   const subtitleEl = document.getElementById("paletteTextCardSubtitle");
@@ -1618,7 +1738,46 @@ export function setSeedColor(hex, syncPicker = true, options = {}) {
     }
   }
 
-  renderHarmonies({ skipHeroRebuild: !!activeCircle, skipHistory: !!options.skipHistory });
+  renderHarmonies({
+    skipHeroRebuild: !!activeCircle,
+    skipHistory: !!options.skipHistory,
+    isLiveDrag: !!options.isLiveDrag
+  });
+}
+
+let _liveSeedRaf = 0;
+let _pendingLiveSeed = null;
+
+/**
+ * Coalesce actualizaciones continuas de color (arrastre de sliders, cuadro 2D o rueda SVG)
+ * a un máximo de 1 render por cuadro (requestAnimationFrame) y consolida al soltar (`commit`).
+ *
+ * @param {string} hex Código HEX destino.
+ * @param {boolean} [syncPicker=false] Sincronizar sliders del picker.
+ * @param {boolean} [commit=false] True al finalizar el arrastre para guardar historial y URL.
+ */
+export function scheduleLiveSeedColor(hex, syncPicker = false, commit = false) {
+  if (commit) {
+    if (_liveSeedRaf) {
+      cancelAnimationFrame(_liveSeedRaf);
+      _liveSeedRaf = 0;
+    }
+    _pendingLiveSeed = null;
+    setSeedColor(hex, syncPicker, { skipHistory: false, isLiveDrag: false });
+    if (!syncPicker) syncPickerUI();
+    return;
+  }
+
+  _pendingLiveSeed = { hex, syncPicker };
+  if (_liveSeedRaf) return;
+  _liveSeedRaf = requestAnimationFrame(() => {
+    _liveSeedRaf = 0;
+    const job = _pendingLiveSeed;
+    _pendingLiveSeed = null;
+    if (!job) return;
+    setSeedColor(job.hex, job.syncPicker, { skipHistory: true, isLiveDrag: true });
+    if (!job.syncPicker) syncPickerUI();
+  });
 }
 
 /**
@@ -2169,14 +2328,18 @@ export function syncPickerUI() {
   const rgbVal1 = hsvNormToRgb(pickerState.h, pickerState.s, 1);
   valTrack.style.background = `linear-gradient(to right, #000000, rgb(${rgbVal1.r}, ${rgbVal1.g}, ${rgbVal1.b}))`;
 
-  // Sliders OKLCH visibles cuando el motor o el formato es OKLCH (solo tablet/escritorio; teléfono mantiene vista básica)
+  // Sliders OKLCH visibles cuando el motor o el formato es OKLCH
   if (oklchGroup) {
     const showOklch = state.colorEngine === "oklch" || state.colorSystem === "oklch" || can("engine.oklch");
     oklchGroup.style.display = showOklch ? "flex" : "none";
     if (showOklch && oklchLTrack && oklchLHandle && oklchCTrack && oklchCHandle) {
       const lch = hexToOklch(state.currentColor) || { L: 0.55, C: 0.16, h: pickerState.h };
-      oklchLHandle.style.left = `${Math.max(0, Math.min(100, lch.L * 100))}%`;
-      oklchCHandle.style.left = `${Math.max(0, Math.min(100, (lch.C / 0.36) * 100))}%`;
+      const lPct = Math.max(0, Math.min(100, lch.L * 100));
+      const cPct = Math.max(0, Math.min(100, (lch.C / 0.36) * 100));
+      oklchLHandle.style.left = `${lPct}%`;
+      oklchCHandle.style.left = `${cPct}%`;
+      oklchLTrack.setAttribute("aria-valuenow", String(Math.round(lPct)));
+      oklchCTrack.setAttribute("aria-valuenow", String(Math.round(cPct)));
       const maxChromaHex = oklchToHex(lch.L, 0.30, lch.h);
       const minChromaHex = oklchToHex(lch.L, 0, lch.h);
       oklchCTrack.style.background = `linear-gradient(to right, ${minChromaHex}, ${maxChromaHex})`;
@@ -2341,10 +2504,8 @@ export function openColorPicker(triggerEl) {
 
   syncPickerFromColor(state.currentColor);
   popover.style.display = "flex";
+  popover.setAttribute("aria-hidden", "false");
   positionColorPicker(triggerEl, { scrollIntoView: true });
-
-  const sidebarInner = document.getElementById("studioSidebarInner");
-  if (sidebarInner) refreshFloatingScrolls(sidebarInner);
 }
 
 /**
@@ -2354,11 +2515,10 @@ export function closeColorPicker() {
   const popover = document.getElementById("coloristiaPickerPopover");
   if (popover) {
     popover.style.display = "none";
+    popover.setAttribute("aria-hidden", "true");
   }
   pickerState.isOpen = false;
   pickerState.activeTrigger = null;
-  const sidebarInner = document.getElementById("studioSidebarInner");
-  if (sidebarInner) refreshFloatingScrolls(sidebarInner);
 }
 
 /**
@@ -2398,8 +2558,8 @@ function initCustomPickerEvents() {
   const updateSeedFromPicker = (skipHistory = true) => {
     const rgb = hsvNormToRgb(pickerState.h, pickerState.s, pickerState.v);
     const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
-    setSeedColor(hex, false, { skipHistory });
     syncPickerUI();
+    scheduleLiveSeedColor(hex, false, !skipHistory);
   };
 
   // Interacción 2D S×V
@@ -2472,6 +2632,22 @@ function initCustomPickerEvents() {
     };
     trackElem.addEventListener("pointerup", stopPointer);
     trackElem.addEventListener("pointercancel", () => { isDragging = false; activePointerId = null; });
+
+    trackElem.addEventListener("keydown", (e) => {
+      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
+      e.preventDefault();
+      const min = Number(trackElem.getAttribute("aria-valuemin") || 0);
+      const max = Number(trackElem.getAttribute("aria-valuemax") || 100);
+      const now = Number(trackElem.getAttribute("aria-valuenow") || 0);
+      const span = Math.max(1, max - min);
+      const step = e.shiftKey ? 0.1 : 0.02;
+      let ratio = (now - min) / span;
+      if (e.key === "ArrowRight" || e.key === "ArrowUp") ratio = Math.min(1, ratio + step);
+      else if (e.key === "ArrowLeft" || e.key === "ArrowDown") ratio = Math.max(0, ratio - step);
+      else if (e.key === "Home") ratio = 0;
+      else if (e.key === "End") ratio = 1;
+      onRatioChange(ratio, true);
+    });
   };
 
   setupSliderInteraction(hueTrack, (ratio, commit) => {
@@ -2491,14 +2667,14 @@ function initCustomPickerEvents() {
     setupSliderInteraction(oklchLTrack, (ratio, commit) => {
       const lch = hexToOklch(state.currentColor) || { L: 0.55, C: 0.16, h: pickerState.h };
       const hex = oklchToHex(Math.max(0.05, Math.min(0.98, ratio)), lch.C, lch.h);
-      setSeedColor(hex, true, { skipHistory: !commit });
+      scheduleLiveSeedColor(hex, true, commit);
     });
   }
   if (oklchCTrack) {
     setupSliderInteraction(oklchCTrack, (ratio, commit) => {
       const lch = hexToOklch(state.currentColor) || { L: 0.55, C: 0.16, h: pickerState.h };
       const hex = oklchToHex(lch.L, ratio * 0.36, lch.h);
-      setSeedColor(hex, true, { skipHistory: !commit });
+      scheduleLiveSeedColor(hex, true, commit);
     });
   }
 
@@ -3043,7 +3219,7 @@ export function initColoristia() {
     });
   });
 
-  // Inicializar plugins del framework (floatingScroll global + cajas .floating-scroll)
+  // Inicializar plugins del framework (floatingScroll global; modales se adjuntan bajo demanda en openModal)
   if (!window.__floatingScrollInstance) {
     if (typeof window.floatingScroll === "function") {
       try { window.floatingScroll(6, "color5", ""); } catch (_) {}
@@ -3051,8 +3227,6 @@ export function initColoristia() {
       try { new window.FloatingScroll(6, "color5", ""); } catch (_) {}
     }
   }
-  refreshFloatingScrolls(document);
-  ensureAccessibleFloatingScroll();
 
   if (!window.__fmeModalBound && typeof window.modal === "function") {
     try { window.modal(); } catch (_) {}
@@ -3065,6 +3239,7 @@ export function initColoristia() {
       window.__fmeDrawerController = drawer();
     } catch (_) {}
   }
+  syncResponsiveDrawerA11y();
   if (typeof tooltip === "function") {
     try { tooltip(); } catch (_) {}
   }
@@ -3190,6 +3365,7 @@ export function initColoristia() {
           revealDrawerFloatingScrollWhenSettled(drawerEl);
         }
         wasOpen = isOpenNow;
+        syncResponsiveDrawerA11y();
       });
       drawerStateObs.observe(drawerEl, { attributes: true, attributeFilter: ["class"] });
     }
@@ -3210,19 +3386,23 @@ export function initColoristia() {
     }
   }, true);
 
-  // En cambios de viewport: cerrar drawers abiertos para evitar estados huérfanos y re-sincronizar
+  // En cambios de viewport: cerrar drawers abiertos, actualizar ARIA responsiva y re-sincronizar
   if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
     const deskMq = window.matchMedia("(min-width: 993px)");
+    const tabletMq = window.matchMedia("(min-width: 577px)");
     const onViewportTierChange = () => {
       managedDrawers.forEach((drawerEl) => hideDrawerFloatingScrollNow(drawerEl));
       if (window.__fmeDrawerController && typeof window.__fmeDrawerController.close === "function") {
         window.__fmeDrawerController.close();
       }
+      syncResponsiveDrawerA11y();
       renderHarmonies({ skipHistory: true });
-      refreshFloatingScrolls(document);
     };
     if (typeof deskMq.addEventListener === "function") {
       deskMq.addEventListener("change", onViewportTierChange);
+    }
+    if (typeof tabletMq.addEventListener === "function") {
+      tabletMq.addEventListener("change", onViewportTierChange);
     }
   }
 
@@ -3231,46 +3411,15 @@ export function initColoristia() {
   document.documentElement.classList.remove("js-loading");
   if (typeof window !== "undefined") {
     window.requestAnimationFrame(() => {
-      window.dispatchEvent(new Event("resize"));
+      if (window.__fmeSidebarController && typeof window.__fmeSidebarController.refresh === "function") {
+        window.__fmeSidebarController.refresh();
+      }
+      syncResponsiveDrawerA11y();
     });
-  }
-}
-
-/**
- * Garantiza accesibilidad ARIA en floating-scroll-track.
- */
-function ensureAccessibleFloatingScroll() {
-  if (typeof document === "undefined") return;
-  if (document.body && !document.body.id) {
-    document.body.id = "body";
-  }
-  const track = document.getElementById("floating-scroll-track");
-  if (track) {
-    track.setAttribute("aria-controls", "body");
-    track.setAttribute("aria-orientation", "vertical");
-    track.setAttribute("aria-valuemin", "0");
-    track.setAttribute("aria-valuemax", "100");
-    if (!track.hasAttribute("aria-valuenow")) track.setAttribute("aria-valuenow", "0");
-    track.setAttribute("aria-label", "Barra de desplazamiento");
   }
 }
 
 if (typeof document !== "undefined") {
-  ensureAccessibleFloatingScroll();
-  if (typeof MutationObserver !== "undefined") {
-    const scrollObserver = new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        for (const node of mutation.addedNodes) {
-          if (node.nodeType === 1 && (node.id === "floating-scroll-track" || node.querySelector?.("#floating-scroll-track"))) {
-            ensureAccessibleFloatingScroll();
-          }
-        }
-      }
-    });
-    const targetEl = document.body || document.documentElement;
-    if (targetEl) scrollObserver.observe(targetEl, { childList: true, subtree: true });
-  }
-
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initColoristia);
   } else {

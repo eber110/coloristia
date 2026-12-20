@@ -1,0 +1,117 @@
+<!doctype html>
+<!--
+  Contenedor base de mockups para el modo --explore de frame-mobbin (Eber Framework).
+  Copia este archivo a .agents/mobbin-boards/<slug>/baseline.html.
+  Completa el marco congelado fuera de los marcadores y la región objetivo entre
+  region:start y region:end. Cada variación copia baseline.html y modifica únicamente
+  el bloque comprendido entre region:start y region:end.
+
+  Atributos en .device:
+  - data-platform: "web" (sin chrome móvil) o "ios" (barra superior y barra inferior móvil).
+  - data-glyphs: "dark" para fondo superior claro, "light" para fondo superior oscuro.
+  - style="--device-width: 1280px" (web) o "393px" (móvil). Sin altura fija.
+-->
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mockup base</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      .device {
+        position: relative;
+        width: var(--device-width, 1280px);
+        margin: 0 auto;
+        overflow: hidden;
+      }
+      .device[data-platform="web"] .chrome {
+        display: none;
+      }
+      .device[data-platform="web"] {
+        --safe-top: 0px;
+        --safe-bottom: 0px;
+      }
+      .device[data-platform="ios"] {
+        --safe-top: 44px;
+        --safe-bottom: 24px;
+      }
+      .slot {
+        position: relative;
+        z-index: 0;
+        padding: var(--safe-top) 0 var(--safe-bottom);
+      }
+      .chrome.status-bar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 44px;
+        padding: 0 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 13px;
+        font-weight: 600;
+        z-index: 10;
+        pointer-events: none;
+      }
+      .device[data-glyphs="dark"] .chrome.status-bar {
+        color: #111114;
+      }
+      .device[data-glyphs="light"] .chrome.status-bar {
+        color: #ffffff;
+      }
+      .chrome.home-indicator {
+        position: absolute;
+        left: 50%;
+        bottom: 8px;
+        transform: translateX(-50%);
+        width: 134px;
+        height: 5px;
+        border-radius: 999px;
+        z-index: 10;
+        pointer-events: none;
+      }
+      .device[data-glyphs="dark"] .chrome.home-indicator {
+        background: rgba(17, 17, 20, 0.35);
+      }
+      .device[data-glyphs="light"] .chrome.home-indicator {
+        background: rgba(255, 255, 255, 0.45);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      class="device"
+      data-platform="web"
+      data-glyphs="dark"
+      style="--device-width: 1280px"
+    >
+      <main class="slot">
+        <!-- Marco congelado del proyecto (cabecera, navegación, sidebar) -->
+
+        <!-- region:start -->
+        <style>
+          .slot .region {
+            /* Estilos locales de la región usando variables de _configTheme.css */
+          }
+        </style>
+        <div class="region"></div>
+        <!-- region:end -->
+
+        <!-- Resto del marco congelado del proyecto (footer, etc.) -->
+      </main>
+
+      <div class="chrome status-bar" aria-hidden="true">
+        <span>9:41</span>
+        <span>5G · 100%</span>
+      </div>
+      <div class="chrome home-indicator" aria-hidden="true"></div>
+    </div>
+  </body>
+</html>

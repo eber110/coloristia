@@ -107,17 +107,17 @@ $showProBadges = !empty($showPremiumUi) && !$isProActive;
       role="tablist"
       aria-label="<?= e(__('coloristia.view_strips')) ?>"
     >
-      <button type="button" class="view-mode-tab textc br6 x13 medium pointer focus-ring6 hidden" data-view-mode="composer" data-studio-scope="multi" role="tab">
+      <button type="button" id="tabViewComposer" class="view-mode-tab textc br6 x13 medium pointer focus-ring6 hidden" data-view-mode="composer" data-studio-scope="multi" role="tab" aria-selected="false" aria-controls="multiSeedComposerPanel" tabindex="-1" hidden>
         <?= e(__('coloristia.view_composer')) ?>
       </button>
-      <button type="button" class="view-mode-tab is-active back6 textw medium br6 x13 pointer focus-ring6" data-view-mode="strips" data-studio-scope="both" role="tab">
+      <button type="button" id="tabViewStrips" class="view-mode-tab is-active back6 textw medium br6 x13 pointer focus-ring6" data-view-mode="strips" data-studio-scope="both" role="tab" aria-selected="true" aria-controls="viewPanelStrips" tabindex="0">
         <?= e(__('coloristia.view_strips')) ?>
       </button>
       <?php if ($showAdvancedViews): ?>
-        <button type="button" class="view-mode-tab textc br6 x13 medium pointer focus-ring6" data-view-mode="mockup" data-studio-scope="both" role="tab">
+        <button type="button" id="tabViewMockup" class="view-mode-tab textc br6 x13 medium pointer focus-ring6" data-view-mode="mockup" data-studio-scope="both" role="tab" aria-selected="false" aria-controls="viewPanelMockup" tabindex="-1">
           <?= e(__('coloristia.view_mockup')) ?><?php if ($showProBadges): ?> <span class="pro-badge-pill">Pro</span><?php endif; ?>
         </button>
-        <button type="button" class="view-mode-tab textc br6 x13 medium pointer focus-ring6" data-view-mode="matrix" data-studio-scope="both" role="tab">
+        <button type="button" id="tabViewMatrix" class="view-mode-tab textc br6 x13 medium pointer focus-ring6" data-view-mode="matrix" data-studio-scope="both" role="tab" aria-selected="false" aria-controls="viewPanelMatrix" tabindex="-1">
           <?= e(__('coloristia.view_matrix')) ?><?php if ($showProBadges): ?> <span class="pro-badge-pill">Pro</span><?php endif; ?>
         </button>
       <?php endif; ?>
@@ -126,7 +126,7 @@ $showProBadges = !empty($showPremiumUi) && !$isProActive;
   </div>
 
   <!-- Compositor Multi-Semilla -->
-  <div id="multiSeedComposerPanel" class="multi-seed-composer-panel back2 border4 br12 p16 flex-column gap16" style="display: none;">
+  <div id="multiSeedComposerPanel" class="multi-seed-composer-panel back2 border4 br12 p16 flex-column gap16" role="tabpanel" aria-labelledby="tabViewComposer" style="display: none;">
     <div id="multiSeedPrimaryBlock" class="flex-column gap10">
       <div>
         <h3 id="multiSeedResultTitle" class="composer-panel-title x16 semibold texto m0"><?= e(__('coloristia.combine_roles')) ?></h3>
@@ -155,5 +155,9 @@ $showProBadges = !empty($showPremiumUi) && !$isProActive;
     </div>
   </div>
 
-  <?php _part("Home.viewModes", ["isPremium" => $isPremium ?? false, "activeMode" => $activeMode ?? "standard"]); ?>
+  <?php _part("Home.viewModes", [
+    "isPremium" => $isPremium ?? false,
+    "activeMode" => $activeMode ?? "standard",
+    "showAdvancedViews" => $showAdvancedViews
+  ]); ?>
 </section>

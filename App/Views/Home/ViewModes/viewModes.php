@@ -7,12 +7,14 @@
  *
  * @var bool|null $isPremium
  * @var string|null $activeMode
+ * @var bool|null $showAdvancedViews
  */
 $isPro = !empty($isPremium) && (($activeMode ?? "standard") === "premium");
+$hasAdvancedTabs = !empty($showAdvancedViews);
 ?>
 <div id="viewModesContainer" style="display: none;">
   <!-- Vista 1: Tiras Interactivas + Colores de Texto y Fondo integrados -->
-  <div id="viewPanelStrips" class="flex-column gap20" style="display: none;">
+  <div id="viewPanelStrips" class="flex-column gap20" role="tabpanel" aria-labelledby="tabViewStrips" style="display: none;">
     <div class="flex-column gap10">
       <div id="stripsViewContainer"></div>
       <p class="view-mode-hint x12 textc m0"><?= e(__('coloristia.strips_hint')) ?></p>
@@ -98,7 +100,7 @@ $isPro = !empty($isPremium) && (($activeMode ?? "standard") === "premium");
   </div>
 
   <!-- Vista 2: Vista Previa UI Claro/Oscuro -->
-  <div id="viewPanelMockup" style="display: none;">
+  <div id="viewPanelMockup" role="tabpanel" <?= $hasAdvancedTabs ? 'aria-labelledby="tabViewMockup"' : 'aria-label="' . e(__('coloristia.view_mockup')) . '"' ?> style="display: none;">
     <div class="flex-row center-between wrap gap10 mb12">
       <span class="view-mode-hint x13 textc"><?= e(__('coloristia.mockup_hint')) ?></span>
       <button type="button" id="mockupThemeToggleBtn" class="btn-nav back2 border4 texto br8 x13 medium pointer focus-ring6">
@@ -109,7 +111,7 @@ $isPro = !empty($isPremium) && (($activeMode ?? "standard") === "premium");
   </div>
 
   <!-- Vista 3: Matriz WCAG N×N + Simulador de Daltonismo -->
-  <div id="viewPanelMatrix" style="display: none;">
+  <div id="viewPanelMatrix" role="tabpanel" <?= $hasAdvancedTabs ? 'aria-labelledby="tabViewMatrix"' : 'aria-label="' . e(__('coloristia.view_matrix')) . '"' ?> style="display: none;">
     <div class="flex-row center-between wrap gap12 mb12">
       <div class="flex-column gap2">
         <h3 class="matrix-section-title x16 semibold texto m0"><?= e(__('coloristia.matrix_title')) ?></h3>

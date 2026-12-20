@@ -148,6 +148,7 @@ html:not(.gsap-loaded) .hover-tilt:hover { transform: rotateZ(var(--hover-rotate
 .color6, .color6 a { color: var(--back-color6) !important; }
 .color7, .color7 a { color: var(--back-color7) !important; }
 .color8, .color8 a { color: var(--back-color8) !important; }
+.truncate, .text-truncate, .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .font-extrabold, .extrabold { font-weight: 800 !important; }
 .font-extralight, .extralight { font-weight: 200 !important; }
 .font { font-family: var(--font) !important; }
@@ -190,6 +191,7 @@ html:not(.gsap-loaded) .hover-tilt:hover { transform: rotateZ(var(--hover-rotate
 .span-1 { grid-column: span 1; }
 .span-12 { grid-column: span 12; }
 .accent6 { accent-color: var(--back-color6) !important; }
+.focus-ring2:focus-visible, .focus-ring2:focus-within { outline: 2px solid var(--back-color2); outline-offset: 2px; }
 .focus-ring6:focus-visible, .focus-ring6:focus-within { outline: 2px solid var(--back-color6); outline-offset: 2px; }
 .outline-none, .outline-none:focus, .outline-none:focus-visible { outline: none !important; }
 .absolute { position: absolute; }
@@ -219,7 +221,9 @@ html:not(.gsap-loaded) .hover-tilt:hover { transform: rotateZ(var(--hover-rotate
 .h2 { height: 2%; }
 .h3 { height: 3%; }
 .h4 { height: 4%; }
+.h5 { height: 5%; }
 .h50 { height: 50%; }
+.h6 { height: 6%; }
 .hpx14 { height: 14px; }
 .hpx18 { height: 18px; }
 .hpx22 { height: 22px; }
@@ -250,8 +254,10 @@ html:not(.gsap-loaded) .hover-tilt:hover { transform: rotateZ(var(--hover-rotate
 .p16 { padding: 16px !important; }
 .p2 { padding: 2px !important; }
 .p20 { padding: 20px !important; }
+.p24 { padding: 24px !important; }
 .p3 { padding: 3px !important; }
 .p4 { padding: 4px !important; }
+.p8 { padding: 8px !important; }
 .pb10 { padding-bottom: 10px !important; }
 .pb12 { padding-bottom: 12px !important; }
 .pb16 { padding-bottom: 16px !important; }

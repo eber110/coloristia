@@ -37,7 +37,7 @@ $currentMode = $activeMode ?? "standard";
 
       <a href="/" class="brand-link flex-row center-start gap8 no-decor focus-ring6 br8">
         <figure class="hpx28 brand-logo-wrap m0">
-          <img src="<?= LOGOPAG ?>" alt="Coloristia" class="brand-logo-img" height="28">
+          <img src="<?= LOGOPAG ?>" alt="Coloristia" class="brand-logo-img" width="28" height="28">
         </figure>
         <h1 class="brand-title x18 semibold texto tracking-tight m0 line-h11">Coloristia</h1>
       </a>
@@ -63,10 +63,10 @@ $currentMode = $activeMode ?? "standard";
     </div>
 
     <!-- Centro: Selector segmentado real de Estudio (Paletas | Multi-Semilla) -->
-    <nav
+    <div
       class="workspace-segmented no-phone-css back2 border4 br8 p4 flex-row center-center gap4"
       id="workspaceSwitcherBar"
-      role="tablist"
+      role="group"
       aria-label="<?= e(__('coloristia.studio_palettes_full')) ?>"
     >
       <button
@@ -74,8 +74,7 @@ $currentMode = $activeMode ?? "standard";
         id="workspaceTabPalettes"
         class="workspace-seg-btn is-active back1 texto x13 medium br6 pointer focus-ring6"
         data-switch-workspace="palettes"
-        role="tab"
-        aria-selected="true"
+        aria-pressed="true"
       >
         <?= e(__('coloristia.switch_to_palettes')) ?>
       </button>
@@ -84,12 +83,11 @@ $currentMode = $activeMode ?? "standard";
         id="workspaceTabMultiSeed"
         class="workspace-seg-btn textc x13 medium br6 pointer focus-ring6"
         data-switch-workspace="multi-seed"
-        role="tab"
-        aria-selected="false"
+        aria-pressed="false"
       >
         <?= e(__('coloristia.switch_to_multiseed')) ?>
       </button>
-    </nav>
+    </div>
 
     <!-- Derecha: Herramientas de estudio + Toggle Claro/Oscuro + Cuenta -->
     <div class="nav-actions controls-top-actions flex-row center-end gap8">
@@ -182,13 +180,12 @@ $currentMode = $activeMode ?? "standard";
 
   <!-- Sub-barra compacta exclusiva de Móvil: Selector segmentado Paletas | Multi-Semilla -->
   <div class="mobile-workspace-strip no-desk-css no-tablet-css w100 pl12 pr12 pb8">
-    <div class="mobile-workspace-segmented back2 border4 br8 p4 grid col2 gap4" role="tablist" aria-label="<?= e(__('coloristia.studio_palettes_full')) ?>">
+    <div class="mobile-workspace-segmented back2 border4 br8 p4 grid col2 gap4" role="group" aria-label="<?= e(__('coloristia.studio_palettes_full')) ?>">
       <button
         type="button"
         class="workspace-seg-btn is-active back1 texto x13 medium br6 pointer touch-target focus-ring6"
         data-switch-workspace="palettes"
-        role="tab"
-        aria-selected="true"
+        aria-pressed="true"
       >
         <?= e(__('coloristia.switch_to_palettes')) ?>
       </button>
@@ -196,8 +193,7 @@ $currentMode = $activeMode ?? "standard";
         type="button"
         class="workspace-seg-btn textc x13 medium br6 pointer touch-target focus-ring6"
         data-switch-workspace="multi-seed"
-        role="tab"
-        aria-selected="false"
+        aria-pressed="false"
       >
         <?= e(__('coloristia.switch_to_multiseed')) ?>
       </button>
