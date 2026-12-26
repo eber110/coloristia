@@ -978,7 +978,7 @@ function openGradientEditor(ctx) {
 
   popover.innerHTML = `
     <div class="gradient-popover-header flex-row center-between gap8">
-      <div class="flex-column gap2 min-w0">
+      <div class="flex-column gap2 w-min-0">
         <strong class="gradient-popover-title texto x14 semibold truncate" data-grad-pop-title="true"></strong>
         <span class="x12 textc">Ajusta dirección y paradas en vivo</span>
       </div>
@@ -1208,7 +1208,7 @@ function buildInteractiveGradientCard(grad) {
       <button type="button" class="copy-hint bold600 focus-ring6" title="Copiar CSS del gradiente" aria-label="Copiar CSS del gradiente">Copiar</button>
     </div>
     <div class="gradient-card-footer">
-      <div class="gradient-preview-meta min-w0" title="Haz clic para copiar el CSS">
+      <div class="gradient-preview-meta w-min-0" title="Haz clic para copiar el CSS">
         <span class="gradient-preview-title medium truncate"></span>
         <span class="gradient-preview-css font-mono truncate"></span>
       </div>

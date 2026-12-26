@@ -4,7 +4,7 @@
  */
 ?>
 <footer class="coloristia-footer back1 border-t-4 w100 mt32 pt24 pb32">
-  <div class="w100 wpx-max1480 m-auto pl24 pr24 pl-mid-16 pr-mid-16 pl-sml-12 pr-sml-12">
+  <div class="studio-window-frame w100 m-auto pl24 pr24 pl-mid-16 pr-mid-16 pl-sml-12 pr-sml-12">
     <div class="flex-row flex-column-sml top-between gap24">
       <div class="flex-column gap8 wpx-max420">
         <div class="flex-row center-start gap8">

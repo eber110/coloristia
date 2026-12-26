@@ -3,9 +3,9 @@
 :root {
   --theme-active: "default";
   --font: 'GoogleSansFlex', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-size: 16px;
+  --font-size: 18px;
   --width-window: 1480px;
-  --scrollbar-width: thin;
+  --scrollbar-width: none;
   --scrollbar-hide: none;
 
   /* Media Queries del proyecto */

@@ -21,7 +21,7 @@ if (!$canShowWheel) {
         <div class="wheel-svg-wrap">
           <svg id="colorWheelSvg" viewBox="0 0 320 320" width="204" height="204" class="color-wheel-svg" role="img" aria-label="<?= e(__('coloristia.wheel_title')) ?>"></svg>
         </div>
-        <div class="wheel-angles-panel flex-column gap8 min-w0">
+        <div class="wheel-angles-panel flex-column gap8 w-min-0">
           <h3 class="wheel-studio-title x14 semibold texto m0"><?= e(__('coloristia.wheel_title')) ?></h3>
           <div id="wheelAnglesInfo" class="wheel-angles-grid"></div>
         </div>

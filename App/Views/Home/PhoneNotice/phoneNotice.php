@@ -13,7 +13,7 @@
   <span class="phone-notice-icon back2 color7 border7 br10 flex-row center-center" aria-hidden="true">
     <?= svg("circle-info", "wpx18 hpx18") ?>
   </span>
-  <div class="flex-column gap4 min-w0">
+  <div class="flex-column gap4 w-min-0">
     <strong class="x15 bold700 texto"><?= e(__('coloristia.phone_desktop_notice_title')) ?></strong>
     <p
       id="phoneDesktopNoticeText"

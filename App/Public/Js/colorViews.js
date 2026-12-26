@@ -780,7 +780,7 @@ function renderUiMockupView(system) {
 
   const tableRowsHtml = activityRows.map((row) => `
     <div class="mockup-list-row" style="border-top: 1px solid ${borderCol};">
-      <div class="flex-row center-start gap10 min-w0">
+      <div class="flex-row center-start gap10 w-min-0">
         <span class="mockup-avatar-sm bold700" style="background:${row.dotBg}; color:${row.dotFg};">${row.initials}</span>
         <div class="mockup-row-text">
           <div class="mockup-row-title bold600" style="color:${textMain};">${row.title}</div>

@@ -56,7 +56,7 @@ $isProModeFlag = $hasFullStudioFlag;
     ]);
   ?>
 
-  <div class="studio-page-frame w100 wpx-max1480 m-auto pl24 pr24 pl-mid-16 pr-mid-16 pl-sml-12 pr-sml-12 pt16 pb48">
+  <div class="studio-page-frame studio-window-frame w100 m-auto pl24 pr24 pl-mid-16 pr-mid-16 pl-sml-12 pr-sml-12 pt16 pb48">
     <div class="studio-shell" id="studioShell">
       <!-- Rail lateral sticky en Escritorio (>= 993px) y drawer.js izquierdo en Tablet/Móvil (<= 992px) -->
       <aside

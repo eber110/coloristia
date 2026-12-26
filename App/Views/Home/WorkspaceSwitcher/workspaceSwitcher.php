@@ -19,7 +19,7 @@ $maxSeedsLabel = $isProWorkspace ? "2–6 semillas" : "2–3 semillas";
       role="tab"
       aria-selected="true"
     >
-      <span class="flex-column gap2 min-w0">
+      <span class="flex-column gap2 w-min-0">
         <span class="workspace-tab-title bold700 x16"><?= e(__('coloristia.switch_to_palettes')) ?></span>
         <span class="workspace-tab-sub x12"><?= e(__('coloristia.studio_palettes_desc')) ?></span>
       </span>
@@ -34,7 +34,7 @@ $maxSeedsLabel = $isProWorkspace ? "2–6 semillas" : "2–3 semillas";
       role="tab"
       aria-selected="false"
     >
-      <span class="flex-column gap2 min-w0">
+      <span class="flex-column gap2 w-min-0">
         <span class="workspace-tab-title bold700 x16"><?= e(__('coloristia.switch_to_multiseed')) ?></span>
         <span class="workspace-tab-sub x12"><?= e($maxSeedsLabel) ?> · UI 60–30–10, puente OKLCH y roles</span>
       </span>

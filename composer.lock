@@ -84,7 +84,7 @@
             "dist": {
                 "type": "path",
                 "url": "C:/Users/eber/Proyectos/frame",
-                "reference": "7dbaaec57e09e53ee2887e6426c5080f25a802eb"
+                "reference": "1bda13a113e5c0d15fcc651081e1b08fcd9a5e89"
             },
             "require": {
                 "geoip2/geoip2": "*",
@@ -211,6 +211,48 @@
                 ],
                 "mcp:lemonsqueezy": [
                     "php Base/ScriptComposer/McpLemonSqueezyEntrypoint.php"
+                ],
+                "mcp:index": [
+                    "php Base/ScriptComposer/McpCodeIndexEntrypoint.php"
+                ],
+                "idx:boot": [
+                    "php Base/ScriptComposer/IndexCli.php boot"
+                ],
+                "idx:find": [
+                    "php Base/ScriptComposer/IndexCli.php find"
+                ],
+                "idx:outline": [
+                    "php Base/ScriptComposer/IndexCli.php outline"
+                ],
+                "idx:module": [
+                    "php Base/ScriptComposer/IndexCli.php module"
+                ],
+                "idx:refs": [
+                    "php Base/ScriptComposer/IndexCli.php refs"
+                ],
+                "idx:impact": [
+                    "php Base/ScriptComposer/IndexCli.php impact"
+                ],
+                "idx:orphans": [
+                    "php Base/ScriptComposer/IndexCli.php orphans"
+                ],
+                "idx:js": [
+                    "php Base/ScriptComposer/IndexCli.php js"
+                ],
+                "idx:jit": [
+                    "php Base/ScriptComposer/IndexCli.php jit"
+                ],
+                "idx:docs": [
+                    "php Base/ScriptComposer/IndexCli.php docs"
+                ],
+                "idx:sync": [
+                    "php Base/ScriptComposer/IndexCli.php sync"
+                ],
+                "idx:watch": [
+                    "php Base/ScriptComposer/IndexCli.php watch"
+                ],
+                "idx:status": [
+                    "php Base/ScriptComposer/IndexCli.php status"
                 ],
                 "ls:status": [
                     "php Base/ScriptComposer/LemonSqueezyCli.php status"

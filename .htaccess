@@ -29,10 +29,16 @@
 
 # Cabeceras de seguridad y caché selectiva de assets
 <IfModule mod_headers.c>
+  Header unset X-Content-Type-Options
   Header always set X-Content-Type-Options "nosniff"
+  Header unset X-Frame-Options
   Header always set X-Frame-Options "SAMEORIGIN"
+  Header unset Referrer-Policy
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header unset Permissions-Policy
   Header always set Permissions-Policy "geolocation=(), camera=(), microphone=()"
+  Header unset X-Powered-By
+  Header always unset X-Powered-By
 
   # Aplicar Cache-Control "public" únicamente a archivos estáticos
   <FilesMatch "\.(css|js|webp|jpg|jpeg|png|gif|svg|avif|ico|woff2|woff|ttf|eot)$">
@@ -76,7 +82,7 @@ RewriteCond %{REQUEST_URI} \.php[0-9]?/ [NC]
 RewriteRule ^ - [F,L]
 
 # Bloquear acceso web directo a carpetas sensibles del sistema
-RewriteRule ^(Cache|Logs|Database|dist|backups|\.git|vendor|Bootstrap|Base|Core|Resources|App/(Config|Controllers|Models|Views|Middleware|Providers|Segment|Lang|Route|Safety|errorViews|DatabaseComponent|Components|Database|Console|Requests))(/|$) - [F,L,NC]
+RewriteRule ^(Cache|Logs|Database|dist|backups|\.git|\.agents|vendor|Bootstrap|Base|Core|Resources|App/(Config|Controllers|Models|Views|Middleware|Providers|Segment|Lang|Route|Safety|errorViews|DatabaseComponent|Components|Database|Console|Requests))(/|$) - [F,L,NC]
 
 # --- PROTECCIÓN CONTRA HOTLINKING ---
 # Evita que otros sitios web roben ancho de banda incrustando tus imágenes.

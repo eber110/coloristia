@@ -71,6 +71,10 @@ if (str_starts_with($relativeLower, 'app/public/min/')) {
   $deny("Prohibido editar artefactos generados en App/Public/Min/ ({$relative}). Edita los fuentes en App/Public/Css o App/Public/Js y ejecuta 'frame min'.");
 }
 
+if (str_starts_with($relativeLower, '.agents/.cache/')) {
+  $deny("Prohibido editar archivos internos del índice SQLite en .agents/.cache/ ({$relative}). Usa 'frame idx:sync' o las herramientas MCP 'idx_*'.");
+}
+
 if ($relativeLower === 'app/public/css/jit-compiled.css') {
   $deny("Prohibido editar App/Public/Css/jit-compiled.css manualmente. Se regenera automáticamente al ejecutar 'frame min'.");
 }

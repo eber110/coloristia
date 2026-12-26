@@ -505,6 +505,12 @@ final class FrameUiDetector
         "summary" => "Lectura de layout (getBoundingClientRect/offsetHeight/scrollHeight/clientHeight/getComputedStyle) mezclada con escrituras .style/.classList en bucle o justo tras mutar DOM (provoca [Violation] Forced reflow).",
         "fix" => "Separar en fase de lectura agrupada seguida de fase de escritura, o diferir mediciones iniciales con requestAnimationFrame.",
       ],
+      "frame-native-dialog" => [
+        "severity" => "Critical",
+        "platform" => "web",
+        "summary" => "Uso de diálogo nativo de JS (alert(), confirm() o prompt()) para advertencias o confirmaciones.",
+        "fix" => "Reemplazar por modal.js (.modal-btn), confirmDialog.js (await confirmDialog(...)) o toast.js (window.toast(...)).",
+      ],
     ];
   }
 
@@ -794,6 +800,24 @@ final class FrameUiDetector
       }
     }
 
+    // frame-native-dialog dentro de bloques <script>...</script>
+    if ($isFrameContext && preg_match_all('/<script\b(?![^>]*type\s*=\s*["\']application\/ld\+json["\'])[^>]*>([\s\S]*?)<\/script>/i', $content, $scriptMatches, PREG_OFFSET_CAPTURE)) {
+      foreach ($scriptMatches[1] as $sm) {
+        $scriptBody = (string)$sm[0];
+        $baseOffset = (int)$sm[1];
+        $baseLine = $this->offsetToLine($content, $baseOffset);
+        $sLines = preg_split('/\r\n|\r|\n/', $scriptBody) ?: [];
+        foreach ($sLines as $si => $sLine) {
+          if (preg_match('/^\s*(\/\/|\*|\/\*)/', $sLine)) {
+            continue;
+          }
+          if (preg_match('/(?<![.\w$])(?:window\.)?(alert|confirm|prompt)\s*\(/', $sLine) === 1) {
+            $this->addFinding("frame-native-dialog", $relPath, $baseLine + $si, $lines, trim($sLine));
+          }
+        }
+      }
+    }
+
     // frame-aria-invalid-ref: múltiples <nav> sin aria-label/aria-labelledby en el mismo archivo
     if ($isFrameView && preg_match_all('/<nav\b([^>]*)>/i', $content, $navMatches, PREG_OFFSET_CAPTURE) && count($navMatches[0]) >= 2) {
       foreach ($navMatches[0] as $i => $navM) {
@@ -1006,6 +1030,19 @@ final class FrameUiDetector
         }
       }
     }
+
+    // frame-native-dialog: prohibido alert(), confirm() y prompt() nativos de JS
+    foreach ($lines as $idx => $jsLine) {
+      if (preg_match('/^\s*(\/\/|\*|\/\*)/', $jsLine)) {
+        continue;
+      }
+      if (
+        preg_match('/(?<![.\w$])(?:window\.)?(alert|confirm|prompt)\s*\(/', $jsLine) === 1
+        && preg_match('/\bfunction\s+(alert|confirm|prompt)\s*\(/', $jsLine) !== 1
+      ) {
+        $this->addFinding("frame-native-dialog", $relPath, $idx + 1, $lines, trim($jsLine));
+      }
+    }
   }
 
   /**
@@ -1145,6 +1182,14 @@ final class FrameUiDetector
       // frame-hardcoded-hex en style=""
       if (preg_match('/style\s*=\s*["\'][^"\']*(#[0-9a-f]{3,8}|rgba?\s*\()/i', $line) && !str_contains($line, "safeCssColor(")) {
         $this->addFinding("frame-hardcoded-hex", $relPath, $lineNo, $linesCtx, trim($line));
+      }
+
+      // frame-native-dialog en atributos on*= o javascript:
+      if (
+        preg_match('/(\bon[a-z]+\s*=|javascript:)/i', $line) === 1
+        && preg_match('/(?<![.\w$])(?:window\.)?(alert|confirm|prompt)\s*\(/', $line) === 1
+      ) {
+        $this->addFinding("frame-native-dialog", $relPath, $lineNo, $linesCtx, trim($line));
       }
     }
 

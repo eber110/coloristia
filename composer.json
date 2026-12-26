@@ -71,6 +71,20 @@
         "remote:logs-clear": "@php vendor/eber/framework/Base/ScriptComposer/RemoteCli.php logs-clear",
         "remote:sync-receiver": "@php vendor/eber/framework/Base/ScriptComposer/RemoteCli.php sync-receiver",
         "make:migration": "@php vendor/eber/framework/Base/ScriptComposer/MakeCli.php migration",
-        "make:seeder": "@php vendor/eber/framework/Base/ScriptComposer/MakeCli.php seeder"
+        "make:seeder": "@php vendor/eber/framework/Base/ScriptComposer/MakeCli.php seeder",
+        "mcp:index": "@php vendor/eber/framework/Base/ScriptComposer/McpCodeIndexEntrypoint.php",
+        "idx:boot": "@php vendor/eber/framework/Base/ScriptComposer/IndexCli.php boot",
+        "idx:find": "@php vendor/eber/framework/Base/ScriptComposer/IndexCli.php find",
+        "idx:outline": "@php vendor/eber/framework/Base/ScriptComposer/IndexCli.php outline",
+        "idx:module": "@php vendor/eber/framework/Base/ScriptComposer/IndexCli.php module",
+        "idx:refs": "@php vendor/eber/framework/Base/ScriptComposer/IndexCli.php refs",
+        "idx:impact": "@php vendor/eber/framework/Base/ScriptComposer/IndexCli.php impact",
+        "idx:orphans": "@php vendor/eber/framework/Base/ScriptComposer/IndexCli.php orphans",
+        "idx:js": "@php vendor/eber/framework/Base/ScriptComposer/IndexCli.php js",
+        "idx:jit": "@php vendor/eber/framework/Base/ScriptComposer/IndexCli.php jit",
+        "idx:docs": "@php vendor/eber/framework/Base/ScriptComposer/IndexCli.php docs",
+        "idx:sync": "@php vendor/eber/framework/Base/ScriptComposer/IndexCli.php sync",
+        "idx:watch": "@php vendor/eber/framework/Base/ScriptComposer/IndexCli.php watch",
+        "idx:status": "@php vendor/eber/framework/Base/ScriptComposer/IndexCli.php status"
     }
 }

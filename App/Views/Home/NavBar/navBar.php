@@ -20,9 +20,9 @@ $showProToolsFlag = !empty($showProTools);
 $currentMode = $activeMode ?? "standard";
 ?>
 <header class="coloristia-nav-shell w100 back1 border-b-4 sticky-top">
-  <div class="coloristia-nav w100 wpx-max1480 m-auto pl24 pr24 pl-mid-16 pr-mid-16 pl-sml-12 pr-sml-12 flex-row center-between gap12">
+  <div class="coloristia-nav studio-window-frame w100 m-auto pl24 pr24 pl-mid-16 pr-mid-16 pl-sml-12 pr-sml-12 flex-row center-between gap12">
     <!-- Izquierda: Drawer trigger (Tablet/Móvil Paletas) + Marca -->
-    <div class="nav-brand-group flex-row center-start gap10 min-w0">
+    <div class="nav-brand-group flex-row center-start gap10 w-min-0">
       <button
         type="button"
         id="tabletStudioMenuToggle"

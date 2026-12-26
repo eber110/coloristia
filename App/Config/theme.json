@@ -7,9 +7,9 @@
             "schedule": null,
             "layout": {
                 "font": "'GoogleSansFlex', system-ui, -apple-system, 'Segoe UI', sans-serif",
-                "fontSize": "16px",
+                "fontSize": "18px",
                 "widthWindow": "1480px",
-                "scrollbarWidth": "thin",
+                "scrollbarWidth": "none",
                 "scrollbarHide": "none",
                 "mediaQueries": [
                     {
