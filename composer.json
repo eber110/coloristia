@@ -85,6 +85,13 @@
         "idx:docs": "@php vendor/eber/framework/Base/ScriptComposer/IndexCli.php docs",
         "idx:sync": "@php vendor/eber/framework/Base/ScriptComposer/IndexCli.php sync",
         "idx:watch": "@php vendor/eber/framework/Base/ScriptComposer/IndexCli.php watch",
-        "idx:status": "@php vendor/eber/framework/Base/ScriptComposer/IndexCli.php status"
+        "idx:status": "@php vendor/eber/framework/Base/ScriptComposer/IndexCli.php status",
+        "mcp:social": "@php vendor/eber/framework/Base/ScriptComposer/McpSocialEntrypoint.php",
+        "social:capabilities": "@php vendor/eber/framework/Base/ScriptComposer/SocialCli.php capabilities",
+        "social:status": "@php vendor/eber/framework/Base/ScriptComposer/SocialCli.php status",
+        "social:refresh-tokens": "@php vendor/eber/framework/Base/ScriptComposer/SocialCli.php refresh-tokens",
+        "social:publish-due": "@php vendor/eber/framework/Base/ScriptComposer/SocialCli.php publish-due",
+        "alert:status": "@php vendor/eber/framework/Base/ScriptComposer/AlertCli.php status",
+        "alert:test": "@php vendor/eber/framework/Base/ScriptComposer/AlertCli.php test"
     }
 }
