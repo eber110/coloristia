@@ -84,7 +84,7 @@
             "dist": {
                 "type": "path",
                 "url": "C:/Users/eber/Proyectos/frame",
-                "reference": "832847b012c3b44adc426345805fc36e962d8606"
+                "reference": "7816046803c9986f8ad8acc405c286fe6fc70288"
             },
             "require": {
                 "eber110/social-kit": "^1.0",
@@ -101,6 +101,10 @@
                 "psr/log": "^3.0",
                 "psr/simple-cache": "^3.0",
                 "vlucas/phpdotenv": "^5.6"
+            },
+            "suggest": {
+                "ext-redis": "Recomendada para máximo rendimiento nativo en C con RedisModule (si falta, usa respaldo RESP2 en PHP puro).",
+                "predis/predis": "Cliente Redis opcional vía Composer como alternativa intermedia antes del socket RESP2 nativo."
             },
             "type": "library",
             "autoload": {
@@ -208,6 +212,15 @@
                 ],
                 "alert:test": [
                     "php Base/ScriptComposer/AlertCli.php test"
+                ],
+                "redis:status": [
+                    "php Base/ScriptComposer/RedisCli.php status"
+                ],
+                "redis:ping": [
+                    "php Base/ScriptComposer/RedisCli.php ping"
+                ],
+                "redis:flush": [
+                    "php Base/ScriptComposer/RedisCli.php flush"
                 ],
                 "cf:status": [
                     "php Base/ScriptComposer/CloudflareCli.php status"

@@ -92,6 +92,9 @@
         "social:refresh-tokens": "@php vendor/eber/framework/Base/ScriptComposer/SocialCli.php refresh-tokens",
         "social:publish-due": "@php vendor/eber/framework/Base/ScriptComposer/SocialCli.php publish-due",
         "alert:status": "@php vendor/eber/framework/Base/ScriptComposer/AlertCli.php status",
-        "alert:test": "@php vendor/eber/framework/Base/ScriptComposer/AlertCli.php test"
+        "alert:test": "@php vendor/eber/framework/Base/ScriptComposer/AlertCli.php test",
+        "redis:status": "@php vendor/eber/framework/Base/ScriptComposer/RedisCli.php status",
+        "redis:ping": "@php vendor/eber/framework/Base/ScriptComposer/RedisCli.php ping",
+        "redis:flush": "@php vendor/eber/framework/Base/ScriptComposer/RedisCli.php flush"
     }
 }
