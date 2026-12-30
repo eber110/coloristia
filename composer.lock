@@ -84,7 +84,7 @@
             "dist": {
                 "type": "path",
                 "url": "C:/Users/eber/Proyectos/frame",
-                "reference": "2634aaf5f3b9e59dee8d1aa5ababb2c4bb2fb8d0"
+                "reference": "0835841dcdd0fdec092fe28c765dc4a46032f3c9"
             },
             "require": {
                 "eber110/social-kit": "^1.0",
