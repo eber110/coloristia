@@ -28,7 +28,7 @@ $showStudioFeaturesFlag = isset($showStudioFeatures) ? (bool)$showStudioFeatures
 $isProModeFlag = $hasFullStudioFlag;
 ?>
 <div
-  class="coloristia-wrapper body-back flex-column relative overflowX"
+  class="coloristia-wrapper body-back flex-column relative overflow-x-clip"
   id="coloristiaWrapper"
   data-logged-in="<?= $isLoggedIn ? '1' : '0' ?>"
   data-color-system="<?= e($colorSystem) ?>"
