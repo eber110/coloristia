@@ -65,3 +65,7 @@ Thumbs.db
 
 # Reglas esenciales del framework (sincronizadas por InitAppStructure)
 /.agents/.cache/
+
+# Reglas esenciales del framework (sincronizadas por InitAppStructure)
+App/Config/local.config.php
+App/Config/local.vault.php

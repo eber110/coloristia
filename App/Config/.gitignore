@@ -5,3 +5,5 @@ secrets.vault.php
 *.key.php
 *.local.json
 .studio.*.json
+local.config.php
+local.vault.php

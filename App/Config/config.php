@@ -12,6 +12,15 @@ $basePath = dirname(__DIR__, 2);
 
 // Cargar configuración compilada + Vault cifrado si no existe .env, o .env en desarrollo/legacy
 if (
+    class_exists(\Base\Module\Security\ConfigVault::class)
+    && \Base\Module\Security\ConfigVault::hasLocalVault($basePath)
+) {
+    \Base\Module\Security\ConfigVault::bootLocal($basePath);
+    if (file_exists($basePath . '/.env')) {
+        $dotenv = Dotenv::createImmutable($basePath);
+        $dotenv->safeLoad();
+    }
+} elseif (
     !file_exists($basePath . '/.env')
     && class_exists(\Base\Module\Security\ConfigVault::class)
     && \Base\Module\Security\ConfigVault::hasCompiledProduction($basePath)
